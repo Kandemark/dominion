@@ -13,12 +13,13 @@ n64 WS_AJIRI = 91;
 n64 WS_FUKUZA = 92;
 n64 WS_KITUO = 93;
 n64 WS_HIFADHI = 94;            // hoja: nafasi
-n64 WS_PAKIA = 95;              // hoja: nafasi
+n64 WS_KAMPUNI = 95;            // hoja: kampuni -- fungua kwenye kituo cha hisa
+n64 wasifu_kampuni = -1;
 n8 wasifu_ujumbe[160];
 
 // Nafasi za kuhifadhi: 0 otomatiki, 1..5 za mchezaji.
 w0 wasifu_nafasi(n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("SAVED GAMES"));
+    sura_paneli(x, y, w, h, ui("SAVE GAME"));
     n64 yy = y + 36;
     n8 m[160];
     n8 jina[48];
@@ -33,15 +34,17 @@ w0 wasifu_nafasi(n64 x, n64 y, n64 w, n64 h) {
         turubai_kata(sura_t, x + 90, yy - 4, w - 260, 30);
         kama (m[0] == 0) { sura_lebo(ui("empty"), x + 90, yy + 2, 11); } sivyo { sura_lebo(m, x + 90, yy + 2, 11); }
         turubai_kata_yote(sura_t);
-        kama (n > 0) { serikali_kitufe(ui("Save"), x + w - 150, yy - 2, 0, 1, WS_HIFADHI, n); }
-        serikali_kitufe(ui("Load"), x + w - 80, yy - 2, 0, m[0] != 0, WS_PAKIA, n);
+        kama (n > 0) { serikali_kitufe(ui("Save"), x + w - 80, yy - 2, 0, 1, WS_HIFADHI, n); }
         yy = yy + 32;
         n = n + 1;
     }
     kama (wasifu_ujumbe[0] != 0) {
         sura_rangi(SURA_LAFUDHI);
         sura_lebo(wasifu_ujumbe, x + 16, yy + 4, 12);
+        yy = yy + 20;
     }
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Saved games are loaded from the opening screen."), x + 16, yy + 4, 11);
 }
 
 // Jina la mgombea wa ushauri wa fani `fani` kwa taifa.
@@ -177,6 +180,7 @@ w0 wasifu_hisa(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
         Kampuni* c = soko_kampuni_pata(p->kampuni[i]);
         n64 ry = yh + 22 + i * 34;
         sura_safu(x + 8, ry - 4, w - 16, 32, i, 0);
+        bofya_ongeza(x + 8, ry - 4, w - 116, 32, WS_KAMPUNI, p->kampuni[i]);
         sura_rangi(SURA_LAFUDHI);
         sura_lebo_kati(c->tika, x + 16, ry, 12);
         sura_rangi(SURA_MAANDISHI);
@@ -202,6 +206,9 @@ w0 wasifu_hisa(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
     kama (p->idadi == 0) {
         sura_rangi(SURA_HAFIFU);
         sura_lebo(ui("You own no shares. Buy them from the market terminal."), x + 16, yh + 26, 12);
+    } sivyo {
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ui("Click a holding to open its company."), x + 16, y + h - 24, 11);
     }
 }
 
@@ -317,6 +324,7 @@ n32 skrini_wasifu_bofya(Mchezo* g, n64 px, n64 py, n64* kituo) {
     n64 k = bofya_tafuta(px, py, &hoja);
     kama (k == 0) { rudisha 0; }
     kama (k == WS_KITUO) { kituo[0] = 1; }
+    kama (k == WS_KAMPUNI) { kituo[0] = 2; wasifu_kampuni = hoja; }
     kama (k == WS_UZA_ZOTE) {
         n64 nafasi = soko_pochi_nafasi_ya(hoja);
         kama (nafasi >= 0) { soko_uza(hoja, soko_pochi_pata()->hisa[nafasi]); }
@@ -331,6 +339,5 @@ n32 skrini_wasifu_bofya(Mchezo* g, n64 px, n64 py, n64* kituo) {
         kama (hifadhi_andika(g, hoja) == HIFADHI_SAWA) { mfuatano_umbiza(wasifu_ujumbe, 160, ui("Saved to slot %d."), hoja, 0, 0, 0, 0, 0); }
         sivyo { nakili_mfuatano(wasifu_ujumbe, ui("The game could not be saved.")); }
     }
-    kama (k == WS_PAKIA) { kituo[0] = 2 + hoja; }
     rudisha 1;
 }
