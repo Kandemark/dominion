@@ -1,0 +1,517 @@
+husisha { moduli/skrini/jopo.swa }
+husisha { moduli/skrini/nyuso.swa }
+husisha { moduli/teknolojia/utafiti.swa }
+husisha { moduli/siasa/hati.swa }
+
+// tamaduni.swa -- injini ya utamaduni kwa kila taifa: jamii za watu, lugha,
+// imani, mtazamo wa wananchi na ushawishi. Hakuna kitu chenye mwisho: hisa
+// huhama kila wiki, ushawishi hauna dari na hushuka pia, na hakuna jamii,
+// lugha, imani wala mtazamo unaohesabiwa kuwa bora.
+//
+// Dunia: jamii 40 (maeneo 8 x 5 ya skrini/nyuso.swa), kila moja na lugha
+// yake; imani 8 (makundi ya maeneo) na "bila imani". Majina huzalishwa kwa
+// mbegu ya dunia.
+//
+// Kila wiki, kwa kila taifa:
+//   jamii   wachache hufyonzwa polepole na jamii kubwa; haki ya lugha na ya
+//           wachache kwenye katiba hupunguza kasi; wahamiaji kutoka majirani
+//           maskini huleta jamii, lugha na imani zao
+//   lugha   wasemaji huhamia lugha kuu haraka kuliko jamii (haki ya lugha
+//           hupunguza)
+//   imani   dola la kidini huvuta kuelekea imani yake; jirani mwenye ushawishi
+//           zaidi huvuta kuelekea imani yake kuu; uhuru wa dhamiri hupunguza
+//           kuhama; utajiri na elimu huongeza "bila imani", mila huipunguza
+//   mtazamo mihimili mitano husogea kuelekea msimamo wa serikali na kuelekea
+//           majirani wenye ushawishi zaidi
+//   ushawishi  utafiti wa uandishi, falsafa na usanifu, utajiri, utulivu na
+//           uhuru wa kujieleza, habari na sanaa; uchakavu na machafuko hupunguza
+// Athari: pengo kati ya wananchi na serikali hupunguza uhalali; mvutano wa
+// wachache (bila haki) na wa imani hupunguza utulivu; kielezo cha utamaduni
+// cha taifa ni ushawishi wake (utafiti na kurasa hukisoma).
+
+n64 TM_JAMII = 40;
+n64 TM_IMANI = 9;                  // 8 + "bila imani"
+n64 TM_BILA_IMANI = 8;
+n64 TM_MIHIMILI = 5;
+n64 TM_WIKI = 104;
+n64 TM_FUATA = 5;                  // jamii 4 za mwanzo + "wengine" kwa historia
+n64 TM_KAMILI = 100000;            // hisa kamili
+
+n64 tm_mataifa = 0;
+n64* tm_jamii = 0;                 // [t * 40 + j] hisa ya jamii (kati ya 100000)
+n64* tm_lugha = 0;                 // [t * 40 + l] hisa ya wasemaji
+n64* tm_imani = 0;                 // [t * 9 + f] hisa ya waumini
+n64* tm_mtazamo = 0;               // [t * 5 + k] mtazamo wa wananchi x 100 (-10000..10000)
+n64* tm_ushawishi = 0;             // [t] ushawishi x 100
+n64* tm_badiliko = 0;              // [t] badiliko la ushawishi wiki iliyopita x 100
+n64* tm_vyanzo = 0;                // [t * 6 + k] vyanzo vya badiliko la ushawishi x 100
+n64* tm_badiliko_jamii = 0;        // [t * 40 + j] badiliko la wiki
+n64* tm_badiliko_lugha = 0;
+n64* tm_badiliko_imani = 0;        // [t * 9 + f]
+n64* tm_fuata = 0;                 // [t * 4 + i] jamii zinazofuatwa kwenye historia
+n64* tm_historia = 0;              // [(t * 104 + w) * 6 + k] ushawishi (k=0) na hisa 5 (k=1..5)
+n64 tm_idadi = 0;
+n32 tm_imepakiwa = 0;
+n64 TM_VYANZO = 6;                 // utafiti, utajiri, utulivu, uhuru, uchakavu, machafuko
+
+// ---------- majina ----------
+
+// Mzizi wa jina wa silabi 2-3 (herufi ya kwanza kubwa).
+w0 tm_mzizi(n8* nje, n64 mbegu) {
+    n8* konsonanti = "bdfghjklmnprstvz";
+    n8* vokali = "aeiou";
+    n64 n = 0;
+    n64 silabi = 2 + dola_nasibu(mbegu, 5100) % 2;
+    n64 i = 0;
+    wakati (i < silabi) {
+        n64 k = dola_nasibu(mbegu, 5110 + i);
+        n64 c = konsonanti[k % 16];
+        kama (i == 0) { c = c - 32; }
+        nje[n] = c;
+        nje[n + 1] = vokali[(k >> 8) % 5];
+        n = n + 2;
+        i = i + 1;
+    }
+    nje[n] = 0;
+}
+
+n64 tm_mbegu_ya_dunia() {
+    DuniaHalisi* d = dunia_halisi_ya_mchezo;
+    kama (d == 0) { rudisha 7; }
+    rudisha d->mataifa * 131 + d->upana;
+}
+
+// "Galdotans", "Sotesi" ...
+w0 tm_jina_la_jamii(n64 j, n8* nje, n64 uwezo) {
+    n8 m[32];
+    tm_mzizi(m, tm_mbegu_ya_dunia() * 41 + j * 7 + 3);
+    n64 a = dola_nasibu(j, 5120) % 4;
+    kama (a == 0) { mfuatano_umbiza(nje, uwezo, "%sns", m, 0, 0, 0, 0, 0); }
+    kama (a == 1) { mfuatano_umbiza(nje, uwezo, "%sse", m, 0, 0, 0, 0, 0); }
+    kama (a == 2) { mfuatano_umbiza(nje, uwezo, "%sri", m, 0, 0, 0, 0, 0); }
+    kama (a == 3) { mfuatano_umbiza(nje, uwezo, "%sni", m, 0, 0, 0, 0, 0); }
+}
+
+w0 tm_jina_la_lugha(n64 l, n8* nje, n64 uwezo) {
+    n8 m[32];
+    tm_mzizi(m, tm_mbegu_ya_dunia() * 41 + l * 7 + 3);
+    n64 a = dola_nasibu(l, 5121) % 3;
+    kama (a == 0) { mfuatano_umbiza(nje, uwezo, "%sic", m, 0, 0, 0, 0, 0); }
+    kama (a == 1) { mfuatano_umbiza(nje, uwezo, "%sish", m, 0, 0, 0, 0, 0); }
+    kama (a == 2) { mfuatano_umbiza(nje, uwezo, "%si", m, 0, 0, 0, 0, 0); }
+}
+
+w0 tm_jina_la_imani(n64 f, n8* nje, n64 uwezo) {
+    kama (f == TM_BILA_IMANI) { nakili_mfuatano(nje, ui("No faith")); rudisha; }
+    n8 m[32];
+    tm_mzizi(m, tm_mbegu_ya_dunia() * 53 + f * 11 + 9);
+    mfuatano_umbiza(nje, uwezo, "%sism", m, 0, 0, 0, 0, 0);
+}
+
+// Imani ya jadi ya jamii: makundi ya maeneo (4 x 2) yaliyohamishwa kwa mbegu ya dunia.
+n64 tm_imani_ya_jamii(n64 j) {
+    n64 cx = j % NY_X;
+    n64 cy = j / NY_X;
+    n64 kundi = (cx / 2) + 4 * ((cy * 2) / NY_Y);
+    rudisha (kundi + tm_mbegu_ya_dunia()) % 8;
+}
+
+// ---------- vipande ----------
+
+n64 tm_kati(n64 v, n64 chini, n64 juu) {
+    kama (v < chini) { rudisha chini; }
+    kama (v > juu) { rudisha juu; }
+    rudisha v;
+}
+
+// Jamii (au lugha, imani) kubwa zaidi ya safu yenye `n` hisa.
+n64 tm_kubwa(n64* hisa, n64 n) {
+    n64 b = 0;
+    n64 i = 1;
+    wakati (i < n) { kama (hisa[i] > hisa[b]) { b = i; } i = i + 1; }
+    rudisha b;
+}
+
+// Rekebisha hisa ziwe jumla ya 100000 (salio kwenye kubwa zaidi).
+w0 tm_rekebisha(n64* hisa, n64 n) {
+    n64 s = 0;
+    n64 i = 0;
+    wakati (i < n) { kama (hisa[i] < 0) { hisa[i] = 0; } s = s + hisa[i]; i = i + 1; }
+    kama (s <= 0) { hisa[0] = TM_KAMILI; rudisha; }
+    n64 jumla = 0;
+    i = 0;
+    wakati (i < n) { hisa[i] = (hisa[i] * TM_KAMILI) / s; jumla = jumla + hisa[i]; i = i + 1; }
+    n64 b = tm_kubwa(hisa, n);
+    hisa[b] = hisa[b] + TM_KAMILI - jumla;
+}
+
+// Haki iko kwenye katiba ya taifa: katiba iliyopakiwa (ya mchezaji, pamoja na
+// marekebisho) au kanuni za kizalishaji kwa mataifa mengine.
+n32 tm_haki(Mchezo* g, n64 t, n64 h) {
+    kama (t == hati_taifa && hati_idadi > 0) { rudisha hati_tafuta(K_HAKI, h) != 0; }
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d == 0) { rudisha 0; }
+    rudisha haki_mwaka(h) <= ny_mwaka_wa_zamu(g->zamu_ya_sasa) && haki_inakubalika(d, h);
+}
+
+w0 tm_tenga(n64 N) {
+    kama (tm_jamii != 0 && tm_mataifa == N) { rudisha; }
+    tm_mataifa = N;
+    tm_jamii = tenga(8 * N * TM_JAMII + 8);
+    tm_lugha = tenga(8 * N * TM_JAMII + 8);
+    tm_imani = tenga(8 * N * TM_IMANI + 8);
+    tm_mtazamo = tenga(8 * N * TM_MIHIMILI + 8);
+    tm_ushawishi = tenga(8 * N + 8);
+    tm_badiliko = tenga(8 * N + 8);
+    tm_vyanzo = tenga(8 * N * TM_VYANZO + 8);
+    tm_badiliko_jamii = tenga(8 * N * TM_JAMII + 8);
+    tm_badiliko_lugha = tenga(8 * N * TM_JAMII + 8);
+    tm_badiliko_imani = tenga(8 * N * TM_IMANI + 8);
+    tm_fuata = tenga(8 * N * 4 + 8);
+    tm_historia = tenga(8 * N * TM_WIKI * (TM_FUATA + 1) + 8);
+}
+
+// ---------- mwanzo ----------
+
+w0 tm_anza(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    tm_tenga(N);
+    weka_sifuri(tm_jamii, 8 * N * TM_JAMII);
+    weka_sifuri(tm_lugha, 8 * N * TM_JAMII);
+    weka_sifuri(tm_imani, 8 * N * TM_IMANI);
+    weka_sifuri(tm_badiliko, 8 * N);
+    weka_sifuri(tm_vyanzo, 8 * N * TM_VYANZO);
+    weka_sifuri(tm_badiliko_jamii, 8 * N * TM_JAMII);
+    weka_sifuri(tm_badiliko_lugha, 8 * N * TM_JAMII);
+    weka_sifuri(tm_badiliko_imani, 8 * N * TM_IMANI);
+    weka_sifuri(tm_historia, 8 * N * TM_WIKI * (TM_FUATA + 1));
+    n64 jamii[4];
+    n64 uzito[4];
+    n64 t = 0;
+    wakati (t < N) {
+        ny_mchanganyiko(t, jamii, uzito);
+        n64 i = 0;
+        wakati (i < NY_MCHANGANYIKO) {
+            tm_fuata[t * 4 + i] = jamii[i];
+            kama (jamii[i] >= 0) {
+                tm_jamii[t * TM_JAMII + jamii[i]] = tm_jamii[t * TM_JAMII + jamii[i]] + uzito[i] * 1000;
+                tm_lugha[t * TM_JAMII + jamii[i]] = tm_lugha[t * TM_JAMII + jamii[i]] + uzito[i] * 1000;
+                // imani: nyingi ni za jadi ya jamii, sehemu ndogo bila imani
+                n64 f = tm_imani_ya_jamii(jamii[i]);
+                tm_imani[t * TM_IMANI + f] = tm_imani[t * TM_IMANI + f] + uzito[i] * 960;
+                tm_imani[t * TM_IMANI + TM_BILA_IMANI] = tm_imani[t * TM_IMANI + TM_BILA_IMANI] + uzito[i] * 40;
+            }
+            i = i + 1;
+        }
+        tm_rekebisha(&tm_jamii[t * TM_JAMII], TM_JAMII);
+        tm_rekebisha(&tm_lugha[t * TM_JAMII], TM_JAMII);
+        tm_rekebisha(&tm_imani[t * TM_IMANI], TM_IMANI);
+        // mtazamo wa wananchi huanza karibu na baraza zima
+        Dola* d = skrini_siasa_dola(g, t);
+        n64 k = 0;
+        wakati (k < TM_MIHIMILI) {
+            n64 v = 0;
+            kama (d != 0) { v = dola_msimamo(d, k, 0) * 100; }
+            tm_mtazamo[t * TM_MIHIMILI + k] = tm_kati(v + (dola_nasibu(t * 7 + k, 5130) % 2001) - 1000, 0 - 10000, 10000);
+            k = k + 1;
+        }
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        tm_ushawishi[t] = 6000;
+        kama (tn != 0) { tm_ushawishi[t] = tn->kielezo_cha_utamaduni * 100; }
+        t = t + 1;
+    }
+    tm_idadi = 0;
+    tm_imepakiwa = 0;
+}
+
+// ---------- wiki ----------
+
+// Hamisha sehemu `kiasi` (kwa milioni kwa wiki) ya kila hisa isiyo kubwa kwenda kubwa.
+w0 tm_fyonza(n64* hisa, n64 n, n64 kiasi) {
+    n64 b = tm_kubwa(hisa, n);
+    n64 i = 0;
+    wakati (i < n) {
+        kama (i != b && hisa[i] > 0) {
+            n64 hamisha = (hisa[i] * kiasi) / 1000000;
+            kama (hamisha == 0 && kiasi > 0 && hisa[i] > 0 && dola_nasibu(i, hisa[i]) % 2 == 0) { hamisha = 1; }
+            hisa[i] = hisa[i] - hamisha;
+            hisa[b] = hisa[b] + hamisha;
+        }
+        i = i + 1;
+    }
+}
+
+w0 tm_jamii_na_lugha(Mchezo* g, n64 t, n64* utajiri, n64* jamii_kabla, n64* lugha_kabla) {
+    n64* j = &tm_jamii[t * TM_JAMII];
+    n64* l = &tm_lugha[t * TM_JAMII];
+    n32 haki_lugha = tm_haki(g, t, 28);
+    n32 haki_wachache = tm_haki(g, t, 29);
+    // kufyonzwa: jamii ~2% kwa mwaka, lugha ~6% kwa mwaka; haki hupunguza
+    n64 kj = 400;
+    n64 kl = 1200;
+    kama (haki_lugha) { kj = kj / 2; kl = (kl * 4) / 10; }
+    kama (haki_wachache) { kj = kj / 2; }
+    tm_fyonza(j, TM_JAMII, kj);
+    tm_fyonza(l, TM_JAMII, kl);
+    // wahamiaji kutoka majirani maskini zaidi
+    n64 q = 0;
+    wakati (q < UT_JIRANI) {
+        n64 o = ut_jirani[t * UT_JIRANI + q];
+        kama (o >= 0 && utajiri[t] > utajiri[o]) {
+            n64 ingia = ((utajiri[t] - utajiri[o]) * 6) / 1000;      // hadi ~6 kwa 100000 kwa wiki
+            n64 jo = tm_kubwa(&tm_jamii[o * TM_JAMII], TM_JAMII);
+            n64 lo = tm_kubwa(&tm_lugha[o * TM_JAMII], TM_JAMII);
+            j[jo] = j[jo] + ingia;
+            l[lo] = l[lo] + ingia;
+            n64 fo = tm_kubwa(&tm_imani[o * TM_IMANI], TM_IMANI);
+            tm_imani[t * TM_IMANI + fo] = tm_imani[t * TM_IMANI + fo] + ingia;
+        }
+        q = q + 1;
+    }
+    // vizazi: tofauti ndogo za ongezeko
+    n64 i = 0;
+    wakati (i < TM_JAMII) {
+        kama (j[i] > 0) { j[i] = j[i] + (j[i] * (dola_nasibu(t * 41 + i + tm_idadi * 3, 5140) % 9 - 4)) / 100000; }
+        i = i + 1;
+    }
+    tm_rekebisha(j, TM_JAMII);
+    tm_rekebisha(l, TM_JAMII);
+    i = 0;
+    wakati (i < TM_JAMII) {
+        tm_badiliko_jamii[t * TM_JAMII + i] = j[i] - jamii_kabla[i];
+        tm_badiliko_lugha[t * TM_JAMII + i] = l[i] - lugha_kabla[i];
+        i = i + 1;
+    }
+}
+
+w0 tm_imani_wiki(Mchezo* g, n64 t, n64* utajiri, n64* imani_kabla) {
+    n64* f = &tm_imani[t * TM_IMANI];
+    Dola* d = skrini_siasa_dola(g, t);
+    n32 dhamiri = tm_haki(g, t, 10);
+    n64 b = tm_kubwa(f, TM_BILA_IMANI);          // imani kuu (bila "bila imani")
+    // dola la kidini huvuta kuelekea imani kuu
+    kama (d != 0 && d->aina == DOLA_UTAWALA_WA_KIDINI) {
+        n64 kiasi = 800;
+        kama (dhamiri) { kiasi = kiasi / 2; }
+        n64 i = 0;
+        wakati (i < TM_IMANI) {
+            kama (i != b) { n64 h = (f[i] * kiasi) / 1000000; f[i] = f[i] - h; f[b] = f[b] + h; }
+            i = i + 1;
+        }
+    }
+    // jirani mwenye ushawishi zaidi huvuta kuelekea imani yake kuu
+    n64 bora = 0 - 1;
+    n64 q = 0;
+    wakati (q < UT_JIRANI) {
+        n64 o = ut_jirani[t * UT_JIRANI + q];
+        kama (o >= 0 && tm_ushawishi[o] > tm_ushawishi[t] && (bora < 0 || tm_ushawishi[o] > tm_ushawishi[bora])) { bora = o; }
+        q = q + 1;
+    }
+    kama (bora >= 0) {
+        n64 fo = tm_kubwa(&tm_imani[bora * TM_IMANI], TM_IMANI);
+        n64 nguvu = ((tm_ushawishi[bora] - tm_ushawishi[t]) * 1000) / tm_ushawishi[bora];   // 0..1000
+        n64 kiasi2 = (nguvu * 200) / 1000;
+        kama (dhamiri) { kiasi2 = kiasi2 / 2; }
+        n64 i2 = 0;
+        wakati (i2 < TM_IMANI) {
+            kama (i2 != fo) { n64 h2 = (f[i2] * kiasi2) / 1000000; f[i2] = f[i2] - h2; f[fo] = f[fo] + h2; }
+            i2 = i2 + 1;
+        }
+    }
+    // utajiri na elimu huongeza "bila imani"; mila ya wananchi huipunguza
+    n64 elimu = ut_kielezo(t) / 100;
+    n64 mila = tm_mtazamo[t * TM_MIHIMILI + 3] / 100;               // -100..100
+    n64 msukumo = (utajiri[t] - 500) / 4 + (elimu - 300) / 2 - mila * 2;   // kwa milioni
+    n64 i3 = 0;
+    wakati (i3 < TM_BILA_IMANI) {
+        kama (msukumo > 0) { n64 h3 = (f[i3] * msukumo) / 1000000; f[i3] = f[i3] - h3; f[TM_BILA_IMANI] = f[TM_BILA_IMANI] + h3; }
+        i3 = i3 + 1;
+    }
+    kama (msukumo < 0) {
+        n64 h4 = (f[TM_BILA_IMANI] * (0 - msukumo)) / 1000000;
+        f[TM_BILA_IMANI] = f[TM_BILA_IMANI] - h4;
+        f[b] = f[b] + h4;
+    }
+    tm_rekebisha(f, TM_IMANI);
+    n64 i4 = 0;
+    wakati (i4 < TM_IMANI) { tm_badiliko_imani[t * TM_IMANI + i4] = f[i4] - imani_kabla[i4]; i4 = i4 + 1; }
+}
+
+w0 tm_mtazamo_wiki(Mchezo* g, n64 t, n64* mpya) {
+    Dola* d = skrini_siasa_dola(g, t);
+    n64 k = 0;
+    wakati (k < TM_MIHIMILI) {
+        n64 v = tm_mtazamo[t * TM_MIHIMILI + k];
+        n64 serikali = v;
+        kama (d != 0) { serikali = dola_msimamo(d, k, 1) * 100; }
+        n64 badiliko = (serikali - v) / 200;                     // 0.5% ya pengo kwa wiki
+        n64 vuta = 0;
+        n64 n = 0;
+        n64 q = 0;
+        wakati (q < UT_JIRANI) {
+            n64 o = ut_jirani[t * UT_JIRANI + q];
+            kama (o >= 0 && tm_ushawishi[o] > tm_ushawishi[t]) {
+                n64 w = ((tm_ushawishi[o] - tm_ushawishi[t]) * 1000) / tm_ushawishi[o];
+                vuta = vuta + ((tm_mtazamo[o * TM_MIHIMILI + k] - v) * w) / 250000;   // hadi 0.4%
+                n = n + 1;
+            }
+            q = q + 1;
+        }
+        kama (n > 0) { badiliko = badiliko + vuta / n; }
+        badiliko = badiliko + dola_nasibu(t * 13 + k + tm_idadi * 5, 5150) % 21 - 10;
+        mpya[t * TM_MIHIMILI + k] = tm_kati(v + badiliko, 0 - 10000, 10000);
+        k = k + 1;
+    }
+}
+
+n64 tm_ushawishi_wiki(Mchezo* g, n64 t, n64* utajiri) {
+    n64 L = tm_ushawishi[t];
+    // utafiti wa uandishi, falsafa na usanifu dhidi ya dunia
+    n64 uwiano = (ut_uwiano(t, TEKNOLOJIA_UANDISHI) + ut_uwiano(t, TEKNOLOJIA_FALSAFA) + ut_uwiano(t, TEKNOLOJIA_UJENZI)) / 3;
+    n64 utafiti = (35 * uwiano) / 1000;
+    n64 mali = ((utajiri[t] - 500) * 16) / 1000;
+    Dola* d = skrini_siasa_dola(g, t);
+    n64 utulivu = 60;
+    kama (d != 0) { utulivu = d->utulivu; }
+    n64 ut = ((utulivu - 50) * 2) / 10;
+    n64 uhuru = 0;
+    kama (tm_haki(g, t, 11)) { uhuru = uhuru + 3; }
+    kama (tm_haki(g, t, 12)) { uhuru = uhuru + 3; }
+    kama (tm_haki(g, t, 30)) { uhuru = uhuru + 3; }
+    n64 uchakavu = (L * 15) / 10000;
+    n64 machafuko = 0;
+    kama (utulivu < 40) { machafuko = (L * 5 * (40 - utulivu)) / 400000; }
+    n64* v = &tm_vyanzo[t * TM_VYANZO];
+    v[0] = utafiti; v[1] = mali; v[2] = ut; v[3] = uhuru; v[4] = 0 - uchakavu; v[5] = 0 - machafuko;
+    n64 b = utafiti + mali + ut + uhuru - uchakavu - machafuko + dola_nasibu(t * 3 + tm_idadi, 5160) % 5 - 2;
+    rudisha b;
+}
+
+// Pengo la wastani kati ya wananchi na serikali (x 100, 0..20000).
+n64 tm_pengo(Mchezo* g, n64 t) {
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d == 0) { rudisha 0; }
+    n64 s = 0;
+    n64 k = 0;
+    wakati (k < TM_MIHIMILI) {
+        n64 p = tm_mtazamo[t * TM_MIHIMILI + k] - dola_msimamo(d, k, 1) * 100;
+        kama (p < 0) { p = 0 - p; }
+        s = s + p;
+        k = k + 1;
+    }
+    rudisha s / TM_MIHIMILI;
+}
+
+// Mvutano 0..1000: wachache bila haki zao, na mgawanyiko wa imani.
+n64 tm_mvutano(Mchezo* g, n64 t) {
+    n64 kubwa = tm_jamii[t * TM_JAMII + tm_kubwa(&tm_jamii[t * TM_JAMII], TM_JAMII)];
+    n64 wachache = (TM_KAMILI - kubwa) / 100;                  // 0..1000
+    n64 kinga = 1000;
+    kama (tm_haki(g, t, 28)) { kinga = kinga - 400; }
+    kama (tm_haki(g, t, 29)) { kinga = kinga - 400; }
+    n64 m = (wachache * kinga) / 1000;
+    n64 fb = tm_imani[t * TM_IMANI + tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI)];
+    n64 mgawanyiko = (TM_KAMILI - fb) / 100;
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d != 0 && d->aina == DOLA_UTAWALA_WA_KIDINI) { m = m + mgawanyiko; } sivyo { m = m + mgawanyiko / 4; }
+    kama (tm_haki(g, t, 10)) { m = m - mgawanyiko / 8; }
+    rudisha tm_kati(m, 0, 1000);
+}
+
+w0 tm_wiki(Mchezo* g, n64 zamu) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    kama (tm_jamii == 0 || tm_mataifa != tm->idadi) { tm_anza(g); }
+    kama (ut_jirani == 0) { rudisha; }
+    n64 N = tm_mataifa;
+    n64* utajiri = tenga(8 * N + 8);
+    n64 t = 0;
+    wakati (t < N) { utajiri[t] = ut_nafasi_ya_kipimo(g, t, KIPIMO_KWA_MTU); t = t + 1; }
+    n64* jamii_kabla = tenga(8 * TM_JAMII);
+    n64* lugha_kabla = tenga(8 * TM_JAMII);
+    n64* imani_kabla = tenga(8 * TM_IMANI);
+    n64* mtazamo_mpya = tenga(8 * N * TM_MIHIMILI + 8);
+    n64* ushawishi_mpya = tenga(8 * N + 8);
+    t = 0;
+    wakati (t < N) {
+        nakili(jamii_kabla, &tm_jamii[t * TM_JAMII], 8 * TM_JAMII);
+        nakili(lugha_kabla, &tm_lugha[t * TM_JAMII], 8 * TM_JAMII);
+        nakili(imani_kabla, &tm_imani[t * TM_IMANI], 8 * TM_IMANI);
+        tm_jamii_na_lugha(g, t, utajiri, jamii_kabla, lugha_kabla);
+        tm_imani_wiki(g, t, utajiri, imani_kabla);
+        tm_mtazamo_wiki(g, t, mtazamo_mpya);
+        n64 b = tm_ushawishi_wiki(g, t, utajiri);
+        n64 L = tm_ushawishi[t] + b;
+        kama (L < 1000) { L = 1000; }
+        ushawishi_mpya[t] = L;
+        tm_badiliko[t] = L - tm_ushawishi[t];
+        t = t + 1;
+    }
+    nakili(tm_mtazamo, mtazamo_mpya, 8 * N * TM_MIHIMILI);
+    nakili(tm_ushawishi, ushawishi_mpya, 8 * N);
+    achilia mtazamo_mpya;
+    achilia ushawishi_mpya;
+    achilia jamii_kabla;
+    achilia lugha_kabla;
+    achilia imani_kabla;
+    achilia utajiri;
+    // kielezo cha utamaduni ni ushawishi; athari
+    t = 0;
+    wakati (t < N) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        kama (tn != 0) { tn->kielezo_cha_utamaduni = tm_ushawishi[t] / 100; }
+        Dola* d = skrini_siasa_dola(g, t);
+        kama (d != 0 && (zamu + t) % 8 == 6) {
+            n64 p = tm_pengo(g, t);
+            kama (p > 2500) { d->uhalali = dola_rekebisha(d->uhalali, 0 - 1); }
+            kama (p < 1000) { d->uhalali = dola_rekebisha(d->uhalali, 1); }
+            kama (tm_mvutano(g, t) > 250) { d->utulivu = dola_rekebisha(d->utulivu, 0 - 1); }
+        }
+        t = t + 1;
+    }
+    // historia: ushawishi na hisa za jamii zinazofuatwa
+    n64 nafasi = tm_idadi % TM_WIKI;
+    t = 0;
+    wakati (t < N) {
+        n64* r = &tm_historia[(t * TM_WIKI + nafasi) * (TM_FUATA + 1)];
+        r[0] = tm_ushawishi[t];
+        n64 wengine = TM_KAMILI;
+        n64 i = 0;
+        wakati (i < 4) {
+            n64 jj = tm_fuata[t * 4 + i];
+            r[1 + i] = 0;
+            kama (jj >= 0) { r[1 + i] = tm_jamii[t * TM_JAMII + jj]; wengine = wengine - r[1 + i]; }
+            i = i + 1;
+        }
+        r[5] = wengine;
+        t = t + 1;
+    }
+    tm_idadi = tm_idadi + 1;
+}
+
+n64 tm_zilizopo() {
+    kama (tm_idadi > TM_WIKI) { rudisha TM_WIKI; }
+    rudisha tm_idadi;
+}
+
+// Thamani k ya historia (0 ushawishi, 1..5 hisa) wiki `nyuma` zilizopita.
+n64 tm_pata_historia(n64 t, n64 k, n64 nyuma) {
+    kama (tm_historia == 0 || t < 0 || t >= tm_mataifa || nyuma < 0 || nyuma >= tm_zilizopo()) { rudisha 0; }
+    n64 nafasi = (tm_idadi - 1 - nyuma) % TM_WIKI;
+    rudisha tm_historia[(t * TM_WIKI + nafasi) * (TM_FUATA + 1) + k];
+}
+
+// Mtazamo wa serikali (dola_msimamo ya vyama vya serikali) x 100.
+n64 tm_serikali(Mchezo* g, n64 t, n64 k) {
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d == 0) { rudisha 0; }
+    rudisha dola_msimamo(d, k, 1) * 100;
+}
+
+// Hesabu jamii/lugha/imani zenye hisa juu ya sifuri.
+n64 tm_hesabu(n64* hisa, n64 n) {
+    n64 c = 0;
+    n64 i = 0;
+    wakati (i < n) { kama (hisa[i] > 0) { c = c + 1; } i = i + 1; }
+    rudisha c;
+}

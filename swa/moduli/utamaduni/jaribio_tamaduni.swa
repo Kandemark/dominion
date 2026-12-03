@@ -1,0 +1,104 @@
+husisha { moduli/hifadhi/hifadhi.swa }
+
+// jaribio_tamaduni.swa -- injini ya utamaduni: hisa hujumlisha 100000, jamii
+// na lugha huhama (lugha kwa kasi zaidi), imani hubadilika, mtazamo husogea,
+// ushawishi hupanda na kushuka bila dari, majina huzalishwa, na kila kitu
+// hurudi baada ya kuhifadhi na kupakia. Huchapisha mwenendo wa miaka mitano.
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+Mchezo* mchezo_mpya() {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { rudisha 0; }
+    hifadhi_anzisha_dominion(g, 1900);
+    rudisha g;
+}
+
+n64 jumla(n64* a, n64 n) { n64 s = 0; n64 i = 0; wakati (i < n) { s = s + a[i]; i = i + 1; } rudisha s; }
+
+w0 onyesha_hali(Mchezo* g, n64 t, n8* lebo) {
+    n64 j = tm_kubwa(&tm_jamii[t * TM_JAMII], TM_JAMII);
+    n64 l = tm_kubwa(&tm_lugha[t * TM_JAMII], TM_JAMII);
+    n64 f = tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI);
+    andika("%s: jamii kuu %d/100000, lugha kuu %d, imani kuu %d, bila imani %d, ushawishi %d\n", lebo, tm_jamii[t * TM_JAMII + j], tm_lugha[t * TM_JAMII + l], tm_imani[t * TM_IMANI + f], tm_imani[t * TM_IMANI + TM_BILA_IMANI], tm_ushawishi[t] / 100);
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    tarehe_weka_mwaka_wa_mwanzo(1900);
+    Mchezo* g = mchezo_mpya();
+    thibitisha("mchezo", g != 0);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    ut_anza(g);
+    tm_anza(g);
+    thibitisha("jamii 100000", jumla(&tm_jamii[mimi * TM_JAMII], TM_JAMII) == TM_KAMILI);
+    thibitisha("imani 100000", jumla(&tm_imani[mimi * TM_IMANI], TM_IMANI) == TM_KAMILI);
+    thibitisha("jamii nne", tm_hesabu(&tm_jamii[mimi * TM_JAMII], TM_JAMII) >= 2);
+    n8 jina[64];
+    tm_jina_la_jamii(0, jina, 64);
+    thibitisha("jina la jamii", urefu_wa_mfuatano(jina) >= 4);
+    tm_jina_la_imani(2, jina, 64);
+    thibitisha("jina la imani", urefu_wa_mfuatano(jina) >= 4);
+    onyesha_hali(g, mimi, "mwanzo");
+    n64 kubwa_kabla = tm_jamii[mimi * TM_JAMII + tm_kubwa(&tm_jamii[mimi * TM_JAMII], TM_JAMII)];
+    n64 lugha_kabla = tm_lugha[mimi * TM_JAMII + tm_kubwa(&tm_lugha[mimi * TM_JAMII], TM_JAMII)];
+    n64 mt_kabla = tm_mtazamo[mimi * TM_MIHIMILI + 2];
+    n64 imeshuka = 0;
+    n64 imepanda = 0;
+    n64 w = 0;
+    wakati (w < 260) {
+        ut_wiki(g, w + 1);
+        tm_wiki(g, w + 1);
+        kama (w == 0) {
+            n64 t = 0;
+            wakati (t < tm_mataifa) { kama (tm_badiliko[t] < 0) { imeshuka = imeshuka + 1; } kama (tm_badiliko[t] > 0) { imepanda = imepanda + 1; } t = t + 1; }
+        }
+        kama (w == 51) { onyesha_hali(g, mimi, "mwaka 1"); }
+        w = w + 1;
+    }
+    onyesha_hali(g, mimi, "mwaka 5");
+    thibitisha("jamii bado 100000", jumla(&tm_jamii[mimi * TM_JAMII], TM_JAMII) == TM_KAMILI);
+    thibitisha("lugha bado 100000", jumla(&tm_lugha[mimi * TM_JAMII], TM_JAMII) == TM_KAMILI);
+    thibitisha("imani bado 100000", jumla(&tm_imani[mimi * TM_IMANI], TM_IMANI) == TM_KAMILI);
+    n64 kubwa_baada = tm_jamii[mimi * TM_JAMII + tm_kubwa(&tm_jamii[mimi * TM_JAMII], TM_JAMII)];
+    n64 lugha_baada = tm_lugha[mimi * TM_JAMII + tm_kubwa(&tm_lugha[mimi * TM_JAMII], TM_JAMII)];
+    thibitisha("hisa za jamii zimebadilika", kubwa_baada != kubwa_kabla);
+    thibitisha("lugha huhama haraka kuliko jamii", lugha_baada - lugha_kabla >= kubwa_baada - kubwa_kabla);
+    thibitisha("mtazamo umesogea", tm_mtazamo[mimi * TM_MIHIMILI + 2] != mt_kabla);
+    thibitisha("ushawishi hushuka kwa baadhi", imeshuka > 0);
+    thibitisha("ushawishi hupanda kwa baadhi", imepanda > 0);
+    thibitisha("kielezo ni ushawishi", dunia_taifa_mfumo_pata_kwa_faharisi(tm, mimi)->kielezo_cha_utamaduni == tm_ushawishi[mimi] / 100);
+    thibitisha("hakuna jamii iliyofutwa kabisa", tm_hesabu(&tm_jamii[mimi * TM_JAMII], TM_JAMII) >= 2);
+    // kuhifadhi na kupakia
+    n64 j5 = tm_jamii[mimi * TM_JAMII + tm_fuata[mimi * 4 + 1]];
+    n64 f2 = tm_imani[mimi * TM_IMANI + 2];
+    n64 m3 = tm_mtazamo[mimi * TM_MIHIMILI + 3];
+    n64 h = tm_pata_historia(mimi, 1, 20);
+    thibitisha("hifadhi", hifadhi_andika(g, 96) == HIFADHI_SAWA);
+    Mchezo* g2 = mchezo_mpya();
+    ut_anza(g2);
+    tm_anza(g2);
+    thibitisha("pakia", hifadhi_pakia(g2, 96) == HIFADHI_SAWA);
+    thibitisha("utamaduni umesomwa", tm_imepakiwa == 1);
+    thibitisha("jamii baada ya kupakia", tm_jamii[mimi * TM_JAMII + tm_fuata[mimi * 4 + 1]] == j5);
+    thibitisha("imani baada ya kupakia", tm_imani[mimi * TM_IMANI + 2] == f2);
+    thibitisha("mtazamo baada ya kupakia", tm_mtazamo[mimi * TM_MIHIMILI + 3] == m3);
+    thibitisha("historia baada ya kupakia", tm_pata_historia(mimi, 1, 20) == h);
+    n8 njia[160];
+    hifadhi_njia(njia, 96, "dominion.hali");
+    mfumo_futa(njia);
+    hifadhi_njia(njia, 96, "dunia.swad");
+    mfumo_futa(njia);
+    hifadhi_njia(njia, 96, "maelezo");
+    mfumo_futa(njia);
+    kama (makosa > 0) { andika("tamaduni: makosa %d\n", makosa, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("tamaduni: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}
