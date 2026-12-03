@@ -1,0 +1,159 @@
+husisha { moduli/skrini/historia_ya_siasa.swa }
+husisha { moduli/soko/masoko.swa }
+husisha { moduli/siasa/nguvu.swa }
+husisha { moduli/siasa/wahusika.swa }
+
+// historia_ya_mchezaji.swa -- kumbukumbu ya kila wiki ya mtu wa mchezaji, kwa
+// ukurasa wa Profile (mistari ya mwenendo, chati za RECORD, "tangu uingie
+// ofisini"). Huhifadhiwa pamoja na mchezo (hifadhi.swa, toleo 4).
+//
+// Kila wiki hurekodiwa:
+//   PM_MTAJI       mtaji wa kisiasa 0..100
+//   PM_HATARI      hatari ya kashfa 0..100
+//   PM_UHALALI     uhalali wa serikali yako 0..100
+//   PM_THAMANI     thamani yote ya mali (vizio vizima vya sarafu ya nyumbani)
+//   PM_MSIMAMO     wastani wa msimamo wa maafisa kwako (-100..100)
+//   PM_WASHIRIKA   maafisa wenye msimamo wa 15 au zaidi
+//   PM_WAPINZANI   maafisa wenye msimamo wa -15 au chini
+//   PM_FEDHA, PM_DHAHABU, PM_HISA   sehemu za mali (vizio vizima)
+// Pete ya wiki 104 kama historia_ya_siasa.swa.
+//
+// Pia vihesabu vidogo: wiki cheo cha sasa kilipoanza, mikutano iliyofanyika,
+// na wiki mshauri wa sasa alipoajiriwa.
+
+n64 PM_MTAJI = 0;
+n64 PM_HATARI = 1;
+n64 PM_UHALALI = 2;
+n64 PM_THAMANI = 3;
+n64 PM_MSIMAMO = 4;
+n64 PM_WASHIRIKA = 5;
+n64 PM_WAPINZANI = 6;
+n64 PM_FEDHA = 7;
+n64 PM_DHAHABU = 8;
+n64 PM_HISA = 9;
+n64 PM_VIPIMO = 10;
+n64 PM_WIKI = 104;
+
+n64* pm_data = 0;               // [wiki % PM_WIKI][kipimo]
+n64 pm_idadi = 0;               // wiki zilizorekodiwa
+n64 pm_ofisi = -1;              // ofisi ya mchezaji iliyoonekana mwisho
+n64 pm_ofisi_tangu = 0;         // zamu ofisi hiyo ilipoanza
+n64 pm_mikutano = 0;            // mikutano iliyofanyika
+n64 pm_mshauri_tangu = -1;      // zamu mshauri wa sasa alipoajiriwa, au -1
+n32 pm_imepakiwa = 0;           // 1: kumbukumbu imesomwa kutoka hifadhi
+
+// Dhahabu ya mchezaji kwa senti za sarafu ya nyumbani.
+n64 pm_dhahabu_nyumbani() {
+    Pochi* p = soko_pochi_pata();
+    kama (p == 0) { rudisha 0; }
+    rudisha soko_kwa_sarafu(p->taifa, p->dhahabu / 100) * 100;
+}
+
+// Thamani yote ya mali ya mchezaji, kwa senti za sarafu ya nyumbani.
+n64 pm_thamani_yote() {
+    Pochi* p = soko_pochi_pata();
+    kama (p == 0) { rudisha 0; }
+    rudisha p->fedha + soko_thamani_ya_hisa() + pm_dhahabu_nyumbani();
+}
+
+// Msimamo wa maafisa wote kwa mchezaji (bila yeye mwenyewe): wastani,
+// washirika (>= 15), wapinzani (<= -15) na idadi.
+w0 pm_msimamo_wa(Wahusika* wh, n64 mimi, n64* wastani, n64* washirika, n64* wapinzani, n64* idadi) {
+    wastani[0] = 0; washirika[0] = 0; wapinzani[0] = 0; idadi[0] = 0;
+    kama (wh == 0) { rudisha; }
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < wh->idadi) {
+        MhusikaWaDola* m = wahusika_pata(wh, i);
+        kama (m != 0 && i != mimi) {
+            jumla = jumla + m->msimamo;
+            idadi[0] = idadi[0] + 1;
+            kama (m->msimamo >= 15) { washirika[0] = washirika[0] + 1; }
+            kama (m->msimamo <= 0 - 15) { wapinzani[0] = wapinzani[0] + 1; }
+        }
+        i = i + 1;
+    }
+    kama (idadi[0] > 0) { wastani[0] = jumla / idadi[0]; }
+}
+
+// Anza upya (mchezo mpya, au mchezo wa zamani usio na kumbukumbu hii).
+w0 pm_anza(n64 zamu) {
+    kama (pm_data == 0) { pm_data = tenga(8 * PM_WIKI * PM_VIPIMO); }
+    weka_sifuri(pm_data, 8 * PM_WIKI * PM_VIPIMO);
+    pm_idadi = 0;
+    pm_ofisi = 0 - 1;
+    pm_ofisi_tangu = zamu;
+    pm_mikutano = 0;
+    pm_mshauri_tangu = 0 - 1;
+    Pochi* p = soko_pochi_pata();
+    kama (p != 0 && p->mshauri >= 0) { pm_mshauri_tangu = zamu; }
+    pm_imepakiwa = 0;
+}
+
+// Rekodi wiki moja. `ofisi` ni ofisi ya mchezaji katika mti wa dola lake.
+w0 pm_rekodi(Dola* d, Wahusika* wh, n64 ofisi, n64 zamu) {
+    kama (pm_data == 0) { pm_anza(zamu); }
+    // kabla dola na maafisa hawajaundwa hakuna cha kurekodi (wiki ingekuwa sifuri)
+    kama (d == 0 || wh == 0) { rudisha; }
+    kama (ofisi != pm_ofisi) {
+        // ofisi mpya (au ya kwanza kuonekana): hesabu ya muda ofisini huanza
+        kama (pm_ofisi >= 0) { pm_ofisi_tangu = zamu; }
+        pm_ofisi = ofisi;
+    }
+    n64* r = &pm_data[(pm_idadi % PM_WIKI) * PM_VIPIMO];
+    r[PM_MTAJI] = nguvu_mtaji;
+    r[PM_HATARI] = nguvu_hatari;
+    r[PM_UHALALI] = 0;
+    kama (d != 0) { r[PM_UHALALI] = d->uhalali; }
+    r[PM_THAMANI] = pm_thamani_yote() / 100;
+    Pochi* p = soko_pochi_pata();
+    kama (p != 0) {
+        r[PM_FEDHA] = p->fedha / 100;
+        r[PM_DHAHABU] = pm_dhahabu_nyumbani() / 100;
+        r[PM_HISA] = soko_thamani_ya_hisa() / 100;
+    }
+    n64 wastani = 0;
+    n64 washirika = 0;
+    n64 wapinzani = 0;
+    n64 idadi = 0;
+    pm_msimamo_wa(wh, ofisi, &wastani, &washirika, &wapinzani, &idadi);
+    r[PM_MSIMAMO] = wastani;
+    r[PM_WASHIRIKA] = washirika;
+    r[PM_WAPINZANI] = wapinzani;
+    pm_idadi = pm_idadi + 1;
+}
+
+n64 pm_zilizopo() {
+    kama (pm_idadi > PM_WIKI) { rudisha PM_WIKI; }
+    rudisha pm_idadi;
+}
+
+// Kipimo k wiki `nyuma` zilizopita (0 = ya karibuni); 0 bila data.
+n64 pm_pata(n64 k, n64 nyuma) {
+    kama (pm_data == 0 || nyuma < 0 || nyuma >= pm_zilizopo()) { rudisha 0; }
+    rudisha pm_data[((pm_idadi - 1 - nyuma) % PM_WIKI) * PM_VIPIMO + k];
+}
+
+// Badiliko tangu wiki `nyuma` (au tangu rekodi ya zamani zaidi iliyopo).
+n64 pm_badiliko(n64 k, n64 nyuma) {
+    n64 z = pm_zilizopo();
+    kama (z < 2) { rudisha 0; }
+    kama (nyuma > z - 1) { nyuma = z - 1; }
+    rudisha pm_pata(k, 0) - pm_pata(k, nyuma);
+}
+
+// Mfululizo wa wiki `n` za mwisho (wa zamani kwanza); hurudisha idadi.
+n64 pm_mfululizo(n64 k, n64 n, n64* nje) {
+    n64 z = pm_zilizopo();
+    kama (n > z) { n = z; }
+    n64 i = 0;
+    wakati (i < n) { nje[i] = pm_pata(k, n - 1 - i); i = i + 1; }
+    rudisha n;
+}
+
+// Mkutano umeanza (kutoka popote mchezo unapofungua ukurasa wa mkutano).
+w0 pm_mkutano() { pm_mikutano = pm_mikutano + 1; }
+
+// Mshauri ameajiriwa au amefukuzwa.
+w0 pm_mshauri_ameajiriwa(n64 zamu) { pm_mshauri_tangu = zamu; }
+w0 pm_mshauri_amefukuzwa() { pm_mshauri_tangu = 0 - 1; }

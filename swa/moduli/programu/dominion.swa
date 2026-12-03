@@ -48,6 +48,7 @@ husisha { moduli/onyesho/wayland/dirisha.swa }
 //     --fremu N     toka baada ya fremu N (majaribio)
 //     --dampo njia  andika fremu ya mwisho (BGRA) kwenye njia
 //     --skrini S    anza kwenye ukurasa S (SKRINI_*)
+//     --kichupo N   kichupo N (0..3) cha ukurasa wa Profile (picha)
 //     --wiki N      songesha wiki N kabla ya fremu ya kwanza (picha za hali ya katikati ya mchezo)
 //     --kipimo K    ukuzaji wa ramani mwanzoni (vizio vya dunia * 256 kwa pikseli; 128 = mara 2)
 //     --pakia N     pakia nafasi N kama ukurasa wa kwanza ungefanya
@@ -160,6 +161,7 @@ w0 chafua_ukurasa(Hali* h) {
 // Fungua ukurasa `skrini` (au rudi kwenye ramani).
 w0 fungua_ukurasa(Hali* h, n64 skrini) {
     kama (skrini < 0) { rudisha; }
+    kama (skrini == SKRINI_MKUTANO && h->skrini != SKRINI_MKUTANO) { pm_mkutano(); }
     h->skrini = skrini;
     h->elea_taifa = 0 - 1;
     chafua_msingi(h);
@@ -722,6 +724,15 @@ w0 bofya_skrini(Mchezo* g, Hali* h, n64 skrini, n64 upana, n64 kimo, n64 px, n64
                     fungua_ukurasa(h, SKRINI_UCHUMI);
                 }
             }
+            kama (kituo == 3) {
+                // afisa kwenye Profile: fungua mkutano naye
+                Wahusika* watu_w = skrini_mkutano_watu(g, mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji);
+                kama (watu_w != 0 && wasifu_mtu >= 0) {
+                    h->taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+                    skrini_mkutano_fungua_na(wasifu_mtu, watu_w);
+                    fungua_ukurasa(h, SKRINI_MKUTANO);
+                }
+            }
             chafua_ukurasa(h);
             rudisha;
         }
@@ -938,6 +949,12 @@ w0 bofya_dunia(Mchezo* g, Hali* h, n64 px, n64 py) {
     chafua_ukurasa(h);
 }
 
+// Rekodi ya wiki ya mtu wa mchezaji (skrini/historia_ya_mchezaji.swa).
+w0 pm_rekodi_mchezaji(Mchezo* g) {
+    n64 t = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+    pm_rekodi(skrini_siasa_dola(g, t), skrini_mkutano_watu(g, t), mkutano_ofisi, g->zamu_ya_sasa);
+}
+
 // Pakia nafasi na kurudisha mtazamo kwa taifa la mchezaji.
 w0 pakia_nafasi(Mchezo* g, Hali* h, n64 nafasi) {
     n64 r = hifadhi_pakia(g, nafasi);
@@ -947,8 +964,13 @@ w0 pakia_nafasi(Mchezo* g, Hali* h, n64 nafasi) {
             mchezaji_uso = tenga(ukubwa(Uso));
             ny_zalisha_mchezaji(mchezaji_uso, h->taifa, h->taifa * 31 + 7, ny_mwaka_wa_zamu(g->zamu_ya_sasa), umri_wa_mchezaji(g));
         }
-        hs_anza(g);
-        hs_rekodi(g);
+        // kumbukumbu za wiki husomwa kutoka nafasi (toleo 4); nafasi za zamani huanza upya
+        kama (hifadhi_historia_imesomwa == 0) {
+            hs_anza(g);
+            hs_rekodi(g);
+            pm_anza(g->zamu_ya_sasa);
+            pm_rekodi_mchezaji(g);
+        }
         mfuatano_umbiza(wasifu_ujumbe, 160, ui("Slot %d loaded."), nafasi, 0, 0, 0, 0, 0);
     } sivyo { nakili_mfuatano(wasifu_ujumbe, ui("That slot could not be loaded.")); }
     chafua_msingi(h);
@@ -1035,6 +1057,7 @@ w0 zamu_inayofuata(Mchezo* g, Hali* h) {
     // majeshi: kuajiri, vifaa, ari, uhamasishaji na vita
     vk_zamu(g, g->zamu_ya_sasa);
     hs_rekodi(g);
+    pm_rekodi_mchezaji(g);
     // kuhifadhi kwa otomatiki kila wiki nne
     // picha za bila dirisha (--bila-dirisha) haziandiki kamwe kwenye nafasi za mchezaji
     kama (g->zamu_ya_sasa % 4 == 0 && bila_dirisha_hali == 0) { hifadhi_andika(g, 0); }
@@ -1402,6 +1425,10 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             ukurasa_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
             k = k + 1;
         }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--kichupo") == 0 && k + 1 < idadi_ya_hoja) {
+            ws_tabo = mfuatano_hadi_n64(hoja_za_mstari[k + 1]) % 4;
+            k = k + 1;
+        }
         k = k + 1;
     }
 
@@ -1496,6 +1523,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     // kumbukumbu ya kisiasa ya kila wiki (skrini/historia_ya_siasa.swa)
     hs_anza(g);
     hs_rekodi(g);
+    pm_anza(g->zamu_ya_sasa);
+    pm_rekodi_mchezaji(g);
     // daftari la maamuzi ya nafasi ya hifadhi: maamuzi ya zamani hurudi kazini
     n8* njia_ya_maamuzi = tenga(128);
     uamuzi_njia(njia_ya_maamuzi, 128, mkutano_nafasi);
