@@ -21,7 +21,7 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 - **Markets and money:** every nation has a stock exchange of 4 to 40 listed companies from the industries of the start year, an index, and the industrialists and oligarchs who own them. The Economy page is a market terminal: command line, ticker tape, equity monitor, order ticket, sectors, movers, rich list, every world currency, cross rates, a gold desk, and a region / nation / world scope. Meet any tycoon in person.
 - **Faces from the peoples of the world:** every official, member, magnate and adviser has a portrait drawn from the peoples of their nation (generated from the world: skin, hair, eyes, features and build vary by region, with minorities from neighbours), aged to their real age and dressed for their office and era. Your own face can only take looks found in your nation.
 - **Decisions that cannot wait:** meeting requests and the week's diary must be answered (meet or decline, attend or skip) before time moves on.
-- **Your own person:** a Profile with a wallet (cash, gold, shares and dividends, the salary of your office), profit and loss, personal advisers you hire (financial, political, security, press), and the people you have paid.
+- **Your own person:** a Profile terminal with four tabs. DOSSIER shows political capital, scandal risk, legitimacy, net worth and standing as cards, your file (office, party, traits, ideology, who you answer to, whom you appoint, aide, heir, salary, record), every official as a dot by branch and attitude, your closest allies and fiercest rivals, your wealth, personal advisers and network. WEALTH, CIRCLE (a sortable table of every official; click to meet) and RECORD (weekly charts) go deeper. Weekly history is saved with the game.
 - **A generated constitution:** every nation's constitution is produced by rules from its own institutions: every office, ministry, chamber, committee and province, the rights its form of government and era admit, the division of powers, the courts, finance, elections, emergency and amendment. It is laid out as a paginated book of parts, articles and numbered clauses, and its numbers (vote thresholds, delays, veto and override, terms) drive the politics engine. Amend any parameter or repeal any clause by that constitution's own procedure; other nations amend theirs, so constitutions evolve.
 - **Nations that live:** every nation moves every week on its own: stability, legitimacy and treasury follow its economy, and strikes, protests, coups, elections, devaluations and market sell-offs happen and reach the news.
 - **47 simulation systems:** economy, population, politics, military, diplomacy, culture, technology and more. Every number on screen comes from them, and each nation starts with a year of economic history.
@@ -41,7 +41,7 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 | ![Culture](docs/picha/utamaduni.png) | ![Technology](docs/picha/teknolojia.png) |
 | **Culture:** cultural rights, outlook, rankings | **Technology:** twelve fields ranked against every nation |
 | ![Profile](docs/picha/wasifu.png) | ![Portraits](docs/picha/nyuso.png) |
-| **Profile:** wallet, portfolio, advisers, saves | **Portraits:** officials of six nations, north to south, drawn from each nation's peoples |
+| **Profile:** your file, standing among officials, wealth, advisers, network | **Portraits:** officials of six nations, north to south, drawn from each nation's peoples |
 
 ## Requirements
 
