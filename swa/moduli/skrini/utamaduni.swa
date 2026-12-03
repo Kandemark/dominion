@@ -1,30 +1,49 @@
 husisha { moduli/skrini/jopo.swa }
 husisha { moduli/siasa/hati.swa }
+husisha { moduli/utamaduni/tamaduni.swa }
+husisha { moduli/skrini/teknolojia.swa }
 
-// utamaduni.swa -- skrini ya utamaduni:
-//   vigae     kielezo na nafasi ya utamaduni, lugha, dini ya dola, sikukuu, haki
-//             za kitamaduni zinazolindwa
-//   kati      nafasi, mgawanyo na mtawanyiko wa utamaduni kati ya mataifa
-//   chini     mataifa ya karibu, utamaduni kwa aina ya utawala, haki za
-//             kitamaduni kwenye katiba (kiwango cha ulinzi), na mtazamo wa jamii:
-//             misimamo ya vyama kwa mihimili mitano na itikadi za maafisa
-// Mifumo ya utambulisho na dini huanza tupu kwenye mchezo mpya; idadi zao
-// huonyeshwa kwenye vigae na hujaa zinapojitokeza.
+// utamaduni.swa (skrini) -- kituo cha utamaduni (CULT), vichupo vinne:
+//   1 CULTURE  vigae (ushawishi, jamii, lugha, imani, pengo la wananchi na
+//              serikali), jamii, lugha na imani za taifa pamoja na mabadiliko
+//              ya wiki na sababu zake, mtazamo wa wananchi dhidi ya serikali,
+//              ushawishi kati ya mipaka, vyanzo vya ushawishi na athari zake
+//   2 NATIONS  kila taifa la wigo: jamii kuu, lugha kuu, imani kuu, bila
+//              imani, ushawishi, pengo na mvutano
+//   3 WORLD    nafasi, mgawanyo, teknolojia dhidi ya utamaduni, majirani, utawala
+//   4 HISTORY  ushawishi kwa wiki dhidi ya wenzako, na hisa za jamii kwa muda
+// Data yote ni ya injini ya utamaduni (utamaduni/tamaduni.swa). Hakuna jamii,
+// lugha, imani wala mtazamo unaohesabiwa bora; kurasa hupima tu.
 
-n64 UT_HAKI_IDADI = 9;
-n64 ut_haki(n64 i) {
-    kama (i == 0) { rudisha 10; }
-    kama (i == 1) { rudisha 11; }
-    kama (i == 2) { rudisha 12; }
-    kama (i == 3) { rudisha 13; }
-    kama (i == 4) { rudisha 14; }
-    kama (i == 5) { rudisha 22; }
-    kama (i == 6) { rudisha 28; }
-    kama (i == 7) { rudisha 29; }
-    rudisha 30;
+n64 CU_TABO = 140;
+n64 cu_tabo = 0;
+
+// Rangi ya kipengele i (jamii, lugha au imani) kwenye orodha.
+n64 cu_rangi(n64 i) {
+    kama (i == 0) { rudisha 11570408; }      // urujuani
+    kama (i == 1) { rudisha 14329134; }      // dhahabu
+    kama (i == 2) { rudisha SURA_BAHARI; }
+    kama (i == 3) { rudisha SURA_CHANYA; }
+    kama (i == 4) { rudisha 14715498; }      // machungwa hafifu
+    rudisha SURA_HAFIFU;
 }
 
-n8* ut_mhimili_jina(n64 m) {
+// "78.6%" kutoka hisa ya 100000.
+w0 cu_asilimia(n8* nje, n64 v) {
+    mfuatano_umbiza(nje, 32, "%d.%d%%", v / 1000, (v / 100) % 10, 0, 0, 0, 0);
+}
+
+// "+0.04" asilimia kwa wiki kutoka badiliko la hisa (100000 = 100%).
+w0 cu_badiliko(n8* nje, n64 v) {
+    n64 a = v;
+    kama (a < 0) { a = 0 - a; }
+    n8* s = "+";
+    kama (v < 0) { s = "-"; }
+    kama (v == 0) { s = ""; }
+    mfuatano_umbiza(nje, 32, "%s%d.%d%d", s, a / 1000, (a / 100) % 10, (a / 10) % 10, 0, 0);
+}
+
+n8* cu_mhimili_jina(n64 m) {
     kama (m == 0) { rudisha ui("Liberty"); }
     kama (m == 1) { rudisha ui("Equality"); }
     kama (m == 2) { rudisha ui("Authority"); }
@@ -32,104 +51,681 @@ n8* ut_mhimili_jina(n64 m) {
     rudisha ui("Nation");
 }
 
-// Haki za kitamaduni kwenye katiba: ulinzi kamili, kwa sheria, kwa amri, au hakuna.
-w0 ut_haki_jopo(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("CULTURAL RIGHTS"));
-    kama (hati_taifa != taifa) {
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(ui("Open the Constitution to read this nation's charter."), x + 16, y + 44, 11);
-        rudisha;
+// Taifa ambalo mji wake mkuu uko kwenye eneo la jamii j (karibu kabisa), au -1.
+n64 cu_taifa_la_jamii(n64 j) {
+    n64 t = 0;
+    wakati (t < tm_mataifa) { kama (ny_jamii_ya_taifa(t) == j) { rudisha t; } t = t + 1; }
+    rudisha 0 - 1;
+}
+
+// Pangisha vipengele vyenye hisa (kubwa kwanza) kwenye `nje`; hurudisha idadi.
+n64 cu_panga(n64* hisa, n64 n, n64* nje, n64 upeo) {
+    n64 c = 0;
+    n64* tumika = tenga(8 * n + 8);
+    weka_sifuri(tumika, 8 * n + 8);
+    wakati (c < upeo) {
+        n64 b = 0 - 1;
+        n64 i = 0;
+        wakati (i < n) { kama (tumika[i] == 0 && hisa[i] > 0 && (b < 0 || hisa[i] > hisa[b])) { b = i; } i = i + 1; }
+        kama (b < 0) { achilia tumika; rudisha c; }
+        tumika[b] = 1;
+        nje[c] = b;
+        c = c + 1;
     }
-    n64 rh = (h - 44) / UT_HAKI_IDADI;
-    kama (rh > 30) { rh = 30; }
+    achilia tumika;
+    rudisha c;
+}
+
+// ---------- mstari wa amri ----------
+
+w0 cu_amri(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
+    n8 m[160];
+    n8* kazi = "CULTURE";
+    kama (cu_tabo == 1) { kazi = "NATIONS"; }
+    kama (cu_tabo == 2) { kazi = "WORLD"; }
+    kama (cu_tabo == 3) { kazi = "HISTORY"; }
+    mfuatano_umbiza(m, 160, "%s <CULT> %s <GO>", soko_sarafu_ya(taifa)->msimbo, kazi, 0, 0, 0, 0);
+    n64 bx = kt_amri(m, x, y, w);
+    bx = bx + kt_kitufe(ui("1 CULTURE"), bx, y + 5, cu_tabo == 0, CU_TABO, 0) + 4;
+    bx = bx + kt_kitufe(ui("2 NATIONS"), bx, y + 5, cu_tabo == 1, CU_TABO, 1) + 4;
+    bx = bx + kt_kitufe(ui("3 WORLD"), bx, y + 5, cu_tabo == 2, CU_TABO, 2) + 4;
+    kt_kitufe(ui("4 HISTORY"), bx, y + 5, cu_tabo == 3, CU_TABO, 3);
+    kt_wigo(x + w, y, JOPO_WIGO);
+}
+
+// ---------- vigae ----------
+
+n64 cu_nafasi(n64 taifa) {
+    n64 c = 1;
+    n64 t = 0;
+    wakati (t < tm_mataifa) { kama (jopo_inafaa(t) && tm_ushawishi[t] > tm_ushawishi[taifa]) { c = c + 1; } t = t + 1; }
+    rudisha c;
+}
+
+n64 cu_wastani_wa_wenzako() {
+    n64 s = 0;
+    n64 n = 0;
+    n64 t = 0;
+    wakati (t < tm_mataifa) { kama (jopo_inafaa(t)) { s = s + tm_ushawishi[t]; n = n + 1; } t = t + 1; }
+    kama (n == 0) { rudisha 0; }
+    rudisha s / n;
+}
+
+w0 cu_vigae(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
+    n64 p = 9;
+    n64 kw = (w - 4 * p) / 5;
+    n64 h = 96;
+    n8 a[64];
+    n8 b[64];
+    n8 m[200];
+    // ushawishi
+    mfuatano_umbiza(a, 64, "%d", tm_ushawishi[taifa] / 100, 0, 0, 0, 0, 0);
+    tk_desimali(b, tm_badiliko[taifa], 1);
+    mfuatano_umbiza(m, 200, ui("%d of %d  ·  peers avg %d  ·  %s a week"), cu_nafasi(taifa), jopo_kundi_idadi, cu_wastani_wa_wenzako() / 100, b, 0, 0);
+    js_kigae(x, y, kw, h, ui("CULTURAL INFLUENCE"), a, m);
+    n64 th[104];
+    n64 z = tm_zilizopo();
+    n64 n = z;
+    kama (n > 52) { n = 52; }
     n64 i = 0;
-    wakati (i < UT_HAKI_IDADI) {
-        n64 hk = ut_haki(i);
-        Kifungu* k = hati_tafuta(K_HAKI, hk);
-        n64 ry = y + 38 + i * rh;
-        n8* ulinzi = ui("Not in the charter");
-        // rangi hueleza kiwango cha ulinzi tu, si uzuri au ubaya wake
-        n64 rangi = SURA_HAFIFU;
-        kama (k != 0) {
-            kama (k->p0 == 0) { ulinzi = ui("Guaranteed"); rangi = SURA_LAFUDHI; }
-            kama (k->p0 == 1) { ulinzi = ui("Limited by law"); rangi = SURA_BAHARI; }
-            kama (k->p0 == 2) { ulinzi = ui("Limited by decree"); rangi = SURA_MAANDISHI; }
-        }
-        turubai_brashi(sura_t, rangi, 255);
-        turubai_duara(sura_t, x + 20, ry + 8, 3);
-        sura_rangi(SURA_MAANDISHI);
-        turubai_kata(sura_t, x + 28, ry, w - 150, rh);
-        sura_lebo(haki_jina(hk), x + 30, ry + 1, 11);
-        turubai_kata_yote(sura_t);
-        sura_rangi(rangi);
-        sura_lebo_kulia(ulinzi, x + w - 16, ry + 1, 10);
+    wakati (i < n) { th[i] = tm_pata_historia(taifa, 0, n - 1 - i); i = i + 1; }
+    kama (n >= 2) { sura_sparkline(th, n, x + kw - 112, y + 26, 96, 30, 11570408, 40); }
+    // jamii
+    n64* jh = &tm_jamii[taifa * TM_JAMII];
+    n64 jb = tm_kubwa(jh, TM_JAMII);
+    mfuatano_umbiza(a, 64, "%d", tm_hesabu(jh, TM_JAMII), 0, 0, 0, 0, 0);
+    cu_asilimia(b, jh[jb]);
+    n8 c[32];
+    cu_asilimia(c, TM_KAMILI - jh[jb]);
+    mfuatano_umbiza(m, 200, ui("largest %s  ·  minorities %s"), b, c, 0, 0, 0, 0);
+    js_kigae(x + kw + p, y, kw, h, ui("PEOPLES"), a, m);
+    n64 orodha[6];
+    n64 no = cu_panga(jh, TM_JAMII, orodha, 5);
+    n64 bx = x + 2 * kw + p - 136;
+    n64 acc = 0;
+    i = 0;
+    wakati (i < no) {
+        n64 bw = (jh[orodha[i]] * 120) / TM_KAMILI;
+        turubai_brashi(sura_t, cu_rangi(i), 255);
+        kama (bw > 1) { turubai_mviringo(sura_t, bx + acc, y + 44, bw - 1, 8, 2); }
+        acc = acc + bw;
         i = i + 1;
+    }
+    // lugha
+    n64* lh = &tm_lugha[taifa * TM_JAMII];
+    n64 lb = tm_kubwa(lh, TM_JAMII);
+    mfuatano_umbiza(a, 64, "%d", tm_hesabu(lh, TM_JAMII), 0, 0, 0, 0, 0);
+    n8 jina[64];
+    tm_jina_la_lugha(lb, jina, 64);
+    cu_asilimia(b, lh[lb]);
+    n8* haki = ui("no language rights");
+    kama (tm_haki(g, taifa, 28)) { haki = ui("own language protected"); }
+    mfuatano_umbiza(m, 200, ui("%s %s  ·  %s"), jina, b, haki, 0, 0, 0);
+    js_kigae(x + 2 * (kw + p), y, kw, h, ui("LANGUAGES"), a, m);
+    // imani
+    n64* fh = &tm_imani[taifa * TM_IMANI];
+    n64 fb = tm_kubwa(fh, TM_IMANI);
+    tm_jina_la_imani(fb, jina, 64);
+    cu_asilimia(b, fh[fb]);
+    Dola* d = skrini_siasa_dola(g, taifa);
+    n8* dola = ui("secular state");
+    kama (d != 0 && d->aina == DOLA_UTAWALA_WA_KIDINI) { dola = ui("state faith"); }
+    mfuatano_umbiza(m, 200, ui("%s %s  ·  %s"), jina, b, dola, 0, 0, 0);
+    mfuatano_umbiza(a, 64, "%d", tm_hesabu(fh, TM_IMANI), 0, 0, 0, 0, 0);
+    js_kigae(x + 3 * (kw + p), y, kw, h, ui("FAITHS"), a, m);
+    // pengo
+    n64 pengo = tm_pengo(g, taifa);
+    mfuatano_umbiza(a, 64, "%d", pengo / 100, 0, 0, 0, 0, 0);
+    n64 pana = 0;
+    n64 pana_v = 0 - 1;
+    n64 k = 0;
+    wakati (k < TM_MIHIMILI) {
+        n64 pv = tm_mtazamo[taifa * TM_MIHIMILI + k] - tm_serikali(g, taifa, k);
+        kama (pv < 0) { pv = 0 - pv; }
+        kama (pv > pana_v) { pana_v = pv; pana = k; }
+        k = k + 1;
+    }
+    mfuatano_umbiza(m, 200, ui("widest on %s: people %d, government %d"), cu_mhimili_jina(pana), tm_mtazamo[taifa * TM_MIHIMILI + pana] / 100, tm_serikali(g, taifa, pana) / 100, 0, 0, 0);
+    js_kigae(x + 4 * (kw + p), y, w - 4 * (kw + p), h, ui("PEOPLE AND GOVERNMENT"), a, m);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("points apart"), x + 4 * (kw + p) + 24 + maandishi_upana(sura_nene, a, 26), y + 42, 12);
+}
+
+// ---------- jamii, lugha, imani ----------
+
+// Orodha ya hisa: aina 0 jamii, 1 lugha, 2 imani.
+w0 cu_orodha(Mchezo* g, n64 taifa, n64 aina, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64* hisa = &tm_jamii[taifa * TM_JAMII];
+    n64* badiliko = &tm_badiliko_jamii[taifa * TM_JAMII];
+    n64 n = TM_JAMII;
+    n8* kichwa = ui("PEOPLES  ·  SHARE OF THE POPULATION");
+    kama (aina == 1) { hisa = &tm_lugha[taifa * TM_JAMII]; badiliko = &tm_badiliko_lugha[taifa * TM_JAMII]; kichwa = ui("LANGUAGES  ·  SHARE OF SPEAKERS"); }
+    kama (aina == 2) { hisa = &tm_imani[taifa * TM_IMANI]; badiliko = &tm_badiliko_imani[taifa * TM_IMANI]; n = TM_IMANI; kichwa = ui("FAITHS  ·  SHARE OF FOLLOWERS"); }
+    sura_paneli(x, y, w, h, kichwa);
+    n64 orodha[8];
+    n64 rh = 50;
+    n64 upeo = (h - 44 - 30) / rh;
+    kama (upeo > 6) { upeo = 6; }
+    kama (upeo < 1) { upeo = 1; }
+    n64 no = cu_panga(hisa, n, orodha, upeo);
+    n8 jina[64];
+    n8 m[160];
+    n8 b[32];
+    n64 nyumbani = ny_jamii_ya_taifa(taifa);
+    n64 i = 0;
+    wakati (i < no) {
+        n64 e = orodha[i];
+        n64 ry = y + 42 + i * rh;
+        turubai_brashi(sura_t, cu_rangi(i), 255);
+        turubai_duara(sura_t, x + 22, ry + 8, 5);
+        kama (aina == 0) { tm_jina_la_jamii(e, jina, 64); }
+        kama (aina == 1) { tm_jina_la_lugha(e, jina, 64); }
+        kama (aina == 2) { tm_jina_la_imani(e, jina, 64); }
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo_kati(jina, x + 34, ry, 12);
+        // maelezo
+        m[0] = 0;
+        kama (aina == 0 || aina == 1) {
+            kama (e == nyumbani) { nakili_mfuatano(m, ui("of this land")); }
+            sivyo {
+                n64 o = cu_taifa_la_jamii(e);
+                kama (o >= 0) { mfuatano_umbiza(m, 160, ui("from the land of %s"), dunia_taifa_mfumo_pata_kwa_faharisi(tm, o)->jina, 0, 0, 0, 0, 0); }
+            }
+            kama (aina == 1 && i == 0) { nakili_mfuatano(m, ui("main language")); }
+        } sivyo {
+            kama (e == TM_BILA_IMANI) { nakili_mfuatano(m, ui("no religious affiliation")); }
+            sivyo { mfuatano_umbiza(m, 160, ui("traditional faith of %d peoples"), cu_jamii_za_imani(e), 0, 0, 0, 0, 0); }
+        }
+        sura_rangi(SURA_HAFIFU);
+        turubai_kata(sura_t, x + 34, ry + 16, w - 34 - 140, 18);
+        sura_lebo(m, x + 34, ry + 17, 10);
+        turubai_kata_yote(sura_t);
+        // kipau
+        n64 bx = x + 34;
+        n64 bw = w - 34 - 140;
+        turubai_brashi(sura_t, 16777215, 18);
+        turubai_mviringo(sura_t, bx, ry + 36, bw, 5, 2);
+        n64 jaza = (hisa[e] * bw) / TM_KAMILI;
+        kama (jaza < 3) { jaza = 3; }
+        turubai_brashi(sura_t, cu_rangi(i), 255);
+        turubai_mviringo(sura_t, bx, ry + 36, jaza, 5, 2);
+        cu_asilimia(b, hisa[e]);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo_kulia(b, x + w - 16, ry, 12);
+        n64 mwaka = badiliko[e] * 52;
+        cu_badiliko(b, mwaka);
+        mfuatano_umbiza(m, 160, ui("%s / yr"), b, 0, 0, 0, 0, 0);
+        kama (mwaka > 0 - 10 && mwaka < 10) { nakili_mfuatano(m, ui("steady")); }
+        kama (mwaka <= 0 - 10) { sura_rangi(SURA_HASI); } sivyo kama (mwaka >= 10) { sura_rangi(SURA_CHANYA); } sivyo { sura_rangi(SURA_HAFIFU); }
+        sura_lebo_kulia(m, x + w - 16, ry + 18, 10);
+        i = i + 1;
+    }
+    // sababu kuu
+    sura_rangi(SURA_HAFIFU);
+    kama (aina == 0) {
+        kama (tm_haki(g, taifa, 29)) { nakili_mfuatano(m, ui("Minorities are protected: assimilation is slow.")); } sivyo { nakili_mfuatano(m, ui("Minorities are not protected in the charter.")); }
+    }
+    kama (aina == 1) {
+        kama (tm_haki(g, taifa, 28)) { nakili_mfuatano(m, ui("Own language protected: speakers shift slowly.")); } sivyo { nakili_mfuatano(m, ui("No language rights: speakers shift to the main language.")); }
+    }
+    kama (aina == 2) {
+        kama (tm_haki(g, taifa, 10)) { nakili_mfuatano(m, ui("Freedom of conscience: conversion is slow.")); } sivyo { nakili_mfuatano(m, ui("No freedom of conscience in the charter.")); }
+    }
+    sura_lebo(m, x + 16, y + h - 24, 10);
+}
+
+// Jamii ngapi zina imani f kama imani yao ya jadi.
+n64 cu_jamii_za_imani(n64 f) {
+    n64 c = 0;
+    n64 j = 0;
+    wakati (j < TM_JAMII) { kama (tm_imani_ya_jamii(j) == f) { c = c + 1; } j = j + 1; }
+    rudisha c;
+}
+
+// ---------- mtazamo ----------
+
+w0 cu_mtazamo(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("OUTLOOK  ·  THE PEOPLE AGAINST THE GOVERNMENT"));
+    // ufunguo
+    n64 lx = x + w - 16;
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo_kulia(ui("GAP"), lx, y + 48, 9);
+    turubai_brashi(sura_t, 11570408, 255);
+    turubai_duara(sura_t, x + 20, y + 44, 4);
+    sura_rangi(11570408);
+    sura_lebo(ui("people"), x + 30, y + 37, 10);
+    turubai_brashi(sura_t, SURA_BAHARI, 255);
+    turubai_jaza(sura_t, x + 96, y + 42, 9, 5);
+    sura_rangi(SURA_BAHARI);
+    sura_lebo(ui("government"), x + 110, y + 37, 10);
+    sura_rangi(14329134);
+    sura_lebo(ui("pull from abroad"), x + 200, y + 37, 10);
+    n64 rh = (h - 66 - 30) / TM_MIHIMILI;
+    kama (rh > 56) { rh = 56; }
+    n64 sx = x + 120;
+    n64 sw = w - 120 - 150;
+    n64 kati = sx + sw / 2;
+    n8 m[32];
+    n64 k = 0;
+    wakati (k < TM_MIHIMILI) {
+        n64 ry = y + 66 + k * rh;
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(cu_mhimili_jina(k), x + 16, ry, 12);
+        turubai_brashi(sura_t, 16777215, 18);
+        turubai_jaza(sura_t, sx, ry + 7, sw, 3);
+        turubai_brashi(sura_t, 16777215, 70);
+        turubai_jaza(sura_t, kati, ry, 1, 18);
+        n64 pv = tm_mtazamo[taifa * TM_MIHIMILI + k];
+        n64 gv = tm_serikali(g, taifa, k);
+        n64 gx = kati + (gv * (sw / 2)) / 10000;
+        n64 px = kati + (pv * (sw / 2)) / 10000;
+        turubai_brashi(sura_t, SURA_BAHARI, 255);
+        kama (gx >= kati) { turubai_jaza(sura_t, kati, ry + 6, gx - kati + 1, 5); } sivyo { turubai_jaza(sura_t, gx, ry + 6, kati - gx + 1, 5); }
+        turubai_brashi(sura_t, 11570408, 255);
+        turubai_duara(sura_t, px, ry + 8, 6);
+        // mvuto wa majirani wenye ushawishi zaidi
+        n64 vuta = 0;
+        n64 n = 0;
+        n64 q = 0;
+        wakati (q < UT_JIRANI) {
+            n64 o = ut_jirani[taifa * UT_JIRANI + q];
+            kama (o >= 0 && tm_ushawishi[o] > tm_ushawishi[taifa]) { vuta = vuta + tm_mtazamo[o * TM_MIHIMILI + k] - pv; n = n + 1; }
+            q = q + 1;
+        }
+        kama (n > 0) {
+            vuta = vuta / n;
+            n64 ex = px + (vuta * (sw / 2)) / 40000;
+            kama (ex != px) { kt_mshale(px, ry + 22, ex, ry + 22, 14329134, 0); }
+        }
+        mfuatano_umbiza(m, 32, "%d", pv / 100, 0, 0, 0, 0, 0);
+        sura_rangi(11570408);
+        sura_lebo_kulia(m, x + w - 96, ry, 11);
+        mfuatano_umbiza(m, 32, "%d", gv / 100, 0, 0, 0, 0, 0);
+        sura_rangi(SURA_BAHARI);
+        sura_lebo_kulia(m, x + w - 56, ry, 11);
+        n64 tof = pv - gv;
+        kama (tof < 0) { tof = 0 - tof; }
+        mfuatano_umbiza(m, 32, "%d", tof / 100, 0, 0, 0, 0, 0);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo_kulia(m, x + w - 16, ry, 11);
+        k = k + 1;
+    }
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("A wide gap wears down legitimacy; a narrow one builds it. Neither end of any axis is better."), x + 16, y + h - 24, 10);
+}
+
+// ---------- ushawishi ----------
+
+w0 cu_mipaka(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    sura_paneli(x, y, w, h, ui("INFLUENCE ACROSS BORDERS"));
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo_nene(ui("WHO SHAPES YOUR PEOPLE"), x + 16, y + 38, 9);
+    n64 yy = y + 56;
+    n8 m[160];
+    n64 n = 0;
+    n64 q = 0;
+    wakati (q < UT_JIRANI && yy + 30 < y + h - 70) {
+        n64 o = ut_jirani[taifa * UT_JIRANI + q];
+        kama (o >= 0 && tm_ushawishi[o] > tm_ushawishi[taifa]) {
+            sura_rangi(SURA_MAANDISHI);
+            sura_lebo(dunia_taifa_mfumo_pata_kwa_faharisi(tm, o)->jina, x + 16, yy, 12);
+            mfuatano_umbiza(m, 160, ui("influence %d"), tm_ushawishi[o] / 100, 0, 0, 0, 0, 0);
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(m, x + 16, yy + 16, 10);
+            n64 nguvu = ((tm_ushawishi[o] - tm_ushawishi[taifa]) * 1000) / tm_ushawishi[o];
+            turubai_brashi(sura_t, 16777215, 20);
+            turubai_mviringo(sura_t, x + w - 106, yy + 8, 90, 5, 2);
+            turubai_brashi(sura_t, 14329134, 255);
+            turubai_mviringo(sura_t, x + w - 106, yy + 8, (90 * nguvu) / 1000 + 2, 5, 2);
+            bofya_ongeza(x + 8, yy - 2, w - 16, 32, JOPO_FUNGUA, o);
+            yy = yy + 36;
+            n = n + 1;
+        }
+        q = q + 1;
+    }
+    kama (n == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("No neighbour has more influence."), x + 16, yy, 11); yy = yy + 22; }
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo_nene(ui("WHOM YOU SHAPE"), x + 16, yy + 8, 9);
+    m[0] = 0;
+    n64 c = 0;
+    q = 0;
+    wakati (q < UT_JIRANI) {
+        n64 o2 = ut_jirani[taifa * UT_JIRANI + q];
+        kama (o2 >= 0 && tm_ushawishi[o2] < tm_ushawishi[taifa]) {
+            n8 t2[160];
+            kama (c == 0) { nakili_mfuatano(t2, dunia_taifa_mfumo_pata_kwa_faharisi(tm, o2)->jina); }
+            sivyo { mfuatano_umbiza(t2, 160, "%s, %s", m, dunia_taifa_mfumo_pata_kwa_faharisi(tm, o2)->jina, 0, 0, 0, 0); }
+            nakili_mfuatano(m, t2);
+            c = c + 1;
+        }
+        q = q + 1;
+    }
+    kama (c == 0) { nakili_mfuatano(m, ui("no neighbour below your influence")); }
+    sura_rangi(SURA_MAANDISHI);
+    turubai_kata(sura_t, x + 16, yy + 24, w - 32, 20);
+    sura_lebo(m, x + 16, yy + 26, 11);
+    turubai_kata_yote(sura_t);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Influence moves outlook and faith; it never erases a people."), x + 16, y + h - 24, 10);
+}
+
+w0 cu_vyanzo(n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("WHERE INFLUENCE COMES FROM  ·  THIS WEEK"));
+    n64 rh = (h - 44 - 30) / TM_VYANZO;
+    kama (rh > 28) { rh = 28; }
+    n64 kati = x + (w * 62) / 100;
+    n64 kipimo = (w * 24) / 100;
+    n8 m[32];
+    n64 k = 0;
+    wakati (k < TM_VYANZO) {
+        n8* jina = ui("Writing, philosophy, architecture");
+        n64 rangi = 11570408;
+        kama (k == 1) { jina = ui("Wealth"); rangi = SURA_BAHARI; }
+        kama (k == 2) { jina = ui("Stability"); rangi = SURA_CHANYA; }
+        kama (k == 3) { jina = ui("Freedom of expression, press, arts"); rangi = SURA_LAFUDHI; }
+        kama (k == 4) { jina = ui("Upkeep decay"); rangi = SURA_HASI; }
+        kama (k == 5) { jina = ui("Unrest"); rangi = SURA_HASI; }
+        n64 v = tm_vyanzo[taifa * TM_VYANZO + k];
+        n64 ry = y + 42 + k * rh;
+        turubai_kata(sura_t, x + 16, ry - 2, kati - x - 24, rh);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(jina, x + 16, ry, 11);
+        turubai_kata_yote(sura_t);
+        n64 urefu = v;
+        kama (urefu < 0) { urefu = 0 - urefu; }
+        urefu = (urefu * kipimo) / 50;
+        kama (urefu > kipimo) { urefu = kipimo; }
+        turubai_brashi(sura_t, rangi, 255);
+        kama (urefu > 0) {
+            kama (v > 0) { turubai_mviringo(sura_t, kati, ry + 4, urefu, 7, 2); }
+            sivyo { turubai_mviringo(sura_t, kati - urefu, ry + 4, urefu, 7, 2); }
+        }
+        tk_desimali(m, v, 1);
+        sura_rangi(rangi);
+        sura_lebo_kulia(m, x + w - 16, ry, 11);
+        k = k + 1;
+    }
+    turubai_brashi(sura_t, 16777215, 40);
+    turubai_jaza(sura_t, kati, y + 38, 1, TM_VYANZO * rh);
+    n8 b[32];
+    tk_desimali(b, tm_badiliko[taifa], 1);
+    n8 s[160];
+    mfuatano_umbiza(s, 160, ui("Net %s a week. Influence has no ceiling and can fall."), b, 0, 0, 0, 0, 0);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(s, x + 16, y + h - 24, 10);
+}
+
+w0 cu_athari(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("WHAT CULTURE DOES  ·  IN THE ENGINE"));
+    n8 m[160];
+    n64 rh = 40;
+    n64 ry = y + 42;
+    // uhalali
+    n64 p = tm_pengo(g, taifa);
+    kama (p > 2500) { nakili_mfuatano(m, ui("-1 every 8 weeks")); } sivyo kama (p < 1000) { nakili_mfuatano(m, ui("+1 every 8 weeks")); } sivyo { nakili_mfuatano(m, ui("even")); }
+    cu_athari_safu(ui("legitimacy"), ui("gap between people and government"), m, x, ry, w);
+    ry = ry + rh;
+    n64 mv = tm_mvutano(g, taifa);
+    kama (mv > 250) { mfuatano_umbiza(m, 160, ui("-1 every 8 weeks  ·  tension %d"), mv / 10, 0, 0, 0, 0, 0); }
+    sivyo { mfuatano_umbiza(m, 160, ui("even  ·  tension %d"), mv / 10, 0, 0, 0, 0, 0); }
+    cu_athari_safu(ui("stability"), ui("minorities without rights, divided faith"), m, x, ry, w);
+    ry = ry + rh;
+    n64 c = 0;
+    n64 q = 0;
+    wakati (q < UT_JIRANI) { n64 o = ut_jirani[taifa * UT_JIRANI + q]; kama (o >= 0 && tm_ushawishi[o] < tm_ushawishi[taifa]) { c = c + 1; } q = q + 1; }
+    mfuatano_umbiza(m, 160, ui("%d neighbours pulled"), c, 0, 0, 0, 0, 0);
+    cu_athari_safu(ui("outlook and faith of neighbours"), ui("your influence against theirs"), m, x, ry, w);
+    ry = ry + rh;
+    n8 b[32];
+    tk_desimali(b, ut_vyanzo[taifa * UT_VYANZO + UT_CHANZO_ELIMU] / UT_NYANJA, 1);
+    mfuatano_umbiza(m, 160, ui("%s a week"), b, 0, 0, 0, 0, 0);
+    cu_athari_safu(ui("research"), ui("culture feeds universities"), m, x, ry, w);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Measured, never judged."), x + 16, y + h - 24, 10);
+}
+
+w0 cu_athari_safu(n8* nini, n8* kwa_nini, n8* thamani, n64 x, n64 y, n64 w) {
+    n64 wv = maandishi_upana(sura_kawaida, thamani, 11) + 12;
+    turubai_kata(sura_t, x + 16, y - 2, w - 32 - wv, 36);
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo(nini, x + 16, y, 12);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(kwa_nini, x + 16, y + 16, 10);
+    turubai_kata_yote(sura_t);
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo_kulia(thamani, x + w - 16, y + 4, 11);
+}
+
+// ---------- vichupo ----------
+
+w0 cu_utamaduni(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    n64 p = 10;
+    cu_vigae(g, taifa, x, y, w);
+    n64 y2 = y + 96 + p;
+    n64 baki = h - 96 - p;
+    n64 h2 = (baki * 40) / 100;
+    n64 w3 = (w - 2 * p) / 3;
+    cu_orodha(g, taifa, 0, x, y2, w3, h2);
+    cu_orodha(g, taifa, 1, x + w3 + p, y2, w3, h2);
+    cu_orodha(g, taifa, 2, x + 2 * (w3 + p), y2, w - 2 * (w3 + p), h2);
+    n64 y3 = y2 + h2 + p;
+    n64 h3 = baki - h2 - p;
+    n64 w1 = (w * 37) / 100;
+    n64 w4 = (w - w1 - 3 * p) / 3;
+    cu_mtazamo(g, taifa, x, y3, w1, h3);
+    cu_mipaka(g, taifa, x + w1 + p, y3, w4, h3);
+    cu_vyanzo(taifa, x + w1 + w4 + 2 * p, y3, w4, h3);
+    cu_athari(g, taifa, x + w1 + 2 * w4 + 3 * p, y3, w - w1 - 2 * w4 - 3 * p, h3);
+}
+
+w0 cu_mataifa(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n8 k[160];
+    mfuatano_umbiza(k, 160, ui("NATIONS  ·  %s  ·  BY INFLUENCE"), jopo_jina_la_wigo(), 0, 0, 0, 0, 0);
+    sura_paneli(x, y, w, h, k);
+    n64 N = tm_mataifa;
+    n64* orodha = tenga(8 * N + 8);
+    n64* funguo = tenga(8 * N + 8);
+    n64 n = 0;
+    n64 t = 0;
+    wakati (t < N) { kama (jopo_inafaa(t)) { orodha[n] = t; funguo[n] = tm_ushawishi[t]; n = n + 1; } t = t + 1; }
+    kt_panga_kwa_funguo(orodha, funguo, n, 0);
+    n64 c1 = x + 16;
+    n64 c2 = x + (w * 15) / 100;
+    n64 c3 = x + (w * 36) / 100;
+    n64 c4 = x + (w * 56) / 100;
+    n64 c5 = x + (w * 76) / 100;
+    n64 c6 = x + (w * 84) / 100;
+    n64 c7 = x + (w * 92) / 100;
+    n64 c8 = x + w - 16;
+    n64 yh = y + 38;
+    kt_kichwa(ui("NATION"), c1, yh);
+    kt_kichwa(ui("LARGEST PEOPLE"), c2, yh);
+    kt_kichwa(ui("MAIN LANGUAGE"), c3, yh);
+    kt_kichwa(ui("LARGEST FAITH"), c4, yh);
+    kt_kichwa_kulia(ui("NO FAITH"), c6, yh);
+    kt_kichwa_kulia(ui("INFLUENCE"), c7, yh);
+    kt_kichwa_kulia(ui("GAP"), c8 - 60, yh);
+    kt_kichwa_kulia(ui("TENSION"), c8, yh);
+    n64 rh = 22;
+    n64 safu = (h - 38 - 22 - 30) / rh;
+    n8 a[64];
+    n8 b[32];
+    n8 m[160];
+    n64 r = 0;
+    wakati (r < n && r < safu) {
+        n64 tt = orodha[r];
+        n64 ry = yh + 20 + r * rh;
+        kt_safu(x + 8, ry - 3, w - 16, rh - 1, r, tt == taifa);
+        kama (tt == taifa) { sura_rangi(SURA_LAFUDHI); } sivyo { sura_rangi(SURA_MAANDISHI); }
+        sura_lebo(dunia_taifa_mfumo_pata_kwa_faharisi(tm, tt)->jina, c1, ry, 11);
+        n64 j = tm_kubwa(&tm_jamii[tt * TM_JAMII], TM_JAMII);
+        tm_jina_la_jamii(j, a, 64);
+        cu_asilimia(b, tm_jamii[tt * TM_JAMII + j]);
+        mfuatano_umbiza(m, 160, "%s  %s", a, b, 0, 0, 0, 0);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(m, c2, ry, 11);
+        n64 l = tm_kubwa(&tm_lugha[tt * TM_JAMII], TM_JAMII);
+        tm_jina_la_lugha(l, a, 64);
+        cu_asilimia(b, tm_lugha[tt * TM_JAMII + l]);
+        mfuatano_umbiza(m, 160, "%s  %s", a, b, 0, 0, 0, 0);
+        sura_lebo(m, c3, ry, 11);
+        n64 f = tm_kubwa(&tm_imani[tt * TM_IMANI], TM_IMANI);
+        tm_jina_la_imani(f, a, 64);
+        cu_asilimia(b, tm_imani[tt * TM_IMANI + f]);
+        mfuatano_umbiza(m, 160, "%s  %s", a, b, 0, 0, 0, 0);
+        sura_lebo(m, c4, ry, 11);
+        cu_asilimia(b, tm_imani[tt * TM_IMANI + TM_BILA_IMANI]);
+        kt_maandishi_kulia(b, c6, ry, 11, SURA_HAFIFU);
+        mfuatano_umbiza(b, 32, "%d", tm_ushawishi[tt] / 100, 0, 0, 0, 0, 0);
+        kt_maandishi_kulia(b, c7, ry, 11, SURA_MAANDISHI);
+        mfuatano_umbiza(b, 32, "%d", tm_pengo(g, tt) / 100, 0, 0, 0, 0, 0);
+        kt_maandishi_kulia(b, c8 - 60, ry, 11, SURA_HAFIFU);
+        mfuatano_umbiza(b, 32, "%d", tm_mvutano(g, tt) / 10, 0, 0, 0, 0, 0);
+        kt_maandishi_kulia(b, c8, ry, 11, SURA_HAFIFU);
+        bofya_ongeza(x + 8, ry - 3, w - 16, rh - 1, JOPO_FUNGUA, tt);
+        r = r + 1;
+    }
+    achilia orodha;
+    achilia funguo;
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Click a nation to open it. GAP: people against government, in points; TENSION: 0 to 100."), x + 16, y + h - 24, 10);
+}
+
+w0 cu_dunia(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    n64 p = 10;
+    n64 h1 = (h * 55) / 100;
+    n64 wl = (w * 50) / 100;
+    jopo_nafasi(g, taifa, KIPIMO_UTAMADUNI, ui("RANKING  ·  CULTURE"), x, y, wl, h1);
+    jopo_mtawanyiko(g, taifa, KIPIMO_TEKNOLOJIA, KIPIMO_UTAMADUNI, ui("NATIONS  ·  TECHNOLOGY / CULTURE"), x + wl + p, y, w - wl - p, h1);
+    n64 y2 = y + h1 + p;
+    n64 h2 = h - h1 - p;
+    n64 w3 = (w - 2 * p) / 3;
+    jopo_mgawanyo(g, taifa, KIPIMO_UTAMADUNI, ui("DISTRIBUTION  ·  CULTURE"), x, y2, w3, h2);
+    jopo_majirani(g, taifa, KIPIMO_UTAMADUNI, ui("NEARBY  ·  CULTURE"), x + w3 + p, y2, w3, h2);
+    jopo_kwa_utawala(g, taifa, KIPIMO_UTAMADUNI, ui("CULTURE BY FORM OF GOVERNMENT"), x + 2 * (w3 + p), y2, w - 2 * (w3 + p), h2);
+}
+
+w0 cu_historia(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
+    n64 p = 10;
+    n64 h1 = (h * 50) / 100;
+    n8 k[96];
+    mfuatano_umbiza(k, 96, ui("CULTURAL INFLUENCE  ·  %d WEEKS  ·  YOU AND PEERS"), tm_zilizopo(), 0, 0, 0, 0, 0);
+    sura_paneli(x, y, w, h1, k);
+    n64 z = tm_zilizopo();
+    n64* a = tenga(8 * TM_WIKI + 8);
+    n64* b = tenga(8 * TM_WIKI + 8);
+    n64 i = 0;
+    wakati (i < z) {
+        n64 nyuma = z - 1 - i;
+        a[i] = tm_pata_historia(taifa, 0, nyuma);
+        n64 s = 0;
+        n64 c = 0;
+        n64 t = 0;
+        wakati (t < tm_mataifa) { kama (jopo_inafaa(t)) { s = s + tm_pata_historia(t, 0, nyuma); c = c + 1; } t = t + 1; }
+        kama (c == 0) { c = 1; }
+        b[i] = s / c;
+        i = i + 1;
+    }
+    cu_chati_mbili(a, b, z, x + 16, y + 40, w - 32, h1 - 52);
+    achilia a;
+    achilia b;
+    // hisa za jamii kwa muda (eneo lililorundikwa)
+    n64 y2 = y + h1 + p;
+    n64 h2 = h - h1 - p;
+    sura_paneli(x, y2, w, h2, ui("PEOPLES  ·  SHARES OVER TIME"));
+    n64 cx = x + 16;
+    n64 cy = y2 + 44;
+    n64 cw = w - 240;
+    n64 ch = h2 - 76;
+    kama (z >= 2) {
+        n64 col = 0;
+        wakati (col < cw) {
+            n64 nyuma = z - 1 - (col * (z - 1)) / (cw - 1);
+            n64 acc = 0;
+            n64 kk = 1;
+            wakati (kk <= TM_FUATA) {
+                n64 v = tm_pata_historia(taifa, kk, nyuma);
+                n64 hh = (v * ch) / TM_KAMILI;
+                turubai_brashi(sura_t, cu_rangi(kk - 1), 200);
+                kama (kk == TM_FUATA) { turubai_brashi(sura_t, SURA_HAFIFU, 90); }
+                turubai_jaza(sura_t, cx + col, cy + acc, 1, hh + 1);
+                acc = acc + hh;
+                kk = kk + 1;
+            }
+            col = col + 1;
+        }
+    } sivyo { sura_rangi(SURA_HAFIFU); sura_lebo(ui("History builds week by week."), cx, cy + ch / 2, 11); }
+    // ufunguo
+    n8 jina[64];
+    n8 m[160];
+    n8 s2[32];
+    n64 kk2 = 0;
+    wakati (kk2 < TM_FUATA) {
+        n64 ly = cy + kk2 * 26;
+        turubai_brashi(sura_t, cu_rangi(kk2), 255);
+        kama (kk2 == TM_FUATA - 1) { turubai_brashi(sura_t, SURA_HAFIFU, 160); }
+        turubai_jaza(sura_t, cx + cw + 20, ly + 4, 10, 10);
+        kama (kk2 < 4 && tm_fuata[taifa * 4 + kk2] >= 0) {
+            tm_jina_la_jamii(tm_fuata[taifa * 4 + kk2], jina, 64);
+            cu_asilimia(s2, tm_jamii[taifa * TM_JAMII + tm_fuata[taifa * 4 + kk2]]);
+            mfuatano_umbiza(m, 160, "%s  %s", jina, s2, 0, 0, 0, 0);
+        } sivyo { nakili_mfuatano(m, ui("all others")); }
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(m, cx + cw + 36, ly, 11);
+        kk2 = kk2 + 1;
     }
 }
 
-// Mtazamo: msimamo wa baraza zima kwa mihimili mitano (-100..100), kisha
-// itikadi za maafisa wa dola kwa idadi.
-w0 ut_mtazamo(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("OUTLOOK"));
-    Dola* d = skrini_siasa_dola(g, taifa);
-    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), taifa);
-    Wahusika* wh = 0;
-    kama (d != 0 && tn != 0) { wh = wahusika_wa_taifa(taifa, d, tn->idadi_ya_watu); }
-    kama (d == 0) { rudisha; }
-    n8 m[32];
-    n64 yy = y + 38;
-    n64 k = 0;
-    n64 xc = x + 110 + (w - 170) / 2;
-    wakati (k < MIHIMILI) {
-        n64 v = dola_msimamo(d, k, 0);
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(ut_mhimili_jina(k), x + 16, yy, 10);
-        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
-        turubai_jaza(sura_t, x + 110, yy + 5, w - 170, 4);
-        turubai_brashi(sura_t, 16777215, 60);
-        turubai_jaza(sura_t, xc, yy + 1, 1, 12);
-        n64 urefu = (v * ((w - 170) / 2)) / 100;
-        turubai_brashi(sura_t, SURA_BAHARI, 255);
-        kama (urefu >= 0) { turubai_jaza(sura_t, xc, yy + 5, urefu, 4); } sivyo { turubai_jaza(sura_t, xc + urefu, yy + 5, 0 - urefu, 4); }
-        kama (v > 0) { mfuatano_umbiza(m, 32, "+%d", v, 0, 0, 0, 0, 0); } sivyo { mfuatano_umbiza(m, 32, "%d", v, 0, 0, 0, 0, 0); }
-        sura_rangi(SURA_MAANDISHI);
-        sura_lebo_kulia(m, x + w - 16, yy, 10);
-        yy = yy + 20;
-        k = k + 1;
-    }
-    kama (wh == 0) { rudisha; }
-    yy = yy + 8;
-    sura_kichwa_cha_safuwima(ui("OFFICIALS BY IDEOLOGY"), x + 16, yy, 0);
-    yy = yy + 18;
-    n64* idadi = tenga(8 * ITIKADI_IDADI);
-    weka_sifuri(idadi, 8 * ITIKADI_IDADI);
+// Chati ya mifululizo miwili (x 100): wewe (urujuani) na wenzako (hafifu).
+w0 cu_chati_mbili(n64* a, n64* b, n64 n, n64 x, n64 y, n64 w, n64 h) {
+    kama (n < 2) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("History builds week by week."), x, y + h / 2, 11); rudisha; }
+    n64 chini = a[0];
+    n64 juu = a[0];
     n64 i = 0;
-    wakati (i < wh->idadi) {
-        n64 it = wahusika_pata(wh, i)->itikadi;
-        kama (it >= 0 && it < ITIKADI_IDADI) { idadi[it] = idadi[it] + 1; }
+    wakati (i < n) {
+        kama (a[i] < chini) { chini = a[i]; } kama (a[i] > juu) { juu = a[i]; }
+        kama (b[i] < chini) { chini = b[i]; } kama (b[i] > juu) { juu = b[i]; }
         i = i + 1;
     }
-    n64 juu = 1;
-    i = 0;
-    wakati (i < ITIKADI_IDADI) { kama (idadi[i] > juu) { juu = idadi[i]; } i = i + 1; }
-    // zilizo nyingi kwanza, hadi nafasi ijae
-    wakati (yy + 18 < y + h) {
-        n64 bora = 0 - 1;
-        i = 0;
-        wakati (i < ITIKADI_IDADI) { kama (idadi[i] > 0 && (bora < 0 || idadi[i] > idadi[bora])) { bora = i; } i = i + 1; }
-        kama (bora < 0) { yy = y + h; } sivyo {
-            sura_rangi(SURA_MAANDISHI);
-            turubai_kata(sura_t, x + 16, yy, 120, 18);
-            sura_lebo(itikadi_jina(bora), x + 16, yy, 10);
-            turubai_kata_yote(sura_t);
-            sura_pau(x + 140, yy + 5, w - 200, 4, (idadi[bora] * 1000) / juu, SURA_LAFUDHI);
-            sura_namba(m, idadi[bora]);
-            sura_lebo_kulia(m, x + w - 16, yy, 10);
-            idadi[bora] = 0;
-            yy = yy + 18;
-        }
+    n64 pedi = (juu - chini) / 8 + 100;
+    chini = chini - pedi;
+    juu = juu + pedi;
+    n64 pw = w - 50;
+    n64 ph = h - 18;
+    n8 m[48];
+    n64 q = 0;
+    wakati (q <= 4) {
+        n64 gy = y + (q * ph) / 4;
+        turubai_brashi(sura_t, 16777215, 14);
+        turubai_jaza(sura_t, x, gy, pw, 1);
+        mfuatano_umbiza(m, 48, "%d", (juu - ((juu - chini) * q) / 4) / 100, 0, 0, 0, 0, 0);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(m, x + pw + 8, gy - 7, 10);
+        q = q + 1;
     }
-    achilia idadi;
+    n64 s = 0;
+    wakati (s < 2) {
+        n64* th = a;
+        n64 rangi = 11570408;
+        kama (s == 1) { th = b; rangi = SURA_HAFIFU; }
+        turubai_brashi(sura_t, rangi, 255);
+        i = 1;
+        wakati (i < n) {
+            turubai_mstari(sura_t, x + ((i - 1) * (pw - 1)) / (n - 1), y + ph - ((th[i - 1] - chini) * ph) / (juu - chini), x + (i * (pw - 1)) / (n - 1), y + ph - ((th[i] - chini) * ph) / (juu - chini), 420);
+            i = i + 1;
+        }
+        s = s + 1;
+    }
+    sura_rangi(11570408);
+    sura_lebo_kulia(ui("you"), x + pw - 4, y + ph - ((a[n - 1] - chini) * ph) / (juu - chini) + 4, 10);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo_kulia(ui("peers"), x + pw - 4, y + ph - ((b[n - 1] - chini) * ph) / (juu - chini) - 16, 10);
+    mfuatano_umbiza(m, 48, ui("%d weeks ago"), n - 1, 0, 0, 0, 0, 0);
+    sura_lebo(m, x, y + ph + 4, 10);
+    sura_lebo_kulia(ui("now"), x + pw, y + ph + 4, 10);
 }
 
 w0 skrini_utamaduni_chora(Mchezo* g, Turubai* t, n64 taifa) {
@@ -140,62 +736,27 @@ w0 skrini_utamaduni_chora(Mchezo* g, Turubai* t, n64 taifa) {
     skrini_upau_wa_juu(g, t);
     skrini_urambazaji(t, 5);
     TaifaMfumo* tm = mchezo_pata_taifa(g);
-    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, taifa);
-    UtamaduniKitambulishoMfumo* cultures = mchezo_pata_utamaduni_kitambulisho(g);
-    UtamaduniDiniMfumo* faiths = mchezo_pata_utamaduni_dini(g);
-    UtamaduniItikadiMfumo* ideologies = mchezo_pata_utamaduni_itikadi(g);
-    UtamaduniKuenea* diffusion = mchezo_pata_utamaduni_kuenea(g);
-    kama (tn == 0) { rudisha; }
-    n64 x = SKRINI_UPANA_WA_PEMBENI + 25;
-    n64 y = SKRINI_UPAU_WA_JUU + 25;
-    n64 w = t->upana - x - 24;
-    skrini_kichwa_fm(g, t, ui("Culture"), ui("Identity, faith and ideas across the world."), x, y - 15);
+    kama (ut_kiwango == 0 || ut_mataifa != tm->idadi) { ut_anza(g); }
+    kama (tm_jamii == 0 || tm_mataifa != tm->idadi) { tm_anza(g); }
+    kama (soko_sarafu_ya(taifa) == 0) { rudisha; }
     jopo_weka_kituo(g, taifa);
-    jopo_wigo_chora(t->upana - 24, y - 1);
-    y = y + 66;
-    n64 gap = 12;
-    n64 cw = (w - 5 * gap) / 6;
-    n8 value[64];
-    n64 culture_count = 0;
-    n64 faith_count = 0;
-    n64 ideology_count = 0;
-    n64 diffusion_count = 0;
-    kama (cultures != 0) { culture_count = cultures->idadi; }
-    kama (faiths != 0) { faith_count = faiths->idadi; }
-    kama (ideologies != 0) { ideology_count = ideologies->idadi; }
-    kama (diffusion != 0) { diffusion_count = diffusion->idadi_ya_matukio; }
-    sura_namba(value, tn->kielezo_cha_utamaduni);
-    sura_kadi(x, y, cw, ui("CULTURE INDEX"), value, 0);
-    n64 cheo = 1;
-    n64 tt = 0;
-    wakati (tt < tm->idadi) { kama (kipimo_thamani(g, tt, KIPIMO_UTAMADUNI) > tn->kielezo_cha_utamaduni) { cheo = cheo + 1; } tt = tt + 1; }
-    mfuatano_umbiza(value, 64, ui("%d of %d"), cheo, tm->idadi, 0, 0, 0, 0);
-    sura_kadi(x + (cw + gap), y, cw, ui("WORLD RANK"), value, 0);
-    Dola* d = skrini_siasa_dola(g, taifa);
-    nakili_mfuatano(value, "-");
-    kama (d != 0) { kama (d->aina == DOLA_UTAWALA_WA_KIDINI) { nakili_mfuatano(value, ui("State faith")); } sivyo { nakili_mfuatano(value, ui("Secular")); } }
-    sura_kadi(x + 2 * (cw + gap), y, cw, ui("RELIGION AND STATE"), value, 0);
-    nakili_mfuatano(value, "-");
-    n64 haki = 0;
-    kama (hati_taifa == taifa) {
-        Kifungu* sk = hati_tafuta(K_ALAMA, 5);
-        kama (sk != 0) { sura_namba(value, sk->p0); }
-        n64 i = 0;
-        wakati (i < UT_HAKI_IDADI) { Kifungu* k = hati_tafuta(K_HAKI, ut_haki(i)); kama (k != 0 && k->p0 == 0) { haki = haki + 1; } i = i + 1; }
-    }
-    sura_kadi(x + 3 * (cw + gap), y, cw, ui("PUBLIC HOLIDAYS"), value, 0);
-    mfuatano_umbiza(value, 64, ui("%d of %d"), haki, UT_HAKI_IDADI, 0, 0, 0, 0);
-    sura_kadi(x + 4 * (cw + gap), y, cw, ui("RIGHTS GUARANTEED"), value, 0);
-    mfuatano_umbiza(value, 64, "%d  ·  %d  ·  %d", culture_count, faith_count, ideology_count + diffusion_count, 0, 0, 0);
-    sura_kadi(x + 5 * (cw + gap), y, cw, ui("IDENTITIES · FAITHS · IDEAS"), value, 0);
-    y = y + 108;
-    n64 h_juu = ((t->kimo - y - 24) * 45) / 100;
-    jopo_safu_ya_dunia(g, taifa, KIPIMO_UTAMADUNI, KIPIMO_TEKNOLOJIA, x, y, w, h_juu);
-    y = y + h_juu + 12;
-    n64 w4 = (w - 3 * 12) / 4;
-    n64 h_chini = t->kimo - y - 24;
-    jopo_majirani(g, taifa, KIPIMO_UTAMADUNI, ui("NEARBY  ·  CULTURE"), x, y, w4, h_chini);
-    jopo_kwa_utawala(g, taifa, KIPIMO_UTAMADUNI, ui("CULTURE BY FORM OF GOVERNMENT"), x + w4 + 12, y, w4, h_chini);
-    ut_haki_jopo(g, taifa, x + 2 * (w4 + 12), y, w4, h_chini);
-    ut_mtazamo(g, taifa, x + 3 * (w4 + 12), y, w - 3 * (w4 + 12), h_chini);
+    n64 x = SKRINI_UPANA_WA_PEMBENI + 8;
+    n64 y = SKRINI_UPAU_WA_JUU + 6;
+    n64 w = t->upana - x - 8;
+    cu_amri(g, taifa, x, y, w);
+    y = y + 36;
+    x = x + 2;
+    w = w - 4;
+    n64 h = t->kimo - y - 10;
+    kama (cu_tabo == 0) { cu_utamaduni(g, taifa, x, y, w, h); rudisha; }
+    kama (cu_tabo == 1) { cu_mataifa(g, taifa, x, y, w, h); rudisha; }
+    kama (cu_tabo == 2) { cu_dunia(g, taifa, x, y, w, h); rudisha; }
+    cu_historia(g, taifa, x, y, w, h);
+}
+
+n32 skrini_utamaduni_bofya(n64 px, n64 py) {
+    n64 hoja = 0;
+    n64 k = bofya_tafuta(px, py, &hoja);
+    kama (k == CU_TABO) { cu_tabo = hoja; rudisha 1; }
+    rudisha 0;
 }
