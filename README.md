@@ -37,7 +37,7 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 | ![Economy](docs/picha/uchumi.png) | ![Calendar](docs/picha/kalenda.png) |
 | **Economy:** the market terminal | **Calendar:** the state's diary, week by week |
 | ![Constitution](docs/picha/katiba.png) | ![Inbox](docs/picha/kikasha.png) |
-| **Constitution:** the document, arms of government, amendments | **Inbox:** requests, diary, warnings |
+| **Constitution:** how power flows, checks on power, rights, the text | **Inbox:** requests, diary, warnings |
 | ![Culture](docs/picha/utamaduni.png) | ![Technology](docs/picha/teknolojia.png) |
 | **Culture:** cultural rights, outlook, rankings | **Technology:** twelve fields ranked against every nation |
 | ![Profile](docs/picha/wasifu.png) | ![Portraits](docs/picha/nyuso.png) |
@@ -71,7 +71,7 @@ Run it from the `swa/` directory: the game reads `rasilimali/` (world and fonts)
 
 - **Side navigation** opens each page: Map, Profile, Overview, Inbox, Calendar, World, Politics, Government, Constitution, Military, Diplomacy, Economy, Culture, Technology, Settings. Esc returns to the map.
 - **Economy terminal:** the function keys switch between MARKETS, EQUITIES, FX, PEOPLE and MACRO; SCOPE switches between REGION, NATION and WORLD. Click a security to open it and trade from the order ticket; click a name in the rich list for their profile and *MEET* them.
-- **Constitution:** scroll the document with the wheel; in *Amend the constitution* step a clause to a new value and *Propose*.
+- **Constitution terminal (CNST):** CHARTER draws how power flows between the people, legislature, head of state, government, courts, armed forces and regions from the clauses in force, with the checks on power as plain facts; TEXT is the paginated document (scroll with the wheel; select a clause, step a value and *Propose*); RIGHTS lists all 36 rights with limits, courts and emergency status; AMENDMENTS shows the procedure, pending and past amendments and the world's constitution versions. Click any line to open its article.
 - **Map:** drag to pan, wheel to zoom. Hover over a nation for its card; click to pin the card and open the nation's dossier. The cards along the bottom open their pages.
 - **Continue** (top right) or **Space** advances time. The arrow on the button chooses how far: one week, one month, three months, or until the next event (a request, a warning, or a meeting in your diary; at most six months).
 - **World page:** *Respond* on any report puts a question to the Adviser on the Government page; *Open nation* shows that nation. Rankings sort by GDP, growth, stability or population.

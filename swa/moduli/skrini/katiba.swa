@@ -15,6 +15,13 @@ n64 KB_KIFUNGU = 103;
 n64 KB_FUTA = 104;
 n64 KB_UKURASA = 105;
 n64 KB_SEHEMU = 106;
+n64 KB_TABO = 107;              // hoja: kichupo (0 CHARTER, 1 TEXT, 2 RIGHTS, 3 AMENDMENTS)
+n64 KB_NENDA = 108;             // hoja: kifungu -- fungua TEXT kwenye kifungu hicho
+n64 KB_SEHEMU_TEXT = 109;       // hoja: sehemu -- fungua TEXT kwenye sehemu hiyo
+n64 KB_TAIFA = 110;             // hoja: taifa -- soma katiba yake
+n64 kb_tabo = 0;
+n64 kb_nenda = -1;              // kifungu cha kuonyesha TEXT ikichorwa
+n64 kb_taifa_mpya = -1;         // taifa la kufungua (huchukuliwa na dominion.swa)
 
 n64 skrini_katiba_ukurasa = 0;
 n64 skrini_katiba_kifungu = 0;
@@ -386,42 +393,6 @@ w0 skrini_katiba_historia(Dola* d, n64 x, n64 y, n64 wk, n64 h) {
     }
 }
 
-// Mihimili ya dola kama mstari mmoja wa visanduku.
-w0 skrini_katiba_mihimili(Dola* d, Wahusika* w, n64 x, n64 y, n64 wk) {
-    n64 bw = (wk - 4 * 10) / 5;
-    n64 viti = 0;
-    n64 b = 0;
-    wakati (b < d->mabaraza) { viti = viti + d->baraza_viti[b]; b = b + 1; }
-    n8 m[96];
-    MhusikaWaDola* mkuu = wahusika_pata(w, 0);
-    skrini_katiba_mhimili(ui("Executive"), mkuu->cheo, serikali_idadi_ya_tawi(w, TAWI_UTENDAJI), SURA_LAFUDHI, x, y, bw);
-    mfuatano_umbiza(m, 96, ui("%d chamber(s)"), d->mabaraza, 0, 0, 0, 0, 0);
-    skrini_katiba_mhimili(ui("Legislature"), m, viti, SURA_BAHARI, x + (bw + 10), y, bw);
-    mfuatano_umbiza(m, 96, ui("High Court, %d justices"), NGUVU_BENCHI, 0, 0, 0, 0, 0);
-    skrini_katiba_mhimili(ui("Judiciary"), m, serikali_idadi_ya_tawi(w, TAWI_MAHAKAMA) + NGUVU_BENCHI, 11032472, x + 2 * (bw + 10), y, bw);
-    skrini_katiba_mhimili(ui("Armed forces"), ui("Commander-in-Chief"), serikali_idadi_ya_tawi(w, TAWI_JESHI), SURA_HASI, x + 3 * (bw + 10), y, bw);
-    skrini_katiba_mhimili(ui("Regions"), ui("Governors and chiefs"), serikali_idadi_ya_tawi(w, TAWI_MIKOA), SURA_CHANYA, x + 4 * (bw + 10), y, wk - 4 * (bw + 10));
-}
-
-w0 skrini_katiba_mhimili(n8* jina, n8* mkuu, n64 idadi, n64 rangi, n64 x, n64 y, n64 w) {
-    turubai_brashi(sura_t, SURA_PANELI, 255);
-    turubai_mviringo(sura_t, x, y, w, 58, 8);
-    turubai_brashi(sura_t, 16777215, 20);
-    turubai_mpaka(sura_t, x, y, w, 58, 8);
-    turubai_brashi(sura_t, rangi, 255);
-    turubai_mviringo(sura_t, x, y + 8, 3, 42, 1);
-    turubai_kata(sura_t, x, y, w - 6, 58);
-    sura_rangi(SURA_MAANDISHI);
-    sura_lebo_kati(jina, x + 14, y + 8, 12);
-    sura_rangi(SURA_HAFIFU);
-    sura_lebo(mkuu, x + 14, y + 26, 11);
-    turubai_kata_yote(sura_t);
-    n8 m[32];
-    sura_namba(m, idadi);
-    sura_rangi(rangi);
-    sura_lebo_kulia(m, x + w - 12, y + 8, 14);
-}
-
 w0 skrini_katiba_chagua(n64 i) {
     Kifungu* k = hati_pata(i);
     kama (k == 0) { rudisha; }
@@ -463,29 +434,36 @@ w0 skrini_katiba_chora(Mchezo* g, Turubai* t, n64 taifa) {
     kama (kabla != taifa) { skrini_katiba_ukurasa = 0; skrini_katiba_chagua(0); }
     n32 ni_lako = taifa == tm->faharisi_ya_taifa_la_mchezaji;
     kama (ni_lako) { hati_tumia_kwa_injini(d); }
-    n64 x = SKRINI_UPANA_WA_PEMBENI + 25;
-    n64 y = SKRINI_UPAU_WA_JUU + 10;
-    n64 wote = t->upana - x - 24;
-    n8 maelezo[200];
-    mfuatano_umbiza(maelezo, 200, ui("The supreme law of %s, generated from its institutions and amended %s."), tn->jina, utaratibu_jina(hati_utaratibu(d)), 0, 0, 0, 0);
-    skrini_kichwa_fm(g, t, ui("Constitution"), maelezo, x, y);
-    y = y + 68;
-    n64 pengo = 12;
+    n64 x = SKRINI_UPANA_WA_PEMBENI + 8;
+    n64 y = SKRINI_UPAU_WA_JUU + 6;
+    n64 wote = t->upana - x - 8;
+    n64 pengo = 10;
     n64 wl = (wote * 58) / 100;
     n64 xr = x + wl + pengo;
     n64 wr = wote - wl - pengo;
-    skrini_katiba_mihimili(d, w, x, y, wl);
-    n64 yk = y + 58 + pengo;
-    n64 hk = t->kimo - yk - 16;
+    n64 yk = y + 36;
+    n64 hk = t->kimo - yk - 10;
+    // mpangilio wa maandishi (kurasa) hutumika na vichupo vyote
     kb_panga(d, w, tn->jina, wl - 96, hk - 100);
     kama (skrini_katiba_ukurasa >= kb_kurasa) { skrini_katiba_ukurasa = kb_kurasa - 1; }
+    kk_amri(d, taifa, x, y, wote);
+    kama (kk_chora_kichupo(g, t, d, w, taifa, ni_lako, x + 2, yk, wote - 4, hk)) { rudisha; }
+    // TEXT: nenda kwenye kifungu kilichochaguliwa kutoka kichupo kingine
+    kama (kb_nenda >= 0) {
+        n64 l = 0;
+        wakati (l < kb_mistari) {
+            kama (kb_kifungu[l] == kb_nenda) { skrini_katiba_ukurasa = l / kb_kwa_ukurasa; l = kb_mistari; }
+            l = l + 1;
+        }
+        kb_nenda = 0 - 1;
+    }
     skrini_katiba_karatasi(d, tn->jina, x, yk, wl, hk);
-    n64 h = t->kimo - y - 16;
+    n64 h = hk;
     n64 h1 = 54 + SEHEMU_IDADI * 18 + 10;
     n64 h2 = (h - h1 - 2 * pengo) * 62 / 100;
-    skrini_katiba_yaliyomo(d, xr, y, wr, h1);
-    skrini_katiba_mkaguzi(d, w, tn->jina, ni_lako, xr, y + h1 + pengo, wr, h2);
-    skrini_katiba_historia(d, xr, y + h1 + h2 + 2 * pengo, wr, h - h1 - h2 - 2 * pengo);
+    skrini_katiba_yaliyomo(d, xr, yk, wr, h1);
+    skrini_katiba_mkaguzi(d, w, tn->jina, ni_lako, xr, yk + h1 + pengo, wr, h2);
+    skrini_katiba_historia(d, xr, yk + h1 + h2 + 2 * pengo, wr, h - h1 - h2 - 2 * pengo);
 }
 
 n32 skrini_katiba_bofya(Mchezo* g, n64 taifa, n64 px, n64 py) {
@@ -493,6 +471,11 @@ n32 skrini_katiba_bofya(Mchezo* g, n64 taifa, n64 px, n64 py) {
     n64 k = bofya_tafuta(px, py, &hoja);
     kama (k == 0) { rudisha 0; }
     Kifungu* kf = hati_pata(skrini_katiba_kifungu);
+    kama (k == KB_TABO) { kb_tabo = hoja; }
+    kama (k == KB_NENDA) { kb_tabo = 1; skrini_katiba_chagua(hoja); kb_nenda = hoja; }
+    kama (k == KB_SEHEMU_TEXT) { kb_tabo = 1; skrini_katiba_ukurasa = kb_ukurasa_wa_sehemu[hoja]; }
+    kama (k == KB_TAIFA) { kb_taifa_mpya = hoja; }
+    kama (k == KT_PANGA_SAFU) { kt_panga_bofya(hoja); }
     kama (k == KB_KIFUNGU) { skrini_katiba_chagua(hoja); }
     kama (k == KB_UKURASA) {
         skrini_katiba_ukurasa = skrini_katiba_ukurasa + hoja;
@@ -526,6 +509,10 @@ n32 skrini_katiba_bofya(Mchezo* g, n64 taifa, n64 px, n64 py) {
 }
 
 w0 skrini_katiba_tembeza(n64 hatua) {
+    kama (kb_tabo != 1) { rudisha; }
     kama (hatua > 0 && skrini_katiba_ukurasa + 1 < kb_kurasa) { skrini_katiba_ukurasa = skrini_katiba_ukurasa + 1; }
     kama (hatua < 0 && skrini_katiba_ukurasa > 0) { skrini_katiba_ukurasa = skrini_katiba_ukurasa - 1; }
 }
+
+// vichupo vya CHARTER, RIGHTS na AMENDMENTS (hutumia vigezo vya faili hili)
+husisha { moduli/skrini/katiba_kituo.swa }
