@@ -3,6 +3,7 @@ husisha { moduli/skrini/dunia.swa }
 husisha { moduli/jeshi/vikosi.swa }
 husisha { moduli/skrini/uanzishaji.swa }
 husisha { moduli/skrini/historia_ya_mchezaji.swa }
+husisha { moduli/teknolojia/utafiti.swa }
 
 // hifadhi.swa -- kuhifadhi na kupakia mchezo mzima katika nafasi.
 //
@@ -25,7 +26,7 @@ husisha { moduli/skrini/historia_ya_mchezaji.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 4;              // 4: na kumbukumbu za kila wiki (siasa ya mataifa, mtu wa mchezaji)
+n64 HIFADHI_TOLEO = 5;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti wa mataifa
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
 n32 hifadhi_historia_imesomwa = 0;   // 1 baada ya kupakia nafasi yenye kumbukumbu
 n64 HIFADHI_NAFASI = 6;             // 0 otomatiki, 1..5 za mchezaji
@@ -454,6 +455,72 @@ w0 hifadhi_soma_kumbukumbu_za_wiki(Mchezo* g) {
     pm_imepakiwa = 1;
 }
 
+// Utafiti (toleo 5): viwango, mgao, matumizi, mabadiliko na kumbukumbu ya
+// nyanja za kila taifa. Majirani huhesabiwa upya wakati wa kupakia.
+w0 hifadhi_andika_utafiti() {
+    n64 N = ut_mataifa;
+    mk_n64(N);
+    mk_n64(ut_idadi);
+    n64 i = 0;
+    wakati (i < N * UT_NYANJA) { mk_n64(ut_kiwango[i]); mk_n64(ut_mgao[i]); mk_n64(ut_badiliko[i]); i = i + 1; }
+    i = 0;
+    wakati (i < N) { mk_n64(ut_matumizi[i]); i = i + 1; }
+    i = 0;
+    wakati (i < N * UT_VYANZO) { mk_n64(ut_vyanzo[i]); i = i + 1; }
+    n64 z = ut_zilizopo();
+    mk_n64(z);
+    n64 t = 0;
+    wakati (t < N) {
+        n64 w = 0;
+        wakati (w < z) {
+            n64 f = 0;
+            wakati (f < UT_NYANJA) { mk_n64(ut_pata_historia(t, f, z - 1 - w)); f = f + 1; }
+            w = w + 1;
+        }
+        t = t + 1;
+    }
+}
+
+w0 hifadhi_soma_utafiti(Mchezo* g) {
+    n64 N = mk_soma();
+    n64 idadi = mk_soma();
+    n32 sawa = N == mchezo_pata_taifa(g)->idadi;
+    kama (sawa) { ut_tenga(N); }
+    n64 i = 0;
+    wakati (i < N * UT_NYANJA) {
+        n64 a = mk_soma(); n64 b = mk_soma(); n64 c = mk_soma();
+        kama (sawa) { ut_kiwango[i] = a; ut_mgao[i] = b; ut_badiliko[i] = c; }
+        i = i + 1;
+    }
+    i = 0;
+    wakati (i < N) { n64 m = mk_soma(); kama (sawa) { ut_matumizi[i] = m; } i = i + 1; }
+    i = 0;
+    wakati (i < N * UT_VYANZO) { n64 v = mk_soma(); kama (sawa) { ut_vyanzo[i] = v; } i = i + 1; }
+    n64 z = mk_soma();
+    kama (sawa) { weka_sifuri(ut_historia, 8 * N * UT_WIKI * UT_NYANJA); }
+    n64 t = 0;
+    wakati (t < N) {
+        n64 w = 0;
+        wakati (w < z) {
+            n64 f = 0;
+            wakati (f < UT_NYANJA) {
+                n64 v2 = mk_soma();
+                kama (sawa && w < UT_WIKI) { ut_historia[(t * UT_WIKI + w) * UT_NYANJA + f] = v2; }
+                f = f + 1;
+            }
+            w = w + 1;
+        }
+        t = t + 1;
+    }
+    kama (sawa) {
+        ut_idadi = z;
+        kama (idadi > z) { ut_idadi = z; }
+        ut_tafuta_majirani(N);
+        ut_weka_vielezo(g);
+        ut_imepakiwa = 1;
+    }
+}
+
 w0 hifadhi_andika_pochi() {
     Pochi* p = soko_pochi_pata();
     mk_n64(p->taifa); mk_n64(p->fedha); mk_n64(p->dhahabu); mk_n64(p->mshahara);
@@ -775,6 +842,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
     n64 s = 0;
     wakati (s < USO_SIFA_ZA_FAILI) { n64 v = 0; kama (mchezaji_uso != 0) { v = uso_thamani_ya_faili(mchezaji_uso, s); } mk_n64(v); s = s + 1; }
     kama (HIFADHI_TOLEO >= 4) { hifadhi_andika_kumbukumbu_za_wiki(); }
+    kama (HIFADHI_TOLEO >= 5) { hifadhi_andika_utafiti(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -799,7 +867,7 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     kama (mk_soma_faili(njia) == 0) { rudisha HIFADHI_HAKUNA; }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     n64 toleo = mk_soma();
-    kama (toleo != HIFADHI_TOLEO && toleo != HIFADHI_TOLEO_LA_ZAMANI) { rudisha HIFADHI_IMEHARIBIKA; }
+    kama (toleo < HIFADHI_TOLEO_LA_ZAMANI || toleo > HIFADHI_TOLEO) { rudisha HIFADHI_IMEHARIBIKA; }
     kama (mk_soma() != tm->idadi) { rudisha HIFADHI_DUNIA_TOFAUTI; }
     n8 jina[64];
     mfuatano_umbiza(jina, 64, "nafasi_%d/dunia.swad", nafasi, 0, 0, 0, 0, 0);
@@ -841,6 +909,8 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     kama (ana_uso == 0) { mchezaji_uso = 0; }
     hifadhi_historia_imesomwa = 0;
     kama (toleo >= 4) { hifadhi_soma_kumbukumbu_za_wiki(g); hifadhi_historia_imesomwa = 1; }
+    ut_imepakiwa = 0;
+    kama (toleo >= 5) { hifadhi_soma_utafiti(g); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;
@@ -860,7 +930,7 @@ n64 hifadhi_mwaka_wa_nafasi(n64 nafasi) {
     n64 n = mfumo_soma(fd, b, 48);
     mfumo_funga(fd);
     kama (n < 48) { rudisha 0; }
-    kama (pata_u64(b, 0) != HIFADHI_ALAMA || (pata_u64(b, 8) != HIFADHI_TOLEO && pata_u64(b, 8) != HIFADHI_TOLEO_LA_ZAMANI)) { rudisha 0; }
+    kama (pata_u64(b, 0) != HIFADHI_ALAMA || pata_u64(b, 8) < HIFADHI_TOLEO_LA_ZAMANI || pata_u64(b, 8) > HIFADHI_TOLEO) { rudisha 0; }
     rudisha pata_u64(b, 40);
 }
 
