@@ -1,0 +1,111 @@
+husisha { moduli/hifadhi/hifadhi.swa }
+
+// jaribio_soko_kina.swa -- data ya kina ya kampuni: OHLC inalingana na bei
+// zilizorekodiwa, ujazo uliohesabiwa upya ni sawa na ujazo halisi wa wiki
+// hiyo, sehemu za badiliko zinajumlisha badiliko, gawio hulimbikizwa kwa
+// kila nafasi ya pochi, na kila kitu hurudi baada ya kuhifadhi na kupakia.
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+Mchezo* mchezo_mpya() {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { rudisha 0; }
+    hifadhi_anzisha_dominion(g, 1900);
+    rudisha g;
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    tarehe_weka_mwaka_wa_mwanzo(1900);
+    Mchezo* g = mchezo_mpya();
+    thibitisha("mchezo", g != 0);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    n64 i = soko_kampuni_mwanzo[mimi];
+    n64 j = i + 1;
+    thibitisha("nunua", soko_nunua(j, 100) == SOKO_SAWA);
+    n64* ujazo = tenga(8 * 20);
+    n64 w = 0;
+    wakati (w < 20) {
+        mchezo_sasisha(g);
+        mchezo_maliza_zamu(g);
+        soko_wiki_moja(g, g->zamu_ya_sasa, 1);
+        soko_pochi_wiki();
+        ujazo[w] = soko_kampuni_pata(i)->ujazo;
+        w = w + 1;
+    }
+    Kampuni* c = soko_kampuni_pata(i);
+    n64 o[4];
+    sk_ohlc(i, 0, o);
+    thibitisha("kufunga ni bei ya sasa", o[3] == c->bei);
+    n64 k = 0;
+    n64 vibaya = 0;
+    wakati (k < sk_zilizopo()) {
+        sk_ohlc(i, k, o);
+        kama (o[1] < o[0] || o[1] < o[3] || o[2] > o[0] || o[2] > o[3]) { vibaya = vibaya + 1; }
+        kama (k > 0 && sk_kufunga(i, k) != sk_kufungua(i, k - 1)) { vibaya = vibaya + 1; }
+        k = k + 1;
+    }
+    thibitisha("OHLC: juu na chini vinazunguka, wiki zinaunganika", vibaya == 0);
+    // bei ya wiki iliyopita (masoko.swa) ni kufungua kwa wiki hii, na badiliko la
+    // wiki moja hupimwa dhidi yake (si dhidi ya wiki mbili zilizopita)
+    thibitisha("soko_bei_ya_zamani(1) ni kufungua", soko_bei_ya_zamani(c, 1) == sk_kufungua(i, 0));
+    thibitisha("soko_bei_ya_zamani(2) ni kufungua wiki iliyopita", soko_bei_ya_zamani(c, 2) == sk_kufungua(i, 1));
+    n64 b1 = 0;
+    kama (sk_kufungua(i, 0) > 0) { b1 = ((c->bei - sk_kufungua(i, 0)) * 10000) / sk_kufungua(i, 0); }
+    n64 tofauti = soko_badiliko(c, 1) - b1;
+    kama (tofauti < 0) { tofauti = 0 - tofauti; }
+    thibitisha("badiliko la wiki 1 ni la wiki hii", tofauti <= 1);
+    // ujazo wa wiki zilizopita ni sawa na ule wa soko (kampuni isiyonunuliwa)
+    vibaya = 0;
+    k = 1;
+    wakati (k < 19) {
+        kama (sk_ujazo(i, k) != ujazo[19 - k]) { vibaya = vibaya + 1; }
+        k = k + 1;
+    }
+    thibitisha("ujazo uliohesabiwa upya", vibaya == 0);
+    // sehemu za badiliko hujumlisha badiliko la bei (bila biashara yako)
+    n64 s[3];
+    sk_sehemu(i, 3, s);
+    n64 a = sk_kufungua(i, 3);
+    n64 b = sk_kufunga(i, 3);
+    n64 inayotarajiwa = a + (a * (s[0] + s[1] + s[2])) / 10000;
+    kama (inayotarajiwa < 5) { inayotarajiwa = 5; }
+    thibitisha("sehemu hujumlisha badiliko", b == inayotarajiwa);
+    // wamiliki hujumlisha 1000
+    n64 wm[4];
+    sk_wamiliki(j, wm);
+    thibitisha("wamiliki 1000", wm[0] + wm[1] + wm[2] + wm[3] == 1000);
+    thibitisha("hisa yako imo", wm[2] >= 0);
+    // gawio
+    n64 nafasi = soko_pochi_nafasi_ya(j);
+    thibitisha("gawio limelimbikizwa", nafasi >= 0 && soko_pochi_gawio[nafasi] > 0);
+    n64 gawio = soko_pochi_gawio[nafasi];
+    n64 hisia = soko_hisia_historia[mimi * SOKO_WIKI + 7];
+    n64 mshtuko = soko_mshtuko_historia[3 * SOKO_WIKI + 11];
+    // hifadhi na pakia
+    thibitisha("hifadhi", hifadhi_andika(g, 95) == HIFADHI_SAWA);
+    Mchezo* g2 = mchezo_mpya();
+    thibitisha("pakia", hifadhi_pakia(g2, 95) == HIFADHI_SAWA);
+    thibitisha("hisia baada ya kupakia", soko_hisia_historia[mimi * SOKO_WIKI + 7] == hisia);
+    thibitisha("mshtuko baada ya kupakia", soko_mshtuko_historia[3 * SOKO_WIKI + 11] == mshtuko);
+    thibitisha("gawio baada ya kupakia", soko_pochi_gawio[soko_pochi_nafasi_ya(j)] == gawio);
+    thibitisha("uza", soko_uza(j, 100) == SOKO_SAWA);
+    thibitisha("nafasi imeondolewa", soko_pochi_nafasi_ya(j) < 0);
+    n8 njia[160];
+    hifadhi_njia(njia, 95, "dominion.hali");
+    mfumo_futa(njia);
+    hifadhi_njia(njia, 95, "dunia.swad");
+    mfumo_futa(njia);
+    hifadhi_njia(njia, 95, "maelezo");
+    mfumo_futa(njia);
+    kama (makosa > 0) { andika("soko_kina: makosa %d\n", makosa, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("soko_kina: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}

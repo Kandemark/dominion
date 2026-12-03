@@ -238,6 +238,9 @@ n64* soko_matajiri_hesabu = 0;
 n64* soko_kielezo = 0;          // [taifa]: kielezo cha soko, x100
 n64* soko_kielezo_historia = 0; // [taifa * SOKO_WIKI]
 n64* soko_mshtuko_wa_sekta = 0; // [sekta]: mshtuko wa wiki hii, alama za msingi
+n64* soko_hisia_historia = 0;   // [taifa * SOKO_WIKI]: hisia ya soko la taifa kwa wiki (alama za msingi)
+n64* soko_mshtuko_historia = 0; // [sekta * SOKO_WIKI]: mshtuko wa sekta kwa wiki
+n64* soko_pochi_gawio = 0;      // [nafasi ya pochi]: gawio lililopokelewa tangu kununua (senti)
 
 Kampuni* soko_kampuni_pata(n64 i) {
     kama (i < 0 || i >= soko_kampuni_idadi) { rudisha 0; }
@@ -252,24 +255,27 @@ Tajiri* soko_tajiri_pata(n64 i) {
 // Bei ya wiki `nyuma` zilizopita (0 = ya sasa) kutoka historia ya mduara.
 n64 soko_bei_ya_zamani(Kampuni* k, n64 nyuma) {
     kama (nyuma <= 0) { rudisha k->bei; }
-    kama (nyuma >= SOKO_WIKI) { nyuma = SOKO_WIKI - 1; }
-    n64 j = (soko_wiki - nyuma) % SOKO_WIKI;
+    // historia[soko_wiki % SOKO_WIKI] ni bei mwishoni mwa wiki iliyopita (nyuma = 1)
+    kama (nyuma > SOKO_WIKI) { nyuma = SOKO_WIKI; }
+    n64 j = (soko_wiki - nyuma + 1) % SOKO_WIKI;
     kama (j < 0) { j = j + SOKO_WIKI; }
     rudisha k->historia[j];
 }
 
 n64 soko_kielezo_cha_zamani(n64 taifa, n64 nyuma) {
     kama (nyuma <= 0) { rudisha soko_kielezo[taifa]; }
-    kama (nyuma >= SOKO_WIKI) { nyuma = SOKO_WIKI - 1; }
-    n64 j = (soko_wiki - nyuma) % SOKO_WIKI;
+    // historia[soko_wiki % SOKO_WIKI] ni bei mwishoni mwa wiki iliyopita (nyuma = 1)
+    kama (nyuma > SOKO_WIKI) { nyuma = SOKO_WIKI; }
+    n64 j = (soko_wiki - nyuma + 1) % SOKO_WIKI;
     kama (j < 0) { j = j + SOKO_WIKI; }
     rudisha soko_kielezo_historia[taifa * SOKO_WIKI + j];
 }
 
 n64 soko_kiwango_cha_zamani(Sarafu2* s, n64 nyuma) {
     kama (nyuma <= 0) { rudisha s->kiwango; }
-    kama (nyuma >= SOKO_WIKI) { nyuma = SOKO_WIKI - 1; }
-    n64 j = (soko_wiki - nyuma) % SOKO_WIKI;
+    // historia[soko_wiki % SOKO_WIKI] ni bei mwishoni mwa wiki iliyopita (nyuma = 1)
+    kama (nyuma > SOKO_WIKI) { nyuma = SOKO_WIKI; }
+    n64 j = (soko_wiki - nyuma + 1) % SOKO_WIKI;
     kama (j < 0) { j = j + SOKO_WIKI; }
     rudisha s->historia[j];
 }
@@ -559,6 +565,7 @@ w0 soko_wiki_moja(Mchezo* g, n64 zamu, n32 matukio) {
     n64 s = 0;
     wakati (s < SEKTA_IDADI) {
         soko_mshtuko_wa_sekta[s] = dola_nasibu(soko_wiki * 31 + s, 500) % 301 - 150;
+        soko_mshtuko_historia[s * SOKO_WIKI + j] = soko_mshtuko_wa_sekta[s];
         s = s + 1;
     }
     n64 t = 0;
@@ -571,6 +578,7 @@ w0 soko_wiki_moja(Mchezo* g, n64 zamu, n32 matukio) {
         // msingi wa ukuaji wa muda mrefu (karibu 4% kwa mwaka), uchumi wa
         // taifa, utulivu, na hisia ya wiki
         n64 hisia = 8 + ukuaji / 3 + (utulivu - 50) / 2 + dola_nasibu(t * 7 + soko_wiki, 501) % 201 - 100;
+        soko_hisia_historia[t * SOKO_WIKI + j] = hisia;
         n64 k = 0;
         wakati (k < soko_kampuni_hesabu[t]) {
             Kampuni* c = soko_kampuni[soko_kampuni_mwanzo[t] + k];
@@ -835,6 +843,7 @@ n64 soko_nunua(n64 kampuni, n64 hisa) {
         soko_pochi->kampuni[i] = kampuni;
         soko_pochi->hisa[i] = 0;
         soko_pochi->gharama[i] = 0;
+        soko_pochi_gawio[i] = 0;
         soko_pochi->idadi = i + 1;
     }
     n64 kabla = soko_pochi->hisa[i];
@@ -865,6 +874,7 @@ n64 soko_uza(n64 kampuni, n64 hisa) {
             soko_pochi->kampuni[k - 1] = soko_pochi->kampuni[k];
             soko_pochi->hisa[k - 1] = soko_pochi->hisa[k];
             soko_pochi->gharama[k - 1] = soko_pochi->gharama[k];
+            soko_pochi_gawio[k - 1] = soko_pochi_gawio[k];
             k = k + 1;
         }
         soko_pochi->idadi = soko_pochi->idadi - 1;
@@ -930,6 +940,7 @@ w0 soko_pochi_wiki() {
         // gawio la mwaka kwa wiki 52
         n64 gawio = (soko_bei_kwa_sarafu_ya_nyumbani(c, soko_pochi->hisa[i]) * c->gawio) / (10000 * 52);
         soko_pochi->fedha = soko_pochi->fedha + gawio;
+        soko_pochi_gawio[i] = soko_pochi_gawio[i] + gawio;
         i = i + 1;
     }
 }
@@ -960,6 +971,12 @@ w0 soko_anzisha(Mchezo* g, n64 mwaka) {
     soko_kielezo_historia = tenga(8 * n * SOKO_WIKI);
     soko_mtaji_wa_mwanzo = tenga(8 * n);
     soko_mshtuko_wa_sekta = tenga(8 * SEKTA_IDADI);
+    soko_hisia_historia = tenga(8 * n * SOKO_WIKI);
+    weka_sifuri(soko_hisia_historia, 8 * n * SOKO_WIKI);
+    soko_mshtuko_historia = tenga(8 * SEKTA_IDADI * SOKO_WIKI);
+    weka_sifuri(soko_mshtuko_historia, 8 * SEKTA_IDADI * SOKO_WIKI);
+    soko_pochi_gawio = tenga(8 * POCHI_NAFASI);
+    weka_sifuri(soko_pochi_gawio, 8 * POCHI_NAFASI);
     soko_kampuni_idadi = 0;
     soko_matajiri_idadi = 0;
     soko_wiki = 0;

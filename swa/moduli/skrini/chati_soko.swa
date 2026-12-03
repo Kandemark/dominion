@@ -1,0 +1,248 @@
+husisha { moduli/soko/kina.swa }
+husisha { moduli/skrini/terminali.swa }
+
+// chati_soko.swa -- chati ya bei ya kampuni kwa ukurasa wa kampuni:
+//   aina     mstari, eneo, mishumaa (candles) au vipau vya OHLC
+//   muda     mwezi 1, 3, 6 au mwaka 1 (wiki 4, 13, 26, 52)
+//   linganisha  sekta ya kampuni katika taifa lake, na kielezo cha soko la
+//           taifa, vyote vikianzia bei ya kampuni mwanzoni mwa muda
+//   ujazo    vipau chini ya bei
+//   kielekezi  kila wiki huonyesha kufungua, juu, chini, kufunga na ujazo
+// Data ni ya soko/kina.swa (OHLC hutokana na historia ya bei).
+
+n64 CS_AINA = 150;              // hoja: 0 mstari, 1 eneo, 2 mishumaa, 3 vipau
+n64 CS_MUDA = 151;              // hoja: wiki
+n64 CS_SEKTA = 152;
+n64 CS_KIELEZO = 153;
+n64 cs_aina = 2;
+n64 cs_wiki = 52;
+n64 cs_sekta = 1;
+n64 cs_kielezo = 1;
+
+// Bei ya sekta ya kampuni i (wastani wa makampuni ya sekta hiyo katika taifa
+// lake, kila moja likianzia 10000) wiki `nyuma`, ikilinganishwa na mwanzo `n`.
+n64 cs_sekta_wiki(n64 i, n64 nyuma, n64 mwanzo) {
+    Kampuni* c = soko_kampuni_pata(i);
+    n64 s = 0;
+    n64 idadi = 0;
+    n64 k = 0;
+    wakati (k < soko_kampuni_hesabu[c->taifa]) {
+        n64 j = soko_kampuni_mwanzo[c->taifa] + k;
+        Kampuni* o = soko_kampuni_pata(j);
+        kama (o->sekta == c->sekta) {
+            n64 a = sk_kufungua(j, mwanzo);
+            kama (a > 0) { s = s + (sk_kufunga(j, nyuma) * 10000) / a; idadi = idadi + 1; }
+        }
+        k = k + 1;
+    }
+    kama (idadi == 0) { rudisha 10000; }
+    rudisha s / idadi;
+}
+
+// Kielezo cha soko la taifa mwishoni mwa wiki `nyuma` (x100).
+n64 cs_kielezo_wiki(n64 taifa, n64 nyuma) {
+    kama (nyuma == 0) { rudisha soko_kielezo[taifa]; }
+    rudisha soko_kielezo_historia[taifa * SOKO_WIKI + (sk_wiki(nyuma) + 1) % SOKO_WIKI];
+}
+
+n64 cs_kielezo_mwanzo(n64 taifa, n64 nyuma) {
+    rudisha soko_kielezo_historia[taifa * SOKO_WIKI + sk_wiki(nyuma) % SOKO_WIKI];
+}
+
+// Vitufe vya chati (aina, muda, ulinganisho) kwenye mstari mmoja kuanzia x.
+w0 cs_vidhibiti(n64 x, n64 y, n64 x_kulia) {
+    n64 bx = x;
+    bx = bx + kt_kitufe(ui("LINE"), bx, y, cs_aina == 0, CS_AINA, 0) + 4;
+    bx = bx + kt_kitufe(ui("AREA"), bx, y, cs_aina == 1, CS_AINA, 1) + 4;
+    bx = bx + kt_kitufe(ui("CANDLES"), bx, y, cs_aina == 2, CS_AINA, 2) + 4;
+    bx = bx + kt_kitufe(ui("BARS"), bx, y, cs_aina == 3, CS_AINA, 3) + 14;
+    bx = bx + kt_kitufe(ui("SECTOR"), bx, y, cs_sekta, CS_SEKTA, 0) + 4;
+    kt_kitufe(ui("INDEX"), bx, y, cs_kielezo, CS_KIELEZO, 0);
+    n64 rx = x_kulia;
+    n64 m = 3;
+    wakati (m >= 0) {
+        n8* lebo = "1Y";
+        n64 wk = 52;
+        kama (m == 0) { lebo = "1M"; wk = 4; }
+        kama (m == 1) { lebo = "3M"; wk = 13; }
+        kama (m == 2) { lebo = "6M"; wk = 26; }
+        rx = rx - maandishi_upana(sura_mono_nene, lebo, 11) - 18;
+        kt_kitufe(lebo, rx, y, cs_wiki == wk, CS_MUDA, wk);
+        rx = rx - 4;
+        m = m - 1;
+    }
+}
+
+// Chati ya kampuni i ndani ya (x, y, w, h); vitufe huchorwa juu yake.
+w0 cs_chati(n64 i, n64 x, n64 y, n64 w, n64 h) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0) { rudisha; }
+    cs_vidhibiti(x, y, x + w);
+    n64 n = cs_wiki;
+    kama (n > sk_zilizopo()) { n = sk_zilizopo(); }
+    kama (n < 2) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("History builds week by week."), x, y + h / 2, 11); rudisha; }
+    n64* o = tenga(8 * n);
+    n64* hi = tenga(8 * n);
+    n64* lo = tenga(8 * n);
+    n64* cl = tenga(8 * n);
+    n64* sek = tenga(8 * n);
+    n64* kie = tenga(8 * n);
+    n64* uj = tenga(8 * n);
+    n64 q[4];
+    n64 mwanzo = n - 1;
+    n64 bei0 = sk_kufungua(i, mwanzo);
+    n64 kie0 = cs_kielezo_mwanzo(c->taifa, mwanzo);
+    kama (kie0 <= 0) { kie0 = 1; }
+    n64 juu = 0;
+    n64 chini = 0;
+    n64 ujazo_juu = 1;
+    n64 k = 0;
+    wakati (k < n) {
+        n64 nyuma = n - 1 - k;
+        sk_ohlc(i, nyuma, q);
+        o[k] = q[0]; hi[k] = q[1]; lo[k] = q[2]; cl[k] = q[3];
+        sek[k] = (cs_sekta_wiki(i, nyuma, mwanzo) * bei0) / 10000;
+        kie[k] = (cs_kielezo_wiki(c->taifa, nyuma) * bei0) / kie0;
+        uj[k] = sk_ujazo(i, nyuma);
+        kama (k == 0 || hi[k] > juu) { juu = hi[k]; }
+        kama (k == 0 || lo[k] < chini) { chini = lo[k]; }
+        kama (cs_sekta && sek[k] > juu) { juu = sek[k]; }
+        kama (cs_sekta && sek[k] < chini) { chini = sek[k]; }
+        kama (cs_kielezo && kie[k] > juu) { juu = kie[k]; }
+        kama (cs_kielezo && kie[k] < chini) { chini = kie[k]; }
+        kama (uj[k] > ujazo_juu) { ujazo_juu = uj[k]; }
+        k = k + 1;
+    }
+    n64 pedi = (juu - chini) / 12 + 1;
+    juu = juu + pedi;
+    chini = chini - pedi;
+    kama (chini < 0) { chini = 0; }
+    n64 py0 = y + 34;
+    n64 pw = w - 64;
+    n64 ph = ((h - 34) * 74) / 100;
+    n64 vy = py0 + ph + 20;
+    n64 vh = h - 34 - ph - 34;
+    // gridi na lebo za bei
+    n8 m[64];
+    n64 g = 0;
+    wakati (g <= 5) {
+        n64 gy = py0 + (g * ph) / 5;
+        turubai_brashi(sura_t, 16777215, 14);
+        turubai_jaza(sura_t, x, gy, pw, 1);
+        soko_bei_maandishi(m, juu - ((juu - chini) * g) / 5);
+        kt_maandishi(m, x + pw + 6, gy - 7, 10, SURA_HAFIFU);
+        g = g + 1;
+    }
+    n64 cw = pw / n;
+    kama (cw < 1) { cw = 1; }
+    n64 mwili = (cw * 6) / 10;
+    kama (mwili < 1) { mwili = 1; }
+    // ulinganisho
+    kama (cs_sekta) { cs_mstari(sek, n, x, py0, pw, ph, juu, chini, 14329134, 260); }
+    kama (cs_kielezo) { cs_mstari(kie, n, x, py0, pw, ph, juu, chini, SURA_BAHARI, 260); }
+    // bei
+    n64 rangi_ya_mwisho = SURA_CHANYA;
+    kama (cl[n - 1] < o[0]) { rangi_ya_mwisho = SURA_HASI; }
+    kama (cs_aina == 1) {
+        n64 col = 0;
+        wakati (col < pw) {
+            n64 kk = (col * (n - 1)) / (pw - 1);
+            n64 v = cl[kk];
+            n64 yv = py0 + ph - ((v - chini) * ph) / (juu - chini);
+            turubai_brashi(sura_t, rangi_ya_mwisho, 40);
+            turubai_jaza(sura_t, x + col, yv, 1, py0 + ph - yv);
+            col = col + 1;
+        }
+    }
+    kama (cs_aina == 0 || cs_aina == 1) { cs_mstari(cl, n, x, py0, pw, ph, juu, chini, rangi_ya_mwisho, 440); }
+    kama (cs_aina >= 2) {
+        k = 0;
+        wakati (k < n) {
+            n64 cx = x + k * cw + cw / 2;
+            n64 rangi = SURA_CHANYA;
+            kama (cl[k] < o[k]) { rangi = SURA_HASI; }
+            n64 y_juu = py0 + ph - ((hi[k] - chini) * ph) / (juu - chini);
+            n64 y_chini = py0 + ph - ((lo[k] - chini) * ph) / (juu - chini);
+            n64 y_o = py0 + ph - ((o[k] - chini) * ph) / (juu - chini);
+            n64 y_c = py0 + ph - ((cl[k] - chini) * ph) / (juu - chini);
+            turubai_brashi(sura_t, rangi, 255);
+            turubai_jaza(sura_t, cx, y_juu, 1, y_chini - y_juu + 1);
+            kama (cs_aina == 2) {
+                n64 a = y_o;
+                n64 b = y_c;
+                kama (a > b) { n64 tt = a; a = b; b = tt; }
+                turubai_jaza(sura_t, cx - mwili / 2, a, mwili, b - a + 1);
+            } sivyo {
+                turubai_jaza(sura_t, cx - mwili / 2, y_o, mwili / 2, 1);
+                turubai_jaza(sura_t, cx, y_c, mwili / 2 + 1, 1);
+            }
+            k = k + 1;
+        }
+    }
+    // ujazo
+    kt_maandishi(ui("VOLUME"), x, vy - 14, 9, SURA_HAFIFU);
+    k = 0;
+    wakati (k < n) {
+        n64 bh = (uj[k] * vh) / ujazo_juu;
+        kama (bh < 1) { bh = 1; }
+        n64 rangi2 = SURA_CHANYA;
+        kama (cl[k] < o[k]) { rangi2 = SURA_HASI; }
+        turubai_brashi(sura_t, rangi2, 110);
+        turubai_jaza(sura_t, x + k * cw + cw / 2 - mwili / 2, vy + vh - bh, mwili, bh);
+        k = k + 1;
+    }
+    sura_namba_fupi(m, ujazo_juu);
+    kt_maandishi(m, x + pw + 6, vy - 4, 10, SURA_HAFIFU);
+    // ufunguo
+    n64 lx = x;
+    kt_maandishi(c->tika, lx, py0 + 4, 10, rangi_ya_mwisho);
+    lx = lx + maandishi_upana(sura_mono, c->tika, 10) + 14;
+    kama (cs_sekta) {
+        n8 s[64];
+        mfuatano_umbiza(s, 64, ui("%s sector"), sekta_jina(c->sekta), 0, 0, 0, 0, 0);
+        kt_maandishi(s, lx, py0 + 4, 10, 14329134);
+        lx = lx + maandishi_upana(sura_mono, s, 10) + 14;
+    }
+    kama (cs_kielezo) { kt_maandishi(ui("market index"), lx, py0 + 4, 10, SURA_BAHARI); }
+    // kielekezi
+    n8 kichwa[64];
+    n8 thamani[200];
+    n8 a1[24]; n8 a2[24]; n8 a3[24]; n8 a4[24]; n8 a5[24];
+    k = 0;
+    wakati (k < n) {
+        n64 nyuma = n - 1 - k;
+        kama (nyuma == 0) { nakili_mfuatano(kichwa, ui("This week")); } sivyo { mfuatano_umbiza(kichwa, 64, ui("%d weeks ago"), nyuma, 0, 0, 0, 0, 0); }
+        soko_bei_maandishi(a1, o[k]); soko_bei_maandishi(a2, hi[k]); soko_bei_maandishi(a3, lo[k]); soko_bei_maandishi(a4, cl[k]);
+        sura_namba_fupi(a5, uj[k]);
+        mfuatano_umbiza(thamani, 200, "O %s  H %s  L %s  C %s  ·  %s", a1, a2, a3, a4, a5, 0);
+        elea_ongeza(x + k * cw, py0, cw, ph + 20 + vh, kichwa, thamani);
+        k = k + 1;
+    }
+    achilia o; achilia hi; achilia lo; achilia cl; achilia sek; achilia kie; achilia uj;
+}
+
+// Mstari wa mfululizo th (thamani za bei) ndani ya eneo la chati.
+w0 cs_mstari(n64* th, n64 n, n64 x, n64 y, n64 w, n64 h, n64 juu, n64 chini, n64 rangi, n64 unene) {
+    kama (juu <= chini) { rudisha; }
+    n64 cw = w / n;
+    kama (cw < 1) { cw = 1; }
+    turubai_brashi(sura_t, rangi, 255);
+    n64 k = 1;
+    wakati (k < n) {
+        n64 ax = x + (k - 1) * cw + cw / 2;
+        n64 bx = x + k * cw + cw / 2;
+        n64 ay = y + h - ((th[k - 1] - chini) * h) / (juu - chini);
+        n64 by = y + h - ((th[k] - chini) * h) / (juu - chini);
+        turubai_mstari(sura_t, ax, ay, bx, by, unene);
+        k = k + 1;
+    }
+}
+
+// Bofya kwenye vitufe vya chati; hurudisha 1 ikiwa kimebadilika.
+n32 cs_bofya(n64 k, n64 hoja) {
+    kama (k == CS_AINA) { cs_aina = hoja; rudisha 1; }
+    kama (k == CS_MUDA) { cs_wiki = hoja; rudisha 1; }
+    kama (k == CS_SEKTA) { cs_sekta = 1 - cs_sekta; rudisha 1; }
+    kama (k == CS_KIELEZO) { cs_kielezo = 1 - cs_kielezo; rudisha 1; }
+    rudisha 0;
+}
