@@ -1,0 +1,151 @@
+husisha { moduli/soko/masoko.swa }
+
+// kina.swa -- data ya kina ya kila kampuni kwa ukurasa wa kampuni na chati
+// za soko, ikitokana na historia ya bei (soko/masoko.swa):
+//   OHLC    kila wiki: kufungua = bei mwanzo wa wiki, kufunga = bei mwisho;
+//           juu na chini hutokana na njia ya wiki (mbegu ya kampuni na wiki)
+//   ujazo   hisa zilizouzwa wiki hiyo (fomula ileile ya soko_wiki_moja)
+//   sehemu  badiliko la wiki limegawanywa: hisia ya soko la taifa, mshtuko wa
+//           sekta, na kelele ya kampuni (alama za msingi)
+//   wamiliki  hisa ya mmiliki tajiri, ya dola, yako, na zinazouzwa sokoni
+//   habari  wiki zenye mabadiliko makubwa ya kampuni, sekta au soko
+// Hakuna kinachohifadhiwa hapa isipokuwa kupitia masoko.swa: kila thamani
+// huhesabiwa upya kutoka bei, hisia na mishtuko iliyorekodiwa.
+
+// Wiki ya soko `nyuma` wiki zilizopita (0 = wiki ya karibuni).
+n64 sk_wiki(n64 nyuma) { rudisha soko_wiki - nyuma; }
+
+// Wiki ngapi zina data kamili (kufungua na kufunga).
+n64 sk_zilizopo() {
+    kama (soko_wiki < SOKO_WIKI) { rudisha soko_wiki; }
+    rudisha SOKO_WIKI - 1;
+}
+
+// Kufungua na kufunga vya wiki `nyuma` ya kampuni i (senti).
+n64 sk_kufungua(n64 i, n64 nyuma) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0) { rudisha 0; }
+    rudisha c->historia[sk_wiki(nyuma) % SOKO_WIKI];
+}
+
+n64 sk_kufunga(n64 i, n64 nyuma) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0) { rudisha 0; }
+    kama (nyuma == 0) { rudisha c->bei; }
+    rudisha c->historia[(sk_wiki(nyuma) + 1) % SOKO_WIKI];
+}
+
+// OHLC ya wiki `nyuma`: nje[0] kufungua, [1] juu, [2] chini, [3] kufunga.
+w0 sk_ohlc(n64 i, n64 nyuma, n64* nje) {
+    n64 o = sk_kufungua(i, nyuma);
+    n64 c = sk_kufunga(i, nyuma);
+    n64 tofauti = c - o;
+    kama (tofauti < 0) { tofauti = 0 - tofauti; }
+    // upana wa njia ya wiki: nusu ya badiliko na 0.6% ya bei
+    n64 upana = tofauti / 2 + (o * 60) / 10000;
+    n64 w = sk_wiki(nyuma);
+    n64 r1 = dola_nasibu(i * 7 + w, 5300) % 1000;
+    n64 r2 = dola_nasibu(i * 11 + w, 5301) % 1000;
+    n64 juu = o;
+    kama (c > juu) { juu = c; }
+    n64 chini = o;
+    kama (c < chini) { chini = c; }
+    nje[0] = o;
+    nje[1] = juu + (upana * r1) / 1000;
+    nje[2] = chini - (upana * r2) / 1000;
+    kama (nje[2] < 1) { nje[2] = 1; }
+    nje[3] = c;
+}
+
+// Sehemu za badiliko la wiki `nyuma` (alama za msingi): nje[0] soko la taifa,
+// [1] sekta, [2] kampuni (kelele).
+w0 sk_sehemu(n64 i, n64 nyuma, n64* nje) {
+    Kampuni* c = soko_kampuni_pata(i);
+    n64 w = sk_wiki(nyuma);
+    n64 j = w % SOKO_WIKI;
+    nje[0] = 0; nje[1] = 0; nje[2] = 0;
+    kama (c == 0 || soko_hisia_historia == 0) { rudisha; }
+    nje[0] = soko_hisia_historia[c->taifa * SOKO_WIKI + j];
+    nje[1] = soko_mshtuko_historia[c->sekta * SOKO_WIKI + j];
+    nje[2] = dola_nasibu(i, w * 3 + 502) % 601 - 300;
+}
+
+// Ujazo wa wiki `nyuma` (hisa). Wiki ya karibuni ni ujazo halisi (pamoja na
+// biashara zako); za zamani huhesabiwa kwa fomula ya soko.
+n64 sk_ujazo(n64 i, n64 nyuma) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0) { rudisha 0; }
+    kama (nyuma == 0) { rudisha c->ujazo; }
+    n64 w = sk_wiki(nyuma);
+    n64 u = (c->hisa / 400) * (1 + dola_nasibu(w, i) % 9);
+    n64 s[3];
+    sk_sehemu(i, nyuma, s);
+    n64 b = s[0] + s[1] + s[2];
+    kama (b > 300 || b < 0 - 300) { u = u * 3; }
+    rudisha u;
+}
+
+// Wamiliki (kwa elfu): nje[0] mmiliki tajiri, [1] dola, [2] wewe, [3] sokoni.
+w0 sk_wamiliki(n64 i, n64* nje) {
+    Kampuni* c = soko_kampuni_pata(i);
+    nje[0] = 0; nje[1] = 0; nje[2] = 0; nje[3] = 1000;
+    kama (c == 0) { rudisha; }
+    kama (c->mmiliki >= 0) {
+        nje[0] = 300 + dola_nasibu(i, 5310) % 400;
+        nje[1] = dola_nasibu(i, 5311) % 60;
+    } sivyo {
+        nje[1] = 500 + dola_nasibu(i, 5312) % 400;
+    }
+    n64 nafasi = soko_pochi_nafasi_ya(i);
+    kama (nafasi >= 0 && c->hisa > 0) { nje[2] = (soko_pochi->hisa[nafasi] * 1000) / c->hisa; }
+    nje[3] = 1000 - nje[0] - nje[1] - nje[2];
+    kama (nje[3] < 0) { nje[3] = 0; }
+}
+
+// Habari ya wiki `nyuma`: 0 hakuna; 1 kampuni ilipanda/shuka sana; 2 mshtuko wa
+// sekta; 3 hisia ya soko zima la taifa. `thamani` hupata kiasi (alama za msingi).
+n64 sk_habari(n64 i, n64 nyuma, n64* thamani) {
+    n64 o = sk_kufungua(i, nyuma);
+    n64 c = sk_kufunga(i, nyuma);
+    thamani[0] = 0;
+    kama (o > 0) {
+        n64 b = ((c - o) * 10000) / o;
+        kama (b >= 500 || b <= 0 - 500) { thamani[0] = b; rudisha 1; }
+    }
+    n64 s[3];
+    sk_sehemu(i, nyuma, s);
+    kama (s[1] >= 140 || s[1] <= 0 - 140) { thamani[0] = s[1]; rudisha 2; }
+    kama (s[0] >= 130 || s[0] <= 0 - 130) { thamani[0] = s[0]; rudisha 3; }
+    rudisha 0;
+}
+
+// Juu na chini ya wiki 52 (senti).
+w0 sk_kiwango_cha_mwaka(n64 i, n64* juu, n64* chini) {
+    n64 n = sk_zilizopo();
+    n64 o[4];
+    juu[0] = 0;
+    chini[0] = 0;
+    n64 k = 0;
+    wakati (k < n) {
+        sk_ohlc(i, k, o);
+        kama (k == 0 || o[1] > juu[0]) { juu[0] = o[1]; }
+        kama (k == 0 || o[2] < chini[0]) { chini[0] = o[2]; }
+        k = k + 1;
+    }
+}
+
+// Badiliko tangu wiki `nyuma` (alama za msingi), kwa kufunga.
+n64 sk_badiliko(n64 i, n64 nyuma) {
+    n64 z = sk_zilizopo();
+    kama (z == 0) { rudisha 0; }
+    kama (nyuma > z - 1) { nyuma = z - 1; }
+    n64 a = sk_kufungua(i, nyuma);
+    kama (a <= 0) { rudisha 0; }
+    rudisha ((sk_kufunga(i, 0) - a) * 10000) / a;
+}
+
+// Uwiano wa bei na faida (x10), 0 bila faida.
+n64 sk_pe10(Kampuni* c) {
+    kama (c == 0 || c->faida <= 0) { rudisha 0; }
+    rudisha (c->bei * 10) / c->faida;
+}
