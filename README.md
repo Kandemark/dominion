@@ -25,6 +25,7 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 - **A generated constitution:** every nation's constitution is produced by rules from its own institutions: every office, ministry, chamber, committee and province, the rights its form of government and era admit, the division of powers, the courts, finance, elections, emergency and amendment. It is laid out as a paginated book of parts, articles and numbered clauses, and its numbers (vote thresholds, delays, veto and override, terms) drive the politics engine. Amend any parameter or repeal any clause by that constitution's own procedure; other nations amend theirs, so constitutions evolve.
 - **Nations that live:** every nation moves every week on its own: stability, legitimacy and treasury follow its economy, and strikes, protests, coups, elections, devaluations and market sell-offs happen and reach the news.
 - **47 simulation systems:** economy, population, politics, military, diplomacy, culture, technology and more. Every number on screen comes from them, and each nation starts with a year of economic history.
+- **Research without a ceiling:** every nation researches twelve fields, each an open-ended index that rises with research spending, its share of the budget, wealth, culture and spillover from neighbours ahead, and falls through upkeep decay, war and scholars leaving in unrest. There is no list of inventions and no end: levels act smoothly on the treasury, legitimacy, stability, the economy, population growth and military equipment, measured against the world average. Spending above 2.2% of output costs the treasury.
 
 | | |
 |---|---|
@@ -39,7 +40,7 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 | ![Constitution](docs/picha/katiba.png) | ![Inbox](docs/picha/kikasha.png) |
 | **Constitution:** how power flows, checks on power, rights, the text | **Inbox:** requests, diary, warnings |
 | ![Culture](docs/picha/utamaduni.png) | ![Technology](docs/picha/teknolojia.png) |
-| **Culture:** cultural rights, outlook, rankings | **Technology:** twelve fields ranked against every nation |
+| **Culture:** cultural rights, outlook, rankings | **Technology:** twelve open-ended fields, budget shares, spillover, effects |
 | ![Profile](docs/picha/wasifu.png) | ![Portraits](docs/picha/nyuso.png) |
 | **Profile:** your file, standing among officials, wealth, advisers, network | **Portraits:** officials of six nations, north to south, drawn from each nation's peoples |
 

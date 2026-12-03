@@ -1,0 +1,461 @@
+husisha { moduli/skrini/jopo.swa }
+husisha { moduli/jeshi/vikosi.swa }
+husisha { moduli/teknolojia/teknolojia.swa }
+
+// utafiti.swa -- injini ya utafiti: nyanja 12 kwa kila taifa, kila moja
+// kielezo kisicho na kikomo kinachopanda NA kushuka.
+//
+// Kila wiki, kwa kila taifa na nyanja:
+//   + bajeti      matumizi ya utafiti (asilimia ya pato) x sehemu ya nyanja x utajiri
+//   + kuenea      majirani walio mbele huleta maarifa; hupungua unapowakaribia
+//   + elimu       utamaduni wa taifa (nafasi yake kati ya mataifa)
+//   - uchakavu    kila nyanja huchakaa kwa kiwango chake; isiyogharamiwa hushuka
+//   - vita        taifa lililo vitani hupoteza
+//   - kuhama      wasomi huondoka wakati wa machafuko (utulivu chini ya 40)
+// Hakuna kikomo cha juu wala orodha ya uvumbuzi: mafanikio ni namba tu,
+// na athari zake ni laini, zikipimwa dhidi ya wastani wa dunia.
+//
+// Kielezo cha teknolojia cha taifa ni wastani wa nyanja zake, kwa hiyo kila
+// kinachosoma kielezo (vifaa vya jeshi, kurasa) hufuata utafiti.
+//
+// Athari kwa mataifa yote (ndogo, laini):
+//   Biashara na sarafu         hazina
+//   Nadharia ya utawala        uhalali
+//   Kilimo na uganga           ongezeko la watu
+//   Uhandisi na uramani        kielezo cha uchumi
+//   Falsafa na uandishi        utulivu
+// Gharama: matumizi juu ya asilimia 2.2 ya pato hupunguza hazina, chini yake huiongeza.
+
+// ---------- majina na viwango vya mwanzo vya nyanja ----------
+
+n8* tek_jina(n64 i) {
+    kama (i == 0) { rudisha ui("Writing and records"); }
+    kama (i == 1) { rudisha ui("Engineering and building"); }
+    kama (i == 2) { rudisha ui("Agriculture and husbandry"); }
+    kama (i == 3) { rudisha ui("Military science"); }
+    kama (i == 4) { rudisha ui("Medicine"); }
+    kama (i == 5) { rudisha ui("Astronomy and mathematics"); }
+    kama (i == 6) { rudisha ui("Metallurgy"); }
+    kama (i == 7) { rudisha ui("Cartography and navigation"); }
+    kama (i == 8) { rudisha ui("Architecture and planning"); }
+    kama (i == 9) { rudisha ui("Philosophy and ethics"); }
+    kama (i == 10) { rudisha ui("Commerce and money"); }
+    rudisha ui("Theory of government");
+}
+
+// Kipimo halisi kinachoongoza nyanja i; -1 = teknolojia pekee.
+n64 tek_kipimo(n64 i) {
+    kama (i == 0 || i == 8 || i == 9) { rudisha KIPIMO_UTAMADUNI; }
+    kama (i == 1 || i == 7 || i == 10) { rudisha KIPIMO_UCHUMI; }
+    kama (i == 2) { rudisha KIPIMO_WATU; }
+    kama (i == 3 || i == 6) { rudisha KIPIMO_JESHI; }
+    kama (i == 4) { rudisha KIPIMO_KWA_MTU; }
+    kama (i == 11) { rudisha KIPIMO_UHALALI; }
+    rudisha 0 - 1;
+}
+
+// Hesabu viwango vya nyanja zote kwa mataifa yote: viwango[t * 12 + i].
+n64* tek_viwango(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    n64* v = tenga(8 * N * TEKNOLOJIA_IDADI_YA_NYANJA + 8);
+    n64* thamani = tenga(8 * N + 8);
+    n64 i = 0;
+    wakati (i < TEKNOLOJIA_IDADI_YA_NYANJA) {
+        n64 k = tek_kipimo(i);
+        n64 t = 0;
+        kama (k >= 0) { wakati (t < N) { thamani[t] = kipimo_thamani(g, t, k); t = t + 1; } }
+        t = 0;
+        wakati (t < N) {
+            n64 tech = kipimo_thamani(g, t, KIPIMO_TEKNOLOJIA);
+            n64 lv = tech;
+            kama (k >= 0) {
+                // nafasi ya kipimo kinachohusiana, 0..1000
+                n64 chini = 0;
+                n64 j = 0;
+                wakati (j < N) { kama (thamani[j] < thamani[t]) { chini = chini + 1; } j = j + 1; }
+                n64 asilimia = 0;
+                kama (N > 1) { asilimia = (chini * 1000) / (N - 1); }
+                lv = (tech * 60 + (100 + (asilimia * 380) / 1000) * 40) / 100;
+            }
+            v[t * TEKNOLOJIA_IDADI_YA_NYANJA + i] = lv;
+            t = t + 1;
+        }
+        i = i + 1;
+    }
+    achilia thamani;
+    rudisha v;
+}
+
+// ---------- injini ----------
+
+n64 UT_NYANJA = 12;
+n64 UT_WIKI = 104;
+n64 UT_JIRANI = 8;
+n64 UT_VYANZO = 6;                 // bajeti, kuenea, elimu, uchakavu, vita, kuhama
+n64 UT_CHANZO_BAJETI = 0;
+n64 UT_CHANZO_KUENEA = 1;
+n64 UT_CHANZO_ELIMU = 2;
+n64 UT_CHANZO_UCHAKAVU = 3;
+n64 UT_CHANZO_VITA = 4;
+n64 UT_CHANZO_KUHAMA = 5;
+n64 UT_SAWA = 22;                  // matumizi (sehemu ya kumi ya asilimia) yasiyogharimu wala kuongeza hazina
+
+n64 ut_mataifa = 0;
+n64* ut_kiwango = 0;               // [t * 12 + f] kiwango x 100
+n64* ut_mgao = 0;                  // [t * 12 + f] sehemu ya bajeti kwa elfu (jumla 1000)
+n64* ut_matumizi = 0;              // [t] matumizi ya utafiti, sehemu ya kumi ya asilimia ya pato (18 = 1.8%)
+n64* ut_badiliko = 0;              // [t * 12 + f] badiliko la wiki iliyopita x 100
+n64* ut_vyanzo = 0;                // [t * 6 + k] jumla ya nyanja zote, x 100
+n64* ut_jirani = 0;                // [t * 8 + j] majirani (mpaka au karibu), -1
+n64* ut_historia = 0;              // [(t * 104 + wiki) * 12 + f] kiwango x 100
+n64 ut_idadi = 0;                  // wiki zilizorekodiwa
+n32 ut_imepakiwa = 0;
+
+n64 ut_kati(n64 v, n64 chini, n64 juu) {
+    kama (v < chini) { rudisha chini; }
+    kama (v > juu) { rudisha juu; }
+    rudisha v;
+}
+
+// Nafasi ya taifa kwa kipimo k kama elfu (0 chini kabisa .. 1000 juu kabisa).
+n64 ut_nafasi_ya_kipimo(Mchezo* g, n64 taifa, n64 k) {
+    n64 N = ut_mataifa;
+    kama (N < 2) { rudisha 500; }
+    n64 v = kipimo_thamani(g, taifa, k);
+    n64 chini = 0;
+    n64 t = 0;
+    wakati (t < N) { kama (kipimo_thamani(g, t, k) < v) { chini = chini + 1; } t = t + 1; }
+    rudisha (chini * 1000) / (N - 1);
+}
+
+// Majirani: mpaka wa nchi kavu kwanza, kisha walio karibu zaidi (hadi 8).
+w0 ut_tafuta_majirani(n64 N) {
+    n64 t = 0;
+    wakati (t < N) {
+        n64 n = 0;
+        n64 j = 0;
+        wakati (j < UT_JIRANI) { ut_jirani[t * UT_JIRANI + j] = 0 - 1; j = j + 1; }
+        n64 o = 0;
+        wakati (o < N && n < UT_JIRANI) {
+            kama (o != t && dunia_atlasi_mpaka(t, o) > 0) { ut_jirani[t * UT_JIRANI + n] = o; n = n + 1; }
+            o = o + 1;
+        }
+        // waliobaki: karibu zaidi kwa umbali wa miji mikuu (chini ya km 3000)
+        wakati (n < UT_JIRANI) {
+            n64 bora = 0 - 1;
+            n64 umbali_bora = 3000;
+            o = 0;
+            wakati (o < N) {
+                n32 tayari = o == t;
+                j = 0;
+                wakati (j < n) { kama (ut_jirani[t * UT_JIRANI + j] == o) { tayari = 1; } j = j + 1; }
+                kama (tayari == 0) {
+                    n64 u = jopo_umbali(t, o);
+                    kama (u < umbali_bora) { umbali_bora = u; bora = o; }
+                }
+                o = o + 1;
+            }
+            kama (bora < 0) { n = UT_JIRANI; }
+            sivyo { ut_jirani[t * UT_JIRANI + n] = bora; n = n + 1; }
+        }
+        t = t + 1;
+    }
+}
+
+w0 ut_tenga(n64 N) {
+    kama (ut_kiwango != 0 && ut_mataifa == N) { rudisha; }
+    ut_mataifa = N;
+    ut_kiwango = tenga(8 * N * UT_NYANJA + 8);
+    ut_mgao = tenga(8 * N * UT_NYANJA + 8);
+    ut_matumizi = tenga(8 * N + 8);
+    ut_badiliko = tenga(8 * N * UT_NYANJA + 8);
+    ut_vyanzo = tenga(8 * N * UT_VYANZO + 8);
+    ut_jirani = tenga(8 * N * UT_JIRANI + 8);
+    ut_historia = tenga(8 * N * UT_WIKI * UT_NYANJA + 8);
+}
+
+// Anza: viwango vya mwanzo kutoka kielezo cha taifa na nguvu zake halisi
+// (sawa na ukurasa wa zamani), matumizi kutoka utajiri na mbegu ya taifa,
+// mgao kidogo kuelekea nyanja zenye nguvu.
+w0 ut_anza(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    ut_tenga(N);
+    weka_sifuri(ut_badiliko, 8 * N * UT_NYANJA);
+    weka_sifuri(ut_vyanzo, 8 * N * UT_VYANZO);
+    weka_sifuri(ut_historia, 8 * N * UT_WIKI * UT_NYANJA);
+    n64* v = tek_viwango(g);
+    n64 t = 0;
+    wakati (t < N) {
+        n64 jumla = 0;
+        n64 f = 0;
+        wakati (f < UT_NYANJA) {
+            ut_kiwango[t * UT_NYANJA + f] = v[t * UT_NYANJA + f] * 100;
+            n64 m = 60 + dola_nasibu(t * 31 + f, 4100) % 50;
+            ut_mgao[t * UT_NYANJA + f] = m;
+            jumla = jumla + m;
+            f = f + 1;
+        }
+        // rekebisha mgao ujumlishe 1000
+        n64 baki = 1000;
+        f = 0;
+        wakati (f < UT_NYANJA) {
+            n64 m2 = (ut_mgao[t * UT_NYANJA + f] * 1000) / jumla;
+            kama (f == UT_NYANJA - 1) { m2 = baki; }
+            ut_mgao[t * UT_NYANJA + f] = m2;
+            baki = baki - m2;
+            f = f + 1;
+        }
+        t = t + 1;
+    }
+    achilia v;
+    ut_mataifa = N;
+    t = 0;
+    wakati (t < N) {
+        n64 utajiri = ut_nafasi_ya_kipimo(g, t, KIPIMO_KWA_MTU);
+        ut_matumizi[t] = 10 + (utajiri * 15) / 1000 + dola_nasibu(t, 4101) % 11;
+        t = t + 1;
+    }
+    ut_tafuta_majirani(N);
+    ut_idadi = 0;
+    ut_imepakiwa = 0;
+    ut_weka_vielezo(g);
+}
+
+// Kielezo cha teknolojia cha kila taifa = wastani wa nyanja zake.
+w0 ut_weka_vielezo(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    wakati (t < ut_mataifa && t < tm->idadi) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        kama (tn != 0) { tn->kielezo_cha_teknolojia = ut_kielezo(t) / 100; }
+        t = t + 1;
+    }
+}
+
+// Kielezo (wastani wa nyanja) x 100.
+n64 ut_kielezo(n64 t) {
+    kama (ut_kiwango == 0 || t < 0 || t >= ut_mataifa) { rudisha 0; }
+    n64 s = 0;
+    n64 f = 0;
+    wakati (f < UT_NYANJA) { s = s + ut_kiwango[t * UT_NYANJA + f]; f = f + 1; }
+    rudisha s / UT_NYANJA;
+}
+
+n64 ut_kiwango_cha(n64 t, n64 f) {
+    kama (ut_kiwango == 0 || t < 0 || t >= ut_mataifa) { rudisha 0; }
+    rudisha ut_kiwango[t * UT_NYANJA + f];
+}
+
+// Wastani wa dunia wa nyanja f, x 100.
+n64 ut_wastani_wa_dunia(n64 f) {
+    kama (ut_mataifa == 0) { rudisha 1; }
+    n64 s = 0;
+    n64 t = 0;
+    wakati (t < ut_mataifa) { s = s + ut_kiwango[t * UT_NYANJA + f]; t = t + 1; }
+    n64 w = s / ut_mataifa;
+    kama (w < 1) { w = 1; }
+    rudisha w;
+}
+
+// Uwiano wa taifa na dunia kwa nyanja (elfu: 1000 = sawa na wastani).
+n64 ut_uwiano(n64 t, n64 f) {
+    rudisha (ut_kiwango_cha(t, f) * 1000) / ut_wastani_wa_dunia(f);
+}
+
+// Badiliko la wiki moja la nyanja f ya taifa t; huweka vyanzo vyake kwenye `v`.
+n64 ut_hesabu(Mchezo* g, n64 t, n64 f, n64 utajiri, n64 elimu, n32 vitani, n64 utulivu, n64* v) {
+    n64 L = ut_kiwango[t * UT_NYANJA + f];
+    // bajeti: 0.26 x matumizi x mgao x utajiri (utajiri 700..1300 kwa elfu)
+    n64 bajeti = (26 * ut_matumizi[t] * ut_mgao[t * UT_NYANJA + f] * (700 + (utajiri * 600) / 1000)) / 1000000;
+    // kuenea: wastani wa (pengo x 0.0015) kwa majirani walio mbele
+    n64 kuenea = 0;
+    n64 mbele = 0;
+    n64 j = 0;
+    wakati (j < UT_JIRANI) {
+        n64 o = ut_jirani[t * UT_JIRANI + j];
+        kama (o >= 0) {
+            n64 Lo = ut_kiwango[o * UT_NYANJA + f];
+            kama (Lo > L) { kuenea = kuenea + ((Lo - L) * 15) / 10000; mbele = mbele + 1; }
+        }
+        j = j + 1;
+    }
+    kama (mbele > 0) { kuenea = kuenea / mbele; }
+    // elimu: utamaduni, -6..+6 (x100)
+    n64 el = ((elimu - 500) * 12) / 1000;
+    // uchakavu 0.15% kwa wiki
+    n64 uchakavu = (L * 15) / 10000;
+    n64 vita = 0;
+    kama (vitani) { vita = (L * 12) / 10000; }
+    n64 kuhama = 0;
+    kama (utulivu < 40) { kuhama = (L * 8 * (40 - utulivu)) / 400000; }
+    n64 kelele = dola_nasibu(t * 131 + f * 17 + ut_idadi * 7, 4102) % 7 - 3;
+    v[UT_CHANZO_BAJETI] = v[UT_CHANZO_BAJETI] + bajeti;
+    v[UT_CHANZO_KUENEA] = v[UT_CHANZO_KUENEA] + kuenea;
+    v[UT_CHANZO_ELIMU] = v[UT_CHANZO_ELIMU] + el;
+    v[UT_CHANZO_UCHAKAVU] = v[UT_CHANZO_UCHAKAVU] - uchakavu;
+    v[UT_CHANZO_VITA] = v[UT_CHANZO_VITA] - vita;
+    v[UT_CHANZO_KUHAMA] = v[UT_CHANZO_KUHAMA] - kuhama;
+    rudisha bajeti + kuenea + el - uchakavu - vita - kuhama + kelele;
+}
+
+// Wiki moja ya utafiti kwa mataifa yote, kisha athari zake.
+w0 ut_wiki(Mchezo* g, n64 zamu) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    kama (ut_kiwango == 0 || ut_mataifa != tm->idadi) { ut_anza(g); }
+    n64 N = ut_mataifa;
+    n64* utajiri = tenga(8 * N + 8);
+    n64* elimu = tenga(8 * N + 8);
+    n64 t = 0;
+    wakati (t < N) {
+        utajiri[t] = ut_nafasi_ya_kipimo(g, t, KIPIMO_KWA_MTU);
+        elimu[t] = ut_nafasi_ya_kipimo(g, t, KIPIMO_UTAMADUNI);
+        t = t + 1;
+    }
+    n64* mpya = tenga(8 * N * UT_NYANJA + 8);
+    t = 0;
+    wakati (t < N) {
+        Dola* d = skrini_siasa_dola(g, t);
+        n64 utulivu = 60;
+        kama (d != 0) { utulivu = d->utulivu; }
+        n32 vitani = vk_vita_adui != 0 && vk_vita_adui[t] >= 0;
+        n64* v = &ut_vyanzo[t * UT_VYANZO];
+        n64 k = 0;
+        wakati (k < UT_VYANZO) { v[k] = 0; k = k + 1; }
+        n64 f = 0;
+        wakati (f < UT_NYANJA) {
+            n64 b = ut_hesabu(g, t, f, utajiri[t], elimu[t], vitani, utulivu, v);
+            n64 L = ut_kiwango[t * UT_NYANJA + f] + b;
+            kama (L < 1000) { L = 1000; }       // sakafu: kiwango 10 (hakuna dari)
+            mpya[t * UT_NYANJA + f] = L;
+            ut_badiliko[t * UT_NYANJA + f] = L - ut_kiwango[t * UT_NYANJA + f];
+            f = f + 1;
+        }
+        t = t + 1;
+    }
+    nakili(ut_kiwango, mpya, 8 * N * UT_NYANJA);
+    achilia mpya;
+    achilia utajiri;
+    achilia elimu;
+    // kumbukumbu
+    n64 nafasi = ut_idadi % UT_WIKI;
+    t = 0;
+    wakati (t < N) {
+        n64 f2 = 0;
+        wakati (f2 < UT_NYANJA) { ut_historia[(t * UT_WIKI + nafasi) * UT_NYANJA + f2] = ut_kiwango[t * UT_NYANJA + f2]; f2 = f2 + 1; }
+        t = t + 1;
+    }
+    ut_idadi = ut_idadi + 1;
+    ut_weka_vielezo(g);
+    ut_athari(g, zamu);
+}
+
+// Athari laini za viwango (uwiano na dunia) kwa mataifa yote.
+w0 ut_athari(Mchezo* g, n64 zamu) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    wakati (t < ut_mataifa) {
+        Dola* d = skrini_siasa_dola(g, t);
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        kama (d != 0 && tn != 0) {
+            // biashara na sarafu -> hazina; gharama ya utafiti juu ya 2.2%
+            kama ((zamu + t) % 4 == 0) {
+                n64 hz = (ut_uwiano(t, TEKNOLOJIA_BIASHARA) - 1000) / 100 - (ut_matumizi[t] - UT_SAWA) / 5;
+                d->hazina = ut_kati(d->hazina + ut_kati(hz, 0 - 4, 4), 0, 100);
+            }
+            // nadharia ya utawala -> uhalali
+            kama ((zamu + t) % 8 == 0) {
+                n64 u = ut_uwiano(t, TEKNOLOJIA_NADHARIA_YA_UTAWALA);
+                kama (u > 1150) { d->uhalali = dola_rekebisha(d->uhalali, 1); }
+                kama (u < 850) { d->uhalali = dola_rekebisha(d->uhalali, 0 - 1); }
+            }
+            // falsafa na uandishi -> utulivu
+            kama ((zamu + t) % 8 == 4) {
+                n64 u2 = (ut_uwiano(t, TEKNOLOJIA_FALSAFA) + ut_uwiano(t, TEKNOLOJIA_UANDISHI)) / 2;
+                kama (u2 > 1150) { d->utulivu = dola_rekebisha(d->utulivu, 1); }
+                kama (u2 < 850) { d->utulivu = dola_rekebisha(d->utulivu, 0 - 1); }
+            }
+            // uhandisi na uramani -> kielezo cha uchumi
+            kama ((zamu + t) % 4 == 2) {
+                n64 u3 = (ut_uwiano(t, TEKNOLOJIA_UHANDISI) + ut_uwiano(t, TEKNOLOJIA_URAMANI)) / 2;
+                tn->kielezo_cha_uchumi = tn->kielezo_cha_uchumi + ut_kati((u3 - 1000) / 100, 0 - 2, 2);
+                kama (tn->kielezo_cha_uchumi < 20) { tn->kielezo_cha_uchumi = 20; }
+            }
+            // kilimo na uganga -> watu (sehemu ndogo kwa wiki)
+            n64 u4 = (ut_uwiano(t, TEKNOLOJIA_KILIMO) + ut_uwiano(t, TEKNOLOJIA_UGANGA)) / 2;
+            tn->idadi_ya_watu = tn->idadi_ya_watu + (tn->idadi_ya_watu * ut_kati(u4 - 1000, 0 - 500, 500)) / 50000000;
+        }
+        t = t + 1;
+    }
+}
+
+// Asilimia ya athari kwa taifa dhidi ya taifa la wastani (x10: 70 = +7.0%).
+//   0 hazina  1 uhalali  2 utulivu  3 uchumi  4 watu  5 vifaa vya jeshi
+n64 ut_athari_asilimia(n64 t, n64 a) {
+    kama (a == 0) { rudisha (ut_uwiano(t, TEKNOLOJIA_BIASHARA) - 1000) / 10; }
+    kama (a == 1) { rudisha (ut_uwiano(t, TEKNOLOJIA_NADHARIA_YA_UTAWALA) - 1000) / 10; }
+    kama (a == 2) { rudisha ((ut_uwiano(t, TEKNOLOJIA_FALSAFA) + ut_uwiano(t, TEKNOLOJIA_UANDISHI)) / 2 - 1000) / 10; }
+    kama (a == 3) { rudisha ((ut_uwiano(t, TEKNOLOJIA_UHANDISI) + ut_uwiano(t, TEKNOLOJIA_URAMANI)) / 2 - 1000) / 10; }
+    kama (a == 4) { rudisha ((ut_uwiano(t, TEKNOLOJIA_KILIMO) + ut_uwiano(t, TEKNOLOJIA_UGANGA)) / 2 - 1000) / 10; }
+    n64 jumla = 0;
+    n64 f = 0;
+    wakati (f < UT_NYANJA) { jumla = jumla + ut_uwiano(t, f); f = f + 1; }
+    rudisha (jumla / UT_NYANJA - 1000) / 10;
+}
+
+// Mchezaji: hamisha sehemu 20 (kwa elfu) kwenda nyanja f kutoka nyingine
+// (kwa uwiano), au kinyume (hatua < 0).
+w0 ut_badilisha_mgao(n64 t, n64 f, n64 hatua) {
+    kama (ut_mgao == 0 || t < 0 || t >= ut_mataifa) { rudisha; }
+    n64* m = &ut_mgao[t * UT_NYANJA];
+    n64 mpya = ut_kati(m[f] + hatua, 0, 1000);
+    n64 tofauti = mpya - m[f];
+    kama (tofauti == 0) { rudisha; }
+    n64 wengine = 1000 - m[f];
+    m[f] = mpya;
+    // gawa tofauti kwa nyanja nyingine kwa uwiano wa sehemu zao
+    n64 baki = tofauti;
+    n64 i = 0;
+    wakati (i < UT_NYANJA) {
+        kama (i != f && wengine > 0) {
+            n64 sehemu = (tofauti * m[i]) / wengine;
+            kama (tofauti < 0 && sehemu == 0) { sehemu = 0; }
+            m[i] = m[i] - sehemu;
+            kama (m[i] < 0) { sehemu = sehemu + m[i]; m[i] = 0; }
+            baki = baki - sehemu;
+        }
+        i = i + 1;
+    }
+    // salio la mzunguko kwenye nyanja kubwa zaidi isiyo f
+    n64 kubwa = 0 - 1;
+    i = 0;
+    wakati (i < UT_NYANJA) { kama (i != f && (kubwa < 0 || m[i] > m[kubwa])) { kubwa = i; } i = i + 1; }
+    kama (kubwa >= 0) { m[kubwa] = ut_kati(m[kubwa] - baki, 0, 1000); }
+    // hakikisha jumla ni 1000
+    n64 s = 0;
+    i = 0;
+    wakati (i < UT_NYANJA) { s = s + m[i]; i = i + 1; }
+    kama (s != 1000 && kubwa >= 0) { m[kubwa] = ut_kati(m[kubwa] + 1000 - s, 0, 1000); }
+}
+
+w0 ut_badilisha_matumizi(n64 t, n64 hatua) {
+    kama (ut_matumizi == 0 || t < 0 || t >= ut_mataifa) { rudisha; }
+    ut_matumizi[t] = ut_kati(ut_matumizi[t] + hatua, 0, 80);
+}
+
+n64 ut_zilizopo() {
+    kama (ut_idadi > UT_WIKI) { rudisha UT_WIKI; }
+    rudisha ut_idadi;
+}
+
+// Kiwango cha nyanja f (au -1 = kielezo) wiki `nyuma` zilizopita, x 100.
+n64 ut_pata_historia(n64 t, n64 f, n64 nyuma) {
+    kama (ut_historia == 0 || nyuma < 0 || nyuma >= ut_zilizopo() || t < 0 || t >= ut_mataifa) { rudisha 0; }
+    n64 nafasi = (ut_idadi - 1 - nyuma) % UT_WIKI;
+    kama (f >= 0) { rudisha ut_historia[(t * UT_WIKI + nafasi) * UT_NYANJA + f]; }
+    n64 s = 0;
+    n64 i = 0;
+    wakati (i < UT_NYANJA) { s = s + ut_historia[(t * UT_WIKI + nafasi) * UT_NYANJA + i]; i = i + 1; }
+    rudisha s / UT_NYANJA;
+}
