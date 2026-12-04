@@ -48,6 +48,8 @@ You govern one of 232 nations on a hand-built world, starting in any year from 1
 | **Company page:** candles with volume, sector and index, owners, peers, what moved it | **Equity monitor:** every listed company, sortable by any column |
 | ![Owners and leaders](docs/picha/kampuni_wamiliki.png) | ![All companies](docs/picha/makampuni_yote.png) |
 | **Owners and leaders:** share register, executives, the company's history | **All companies:** listed, private and state enterprises, sortable |
+| ![Nation page](docs/picha/taifa.png) | |
+| **Nation page:** any nation, with diplomacy it can accept or refuse | |
 | ![Risk and return](docs/picha/hatari.png) | ![Chart indicators](docs/picha/chati_viashiria.png) |
 | **Risk and return:** volatility, beta, drawdown, return spread, against the index | **Indicators:** moving averages, Bollinger bands, RSI and MACD |
 
@@ -77,7 +79,7 @@ Run it from the `swa/` directory: the game reads `rasilimali/` (world and fonts)
 
 ## Playing
 
-- **Side navigation** opens each page: Map, Profile, Overview, Inbox, Calendar, World, Politics, Government, Constitution, Military, Diplomacy, Economy, Culture, Technology, Settings. Esc returns to the map. The arrows at the top left go back and forward through the pages you opened.
+- **Side navigation** opens each page: Map, Profile, Overview, Inbox, Calendar, World, Politics, Government, Constitution, Military, Diplomacy, Economy, Culture, Technology, Settings. Esc returns to the map. The arrows at the top left, a two-finger swipe on a touchpad, or the mouse's side buttons go back and forward through the pages you opened. Clicking any nation (rankings, neighbours, disputes, agreements, the map drawer, your own nation's name at the top) opens its page: figures, relations with you, neighbours, largest companies, links to its own screens, and diplomacy. Proposals (trade, non-aggression, alliance, loans, peace) go to their government, which accepts or refuses by its view of you, its politics, its treasury and any disputed border; envoys, aid, sanctions and war are yours alone, and war asks for confirmation.
 - **Economy terminal:** the function keys switch between MARKETS, EQUITIES, FX, PEOPLE and MACRO; SCOPE switches between REGION, NATION and WORLD. Click a security to open its page and trade from the order ticket; click any table heading to sort by it (click again to reverse); click a name in the rich list for their profile and *MEET* them.
 - **Constitution terminal (CNST):** CHARTER draws how power flows between the people, legislature, head of state, government, courts, armed forces and regions from the clauses in force, with the checks on power as plain facts; TEXT is the paginated document (scroll with the wheel; select a clause, step a value and *Propose*); RIGHTS lists all 36 rights with limits, courts and emergency status; AMENDMENTS shows the procedure, pending and past amendments and the world's constitution versions. Click any line to open its article.
 - **Map:** drag to pan, wheel to zoom. Hover over a nation for its card; click to pin the card and open the nation's dossier. The cards along the bottom open their pages.
