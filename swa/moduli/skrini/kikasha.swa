@@ -26,7 +26,27 @@ n64 KIKASHA_KITENDO_PANGA = 3;
 n64 KIKASHA_KITENDO_KALENDA = 4;
 
 // Faharisi ya ujumbe kwenye safu `safu` ya orodha (mpya juu).
-n64 kikasha_kwa_safu(n64 safu) { rudisha kikasha_idadi - 1 - safu; }
+n64 kikasha_tembeza = 0;               // safu za kwanza zilizorukwa (gurudumu)
+n64 kikasha_kwa_safu(n64 safu) { rudisha kikasha_idadi - 1 - (safu + kikasha_tembeza); }
+
+// Safu zinazoonekana kwenye orodha kwa kimo cha dirisha.
+n64 kikasha_safu_zinazoonekana(n64 kimo) {
+    n64 h = kimo - kikasha_y() - 16;
+    rudisha (h - 48) / KIKASHA_SAFU;
+}
+
+w0 kikasha_tembeza_kwa(n64 hatua, n64 kimo) {
+    n64 upeo = kikasha_idadi - kikasha_safu_zinazoonekana(kimo);
+    kama (upeo < 0) { upeo = 0; }
+    kikasha_tembeza = kikasha_tembeza + hatua;
+    kama (kikasha_tembeza > upeo) { kikasha_tembeza = upeo; }
+    kama (kikasha_tembeza < 0) { kikasha_tembeza = 0; }
+}
+
+w0 kikasha_soma_vyote() {
+    n64 i = 0;
+    wakati (i < kikasha_idadi) { Ujumbe* u = kikasha_pata(i); u->umesomwa = 1; i = i + 1; }
+}
 
 // y ya vitufe vya kitendo kwenye kidirisha cha kusoma.
 n64 kikasha_y_vitufe(n64 kimo) { rudisha kimo - 16 - 60; }
@@ -34,6 +54,11 @@ n64 kikasha_y_vitufe(n64 kimo) { rudisha kimo - 16 - 60; }
 n64 skrini_kikasha_bofya(n64 upana, n64 kimo, n64 px, n64 py) {
     n64 x = kikasha_x();
     n64 y = kikasha_y();
+    // "Mark all read" kwenye kichwa cha orodha
+    kama (px >= x + KIKASHA_ORODHA - 150 && px < x + KIKASHA_ORODHA && py >= y && py < y + 44) {
+        kikasha_soma_vyote();
+        rudisha KIKASHA_KITENDO_CHAGUA;
+    }
     kama (px >= x && px < x + KIKASHA_ORODHA && py >= y + 48) {
         n64 safu = (py - y - 48) / KIKASHA_SAFU;
         n64 i = kikasha_kwa_safu(safu);
@@ -123,8 +148,25 @@ w0 skrini_kikasha_chora(Mchezo* g, Turubai* t, n64 taifa) {
 
     // orodha
     chati_kadi(x, y, KIKASHA_ORODHA, h, ui("Messages"), 0);
+    kama (kikasha_visivyosomwa() > 0) {
+        sura_rangi(SURA_LAFUDHI);
+        sura_lebo_kulia(ui("Mark all read"), x + KIKASHA_ORODHA - 18, y + 16, 12);
+    }
+    kikasha_tembeza_kwa(0, t->kimo);
+    n64 inaonekana = kikasha_safu_zinazoonekana(t->kimo);
+    kama (kikasha_idadi > inaonekana && inaonekana > 0) {
+        // upau wa kutembeza
+        n64 urefu_wa_njia = h - 60;
+        n64 kimo_cha_upau = (urefu_wa_njia * inaonekana) / kikasha_idadi;
+        kama (kimo_cha_upau < 24) { kimo_cha_upau = 24; }
+        n64 juu_ya_upau = y + 50 + ((urefu_wa_njia - kimo_cha_upau) * kikasha_tembeza) / (kikasha_idadi - inaonekana);
+        turubai_brashi(t, 16777215, 14);
+        turubai_mviringo(t, x + KIKASHA_ORODHA - 7, y + 50, 3, urefu_wa_njia, 1);
+        turubai_brashi(t, 16777215, 70);
+        turubai_mviringo(t, x + KIKASHA_ORODHA - 7, juu_ya_upau, 3, kimo_cha_upau, 1);
+    }
     n64 safu = 0;
-    wakati (safu < kikasha_idadi && y + 48 + (safu + 1) * KIKASHA_SAFU <= y + h) {
+    wakati (safu + kikasha_tembeza < kikasha_idadi && y + 48 + (safu + 1) * KIKASHA_SAFU <= y + h) {
         n64 i = kikasha_kwa_safu(safu);
         Ujumbe* u = kikasha_pata(i);
         MhusikaWaDola* m = wahusika_pata(w, u->mtumaji);

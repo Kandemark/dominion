@@ -182,6 +182,33 @@ n64 kumbukumbu_soma_mwisho(n8* njia, n8* nje, n64 uwezo) {
     rudisha n;
 }
 
+// Acha mistari ya kumbukumbu inayomhusu mhusika `nani` tu ("Player to NANI:" au "NANI:").
+w0 kumbukumbu_za_mhusika(n8* kb, n8* nani) {
+    n8 a[160];
+    n8 b[160];
+    mfuatano_umbiza(a, 160, "] Player to %s:", nani, 0, 0, 0, 0, 0);
+    mfuatano_umbiza(b, 160, "] %s:", nani, 0, 0, 0, 0, 0);
+    n64 i = 0;
+    n64 j = 0;
+    wakati (kb[i] != 0) {
+        n64 mwanzo = i;
+        wakati (kb[i] != 0 && kb[i] != 10) { i = i + 1; }
+        n64 urefu = i - mwanzo;
+        kama (kb[i] == 10) { i = i + 1; }
+        n8 c = kb[mwanzo + urefu];
+        kb[mwanzo + urefu] = 0;
+        n32 yake = tafuta_mfuatano(&kb[mwanzo], a) >= 0 || tafuta_mfuatano(&kb[mwanzo], b) >= 0;
+        kb[mwanzo + urefu] = c;
+        kama (yake) {
+            n64 k = 0;
+            wakati (k < urefu) { kb[j] = kb[mwanzo + k]; j = j + 1; k = k + 1; }
+            kb[j] = 10;
+            j = j + 1;
+        }
+    }
+    kb[j] = 0;
+}
+
 // Muktadha wa maamuzi kwa mazungumzo yanayofuata: dunia, taifa la
 // mchezaji, zamu, na faili la daftari. Matokeo ya uamuzi wa mwisho huwekwa
 // kwenye mazungumzo_uamuzi na mazungumzo_uamuzi_hali.
@@ -206,6 +233,8 @@ n8* mazungumzo_ajenda = 0;
 n8* mazungumzo_andaa(Dola* d, n8* taifa, n8* tarehe, MhusikaWaDola* m, n8* cheo_cha_mchezaji, n8* lugha, n8* njia_ya_kumbukumbu) {
     n8* kumbukumbu = tenga(3072);
     kumbukumbu_soma_mwisho(njia_ya_kumbukumbu, kumbukumbu, 3072);
+    // kila mhusika hukumbuka mazungumzo yake tu na mchezaji (hajui yaliyosemwa kwa wengine)
+    kama (m != 0) { kumbukumbu_za_mhusika(kumbukumbu, m->jina); } sivyo { kumbukumbu_za_mhusika(kumbukumbu, "Adviser"); }
     n8* maelekezo = tenga(8192);
     mazungumzo_maelekezo(maelekezo, 8192, d, taifa, tarehe, m, cheo_cha_mchezaji, kumbukumbu, lugha);
     achilia kumbukumbu;
@@ -221,10 +250,8 @@ n8* mazungumzo_andaa(Dola* d, n8* taifa, n8* tarehe, MhusikaWaDola* m, n8* cheo_
 n64 mazungumzo_maliza(Dola* d, n8* tarehe, MhusikaWaDola* m, n8* njia_ya_kumbukumbu, n8* kauli, n8* nje, n64* athari) {
     kama (mazungumzo_uamuzi == 0) { mazungumzo_uamuzi = tenga(ukubwa(Uamuzi)); }
     mazungumzo_uamuzi_hali = uamuzi_changanua(nje, mazungumzo_mataifa, mazungumzo_mchezaji, mazungumzo_zamu, mazungumzo_uamuzi);
-    kama (mazungumzo_uamuzi_hali == UAMUZI_SAWA) {
-        uamuzi_ongeza(mazungumzo_uamuzi, d);
-        kama (mazungumzo_njia_ya_maamuzi != 0) { uamuzi_hifadhi_mmoja(mazungumzo_njia_ya_maamuzi, mazungumzo_uamuzi); }
-    }
+    // uamuzi kutoka jibu la AI ni pendekezo tu: hautekelezwi bila mchezaji kukubali
+    // (mazungumzo hayawezi kupitisha sheria wala mkataba yenyewe)
     mazungumzo_changanua_athari(nje, athari);
     mazungumzo_tumia_athari(athari, m, d);
     n8* nani = "Adviser";

@@ -19,6 +19,7 @@ husisha { moduli/skrini/nyuso.swa }
 
 n64 MA_AMUA = 170;              // hoja: kipengele * 2 + chaguo (0 kubali, 1 kataa)
 n64 MA_KATAA_YOTE = 171;
+n64 MA_MSAIDIZI_YOTE = 168;     // msaidizi huenda kwa yote yaliyobaki
 n64 MA_ENDELEA = 172;
 n64 MA_FUNGA = 173;
 n64 MA_TUMA = 174;              // hoja: kipengele -- fungua uchaguzi wa mjumbe
@@ -422,8 +423,13 @@ w0 maamuzi_chora(Mchezo* g, Turubai* t) {
         sura_rangi(SURA_MAANDISHI);
         sura_lebo_kati(ui("Decline and skip all"), px + 40, fy + 7, 13);
         bofya_ongeza(px + 24, fy, 180, 32, MA_KATAA_YOTE, 0);
+        turubai_brashi(t, SURA_PANELI_JUU, 255);
+        turubai_mviringo(t, px + 214, fy, 200, 32, 7);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo_kati(ui("Assistant handles all"), px + 230, fy + 7, 13);
+        bofya_ongeza(px + 214, fy, 200, 32, MA_MSAIDIZI_YOTE, 0);
         sura_rangi(SURA_HAFIFU);
-        sura_lebo(ui("Meet opens the meeting now. Esc closes this panel without advancing."), px + 220, fy + 9, 11);
+        sura_lebo(ui("Your assistant hears each one out and reports to your inbox. Esc closes without advancing."), px + 430, fy + 9, 11);
     } sivyo {
         turubai_brashi(t, SURA_LAFUDHI, 255);
         turubai_mviringo(t, px + pw - 204, fy, 180, 32, 7);
@@ -451,6 +457,26 @@ n32 maamuzi_bofya(Mchezo* g, n64 px, n64 py) {
     kama (k == MA_TUMA) { ma_tuma_k = hoja; ma_mjumbe = 0 - 1; ma_agizo = 0; ma_maneno_urefu = 0; kama (ma_maneno != 0) { ma_maneno[0] = 0; } rudisha 0; }
     kama (k == MA_AMUA && hoja % 2 == 0) { maamuzi_kutana(w, g->zamu_ya_sasa, hoja / 2); rudisha 0; }
     kama (k == MA_AMUA) { maamuzi_amua(w, g->zamu_ya_sasa, hoja / 2, hoja % 2); }
+    kama (k == MA_MSAIDIZI_YOTE) {
+        // msaidizi (au afisa wa juu zaidi, ikiwa msaidizi ndiye mwombaji) husikiliza kila mmoja
+        n64 i = ma_idadi - 1;
+        wakati (i >= 0) {
+            n64 wagombea[9];
+            n64 n = ma_wagombea(w, ma_mtu_wa(i), wagombea);
+            kama (n > 0) {
+                ma_tuma_k = i;
+                ma_mjumbe = wagombea[0];
+                ma_agizo = 0;
+                ma_maneno_urefu = 0;
+                kama (ma_maneno != 0) { ma_maneno[0] = 0; }
+                maamuzi_tuma(g, w, g->zamu_ya_sasa);
+            }
+            i = i - 1;
+        }
+        ma_tuma_k = 0 - 1;
+        ma_mjumbe = 0 - 1;
+        rudisha 0;
+    }
     kama (k == MA_KATAA_YOTE) {
         // kutoka mwisho ili faharisi za shajara zisisogee
         n64 i = ma_idadi - 1;

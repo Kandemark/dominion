@@ -84,13 +84,102 @@ n64 skrini_mipangilio_akili_y() {
 n8* skrini_mipangilio_mtoa_jina(n64 m) {
     kama (m == AKILI_WA_NDANI) { rudisha ui("Local model on this computer"); }
     kama (m == AKILI_MAALUM) { rudisha ui("Custom server with API key"); }
+    kama (m == AKILI_GEMINI) { rudisha ui("Google Gemini"); }
     rudisha ui("Off");
 }
 
 n8* skrini_mipangilio_mtoa_maelezo(n64 m) {
     kama (m == AKILI_WA_NDANI) { rudisha ui("Ollama at 127.0.0.1:11434. Nothing leaves this machine."); }
     kama (m == AKILI_MAALUM) { rudisha ui("Any chat-completions server. Uses the address, model and key in saves/akili."); }
+    kama (m == AKILI_GEMINI) { rudisha ui("Your Gemini API key from aistudio.google.com. Fast replies; your words go to Google."); }
     rudisha ui("No adviser. The game makes no network connections."); 
+}
+
+// Kuandika ufunguo wa API ndani ya mchezo (bofya kisanduku, andika au
+// Ctrl+V / "Paste", Enter huhifadhi, Esc huacha).
+n32 mipangilio_ufunguo_hariri = 0;
+n8* mipangilio_ufunguo_rasimu = 0;
+
+w0 mipangilio_ufunguo_anza() {
+    kama (mipangilio_ufunguo_rasimu == 0) { mipangilio_ufunguo_rasimu = tenga(256); }
+    mipangilio_ufunguo_rasimu[0] = 0;
+    mipangilio_ufunguo_hariri = 1;
+}
+
+// Bandika kutoka ubao wa kunakili (wl-paste) hadi rasimu; herufi za ufunguo tu.
+w0 mipangilio_ufunguo_bandika() {
+    kama (mipangilio_ufunguo_rasimu == 0) { mipangilio_ufunguo_anza(); }
+    n8* njia = "saves/.ubao";
+    mfumo_unda_saraka("saves", 493);
+    n64 fd = mfumo_fungua(njia, 577, 384);
+    kama (fd < 0) { rudisha; }
+    n8** argv = tenga(8 * 3);
+    argv[0] = "wl-paste";
+    argv[1] = "-n";
+    argv[2] = 0;
+    n64 pid = akili_endesha("/usr/bin/wl-paste", argv, fd, 0);
+    achilia argv;
+    kama (pid > 0) { n32 st = 0; mfumo_subiri4(pid, &st, 0); }
+    mfumo_funga(fd);
+    n8 b[256];
+    fd = mfumo_fungua(njia, 0, 0);
+    n64 n = 0;
+    kama (fd >= 0) { n = mfumo_soma(fd, b, 255); mfumo_funga(fd); }
+    mfumo_futa(njia);
+    kama (n < 0) { n = 0; }
+    n64 j = urefu_wa_mfuatano(mipangilio_ufunguo_rasimu);
+    n64 i = 0;
+    wakati (i < n && j < 250) {
+        n64 c = b[i];
+        kama ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46) { mipangilio_ufunguo_rasimu[j] = c; j = j + 1; }
+        i = i + 1;
+    }
+    mipangilio_ufunguo_rasimu[j] = 0;
+}
+
+w0 mipangilio_ufunguo_hifadhi() {
+    AkiliUsanidi* u = mipangilio_akili_pata();
+    nakili_mfuatano(u->ufunguo, mipangilio_ufunguo_rasimu);
+    akili_hifadhi_usanidi(u, "saves/akili");
+    mipangilio_ufunguo_hariri = 0;
+    mipangilio_akili_hali = 0;          // jaribu muunganisho upya
+}
+
+// Herufi ya ufunguo kwa msimbo wa kibodi (evdev): herufi, tarakimu, - _ . pekee.
+n64 mipangilio_herufi(n64 msimbo, n64 juu) {
+    n8* safu = 0;
+    n64 mwanzo = 0;
+    kama (msimbo >= 16 && msimbo <= 25) { safu = "qwertyuiop"; mwanzo = 16; }
+    kama (msimbo >= 30 && msimbo <= 38) { safu = "asdfghjkl"; mwanzo = 30; }
+    kama (msimbo >= 44 && msimbo <= 50) { safu = "zxcvbnm"; mwanzo = 44; }
+    kama (safu != 0) { n64 c = safu[msimbo - mwanzo]; kama (juu) { c = c - 32; } rudisha c; }
+    kama (msimbo >= 2 && msimbo <= 11 && juu == 0) { n8* tarakimu = "1234567890"; rudisha tarakimu[msimbo - 2]; }
+    kama (msimbo == 12) { kama (juu) { rudisha 95; } rudisha 45; }
+    kama (msimbo == 52 && juu == 0) { rudisha 46; }
+    rudisha 0;
+}
+
+// Kitufe wakati wa kuandika ufunguo. KEY_ESC = 1, Enter = 28, Backspace = 14, V = 47.
+w0 mipangilio_ufunguo_kibodi(n64 a, n64 shift, n64 ctrl) {
+    kama (a == 1) { mipangilio_ufunguo_hariri = 0; rudisha; }
+    kama (a == 28) { mipangilio_ufunguo_hifadhi(); rudisha; }
+    n64 j = urefu_wa_mfuatano(mipangilio_ufunguo_rasimu);
+    kama (a == 14) { kama (j > 0) { mipangilio_ufunguo_rasimu[j - 1] = 0; } rudisha; }
+    kama (ctrl && a == 47) { mipangilio_ufunguo_bandika(); rudisha; }
+    n64 c = mipangilio_herufi(a, shift);
+    kama (c == 0) { rudisha; }
+    kama (j < 250) { mipangilio_ufunguo_rasimu[j] = c; mipangilio_ufunguo_rasimu[j + 1] = 0; }
+}
+
+// Ufunguo kwa kuonyeshwa: herufi 4 za kwanza na 4 za mwisho tu.
+w0 mipangilio_ufunguo_fiche(n8* k, n8* nje, n64 uwezo) {
+    n64 n = urefu_wa_mfuatano(k);
+    kama (n <= 10) { mfuatano_umbiza(nje, uwezo, "%d characters", n, 0, 0, 0, 0, 0); rudisha; }
+    n8 a[8];
+    n8 b[8];
+    nakili(a, k, 4); a[4] = 0;
+    nakili(b, &k[n - 4], 4); b[4] = 0;
+    mfuatano_umbiza(nje, uwezo, "%s ···· %s", a, b, 0, 0, 0, 0);
 }
 
 // Kitendo cha bofya kwenye sehemu ya mshauri: 0..2 = mtoa, 10 = jaribu
@@ -102,6 +191,9 @@ n64 skrini_mipangilio_bofya_akili(n64 upana, n64 px, n64 py) {
     kama (px < x || px >= x + w || py < y) { rudisha 0 - 1; }
     n64 safu = (py - y) / SKRINI_MIPANGILIO_SAFU;
     kama (safu < AKILI_WATOA) { rudisha safu; }
+    n64 dy = y + SKRINI_MIPANGILIO_SAFU * AKILI_WATOA + 14;
+    kama (py >= dy + 38 && py < dy + 66 && px >= x + 106 && px < x + 470) { rudisha 20; }
+    kama (py >= dy + 38 && py < dy + 66 && px >= x + 480 && px < x + 560) { rudisha 21; }
     n64 y_kitufe = y + SKRINI_MIPANGILIO_SAFU * AKILI_WATOA + 92;
     kama (py >= y_kitufe && py < y_kitufe + 32 && px < x + 180) { rudisha 10; }
     n64 y_orodha = y_kitufe + 90;
@@ -120,10 +212,18 @@ w0 mipangilio_akili_tekeleza(n64 kitendo) {
             u->mtoa = kitendo;
             // mtoa wa ndani hurudi kwenye anwani ya Ollama ya chaguo-msingi
             kama (kitendo == AKILI_WA_NDANI) { nakili_mfuatano(u->anwani, "127.0.0.1"); u->bandari = 11434; }
+            kama (kitendo == AKILI_GEMINI) {
+                nakili_mfuatano(u->anwani, "127.0.0.1");
+                u->bandari = AKILI_GEMINI_BANDARI;
+                kama (anza_kwa_mfuatano(u->modeli, "gemini") == 0) { nakili_mfuatano(u->modeli, "gemini-2.5-flash"); }
+                kama (u->ufunguo[0] == 0) { mipangilio_ufunguo_anza(); }
+            }
             akili_hifadhi_usanidi(u, "saves/akili");
             mipangilio_akili_hali = 0;
         }
     }
+    kama (kitendo == 20) { kama (mipangilio_ufunguo_hariri) { mipangilio_ufunguo_hifadhi(); } sivyo { mipangilio_ufunguo_anza(); } rudisha; }
+    kama (kitendo == 21) { mipangilio_ufunguo_anza(); mipangilio_ufunguo_bandika(); mipangilio_ufunguo_hifadhi(); rudisha; }
     kama (kitendo == 10) {
         mipangilio_akili_hali = 2;
         kama (akili_jaribu(u)) {
@@ -177,8 +277,24 @@ w0 skrini_mipangilio_akili_chora(Turubai* t, n64 x, n64 w) {
     sura_rangi(SURA_MAANDISHI);
     sura_lebo(chombo, x + 110, dy, 12);
     sura_lebo(u->modeli, x + 110, dy + 22, 12);
-    kama (u->ufunguo[0] != 0) { sura_lebo(ui("Set (hidden)"), x + 110, dy + 44, 12); }
-    sivyo { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Not set"), x + 110, dy + 44, 12); }
+    // kisanduku cha ufunguo: bofya kuandika, au Paste
+    n8 fk[96];
+    turubai_brashi(t, SURA_PANELI_JUU, 255);
+    turubai_mviringo(t, x + 106, dy + 38, 364, 28, 6);
+    kama (mipangilio_ufunguo_hariri) {
+        turubai_brashi(t, SURA_LAFUDHI, 255);
+        turubai_jaza(t, x + 106, dy + 64, 364, 2);
+        n64 n = urefu_wa_mfuatano(mipangilio_ufunguo_rasimu);
+        kama (n == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Type or paste your key, then Enter"), x + 116, dy + 44, 12); }
+        sivyo { mipangilio_ufunguo_fiche(mipangilio_ufunguo_rasimu, fk, 96); sura_rangi(SURA_MAANDISHI); sura_lebo(fk, x + 116, dy + 44, 12); }
+    } sivyo kama (u->ufunguo[0] != 0) {
+        mipangilio_ufunguo_fiche(u->ufunguo, fk, 96);
+        sura_rangi(SURA_MAANDISHI); sura_lebo(fk, x + 116, dy + 44, 12);
+    } sivyo { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Not set  ·  click to enter"), x + 116, dy + 44, 12); }
+    turubai_brashi(t, SURA_PANELI_JUU, 255);
+    turubai_mviringo(t, x + 480, dy + 38, 80, 28, 6);
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo_kati(ui("Paste"), x + 500, dy + 44, 12);
     // kitufe cha kujaribu na hali
     n64 by = dy + 78;
     turubai_brashi(t, SURA_PANELI_JUU, 255);
@@ -186,7 +302,11 @@ w0 skrini_mipangilio_akili_chora(Turubai* t, n64 x, n64 w) {
     sura_rangi(SURA_MAANDISHI);
     sura_lebo_kati(ui("Test connection"), x + 16, by + 7, 13);
     kama (mipangilio_akili_hali == 1) { sura_rangi(SURA_CHANYA); sura_lebo_kati(ui("Connected"), x + 196, by + 7, 13); }
-    kama (mipangilio_akili_hali == 2) { sura_rangi(SURA_HASI); sura_lebo_kati(ui("Not reachable"), x + 196, by + 7, 13); }
+    kama (mipangilio_akili_hali == 2) {
+        sura_rangi(SURA_HASI);
+        kama (akili_jaribu_http == 400 || akili_jaribu_http == 401 || akili_jaribu_http == 403) { sura_lebo_kati(ui("Reached, but the key was rejected"), x + 196, by + 7, 13); }
+        sivyo { sura_lebo_kati(ui("Not reachable"), x + 196, by + 7, 13); }
+    }
     kama (mipangilio_akili_hali == 3) {
         n8 ujumbe[200];
         mfuatano_umbiza(ujumbe, 200, ui("Connected, but the model %s is not installed"), u->modeli, 0, 0, 0, 0, 0);
@@ -194,7 +314,7 @@ w0 skrini_mipangilio_akili_chora(Turubai* t, n64 x, n64 w) {
         sura_lebo_kati(ujumbe, x + 196, by + 7, 13);
     }
     sura_rangi(SURA_HAFIFU);
-    sura_lebo(ui("To change the server or key, edit the file saves/akili and reopen Settings."), x + 4, by + 46, 11);
+    sura_lebo(ui("The key is stored only in saves/akili on this computer (readable by you alone)."), x + 4, by + 46, 11);
     // modeli za seva: bofya moja kuitumia
     kama (akili_modeli_idadi > 0) {
         n64 oy = by + 90;
