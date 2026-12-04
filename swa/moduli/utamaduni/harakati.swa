@@ -1,0 +1,205 @@
+husisha { moduli/utamaduni/historia_ya_mataifa.swa }
+
+// harakati.swa -- vuguvugu za uhuru ndani ya milki.
+//
+// Kila eneo ambalo bado ni koloni au jimbo la milki mwanzoni mwa mchezo
+// (dunia/historia_ya_mipaka.swa) lina vuguvugu la uhuru lenye nguvu 0..1000.
+// Nguvu hufuata njia ya kihistoria: kutoka mwaka eneo lilipopatikana hadi
+// mwaka wake wa uhuru, ili ifikie kilele karibu na tarehe yake. Juu ya njia
+// hiyo, hali ya milki na matendo yake huisogeza:
+//   milki dhaifu (utulivu < 40, uhalali < 30)   huongeza kasi (hadi ~80 kwa mwaka)
+//   kazi ya kulazimishwa kwenye historia yake    huongeza kasi
+//   ukandamizaji                                  hushusha sasa, lakini huacha kinyongo
+//   makubaliano                                   hushusha na kupunguza kasi (hugharimu hazina)
+//   kujitawala ndani ya milki                     hupunguza lengo kwa nusu milele
+// Athari kwa milki: nguvu 700+ hupunguza utulivu, 900+ uhalali na hazina
+// (gharama ya askari), 1000 ni uasi wa wazi. Mchezaji huarifiwa kwenye kikasha
+// vuguvugu likivuka 500, 800 na 1000. Milki za AI huchagua kukandamiza au
+// kutoa makubaliano kwa mujibu wa siasa za serikali zao.
+//
+// Kujitenga kuwa taifa jipya katikati ya mchezo kunahitaji injini ya kuongeza
+// mataifa (kila mfumo umepangwa kwa idadi ya mataifa ya mwanzo).
+
+n64 HR_JUU = 512;
+n64* hr_nguvu = 0;          // [eneo la asili] 0..1000
+n64* hr_ridhaa = 0;         // makubaliano yanayofifia
+n64* hr_kinyongo = 0;       // kinyongo cha ukandamizaji kinachofifia
+n64* hr_kujitawala = 0;     // 1: kujitawala ndani ya milki
+n64* hr_tayari = 0;         // zamu ambayo hatua inayofuata inaruhusiwa
+n32 hr_ipo = 0;
+
+n64 HR_MAKUBALIANO = 1;
+n64 HR_KANDAMIZA = 2;
+n64 HR_KUJITAWALA = 3;
+
+w0 hr_tenga() {
+    kama (hr_nguvu != 0) { rudisha; }
+    hr_nguvu = tenga(8 * HR_JUU);
+    hr_ridhaa = tenga(8 * HR_JUU);
+    hr_kinyongo = tenga(8 * HR_JUU);
+    hr_kujitawala = tenga(8 * HR_JUU);
+    hr_tayari = tenga(8 * HR_JUU);
+    weka_sifuri(hr_nguvu, 8 * HR_JUU);
+    weka_sifuri(hr_ridhaa, 8 * HR_JUU);
+    weka_sifuri(hr_kinyongo, 8 * HR_JUU);
+    weka_sifuri(hr_kujitawala, 8 * HR_JUU);
+    weka_sifuri(hr_tayari, 8 * HR_JUU);
+}
+
+// Je, eneo o bado liko chini ya milki mwanzoni mwa mchezo?
+n32 hr_hai(n64 o) {
+    kama (ht_ramani_ipo() == 0 || o < 0 || o >= historia_mataifa_ya_asili || o >= HR_JUU) { rudisha 0; }
+    kama (historia_mzazi[o] < 0) { rudisha 0; }
+    n64 S = ht_mwaka_wa_mwanzo();
+    kama (historia_mwaka_wa_uhuru[o] < S) { rudisha 0; }
+    kama (historia_mmiliki(o, S) == o) { rudisha 0; }
+    rudisha 1;
+}
+
+n64 hr_mwaka(n64 zamu) { rudisha ht_mwaka_wa_mwanzo() + zamu / 52; }
+
+// Njia ya kihistoria: nguvu inayotarajiwa mwaka huu.
+n64 hr_lengo(n64 o, n64 mwaka) {
+    n64 m = ht_taifa_la_eneo(o);
+    n64 mwanzo = ht_mwaka_wa_mwanzo() - 300;
+    kama (m >= 0 && hati_historia_mwanzo != 0) { mwanzo = hati_historia_mwanzo[m]; }
+    n64 kupata = ht_kupatikana(o, mwanzo);
+    n64 u = historia_mwaka_wa_uhuru[o];
+    kama (u <= kupata) { u = kupata + 1; }
+    n64 v = 0;
+    kama (mwaka > kupata) { v = (1000 * (mwaka - kupata)) / (u - kupata); }
+    kama (v > 1000) { v = 1000; }
+    kama (hr_kujitawala[o]) { v = v / 2; }
+    rudisha v;
+}
+
+n32 hr_kazi_lazima(n64 o) {
+    kama (historia_ni_koloni[o] && ht_nasibu_ya_eneo(o, 5) % 100 < 35) { rudisha 1; }
+    rudisha 0;
+}
+
+// Anza: nguvu ya mwanzo ni sehemu ya njia ya kihistoria (mara moja kwa dunia).
+w0 hr_anza(Mchezo* g) {
+    hr_tenga();
+    kama (hr_ipo) { rudisha; }
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 o = 0;
+    wakati (o < HR_JUU) {
+        hr_nguvu[o] = 0;
+        kama (hr_hai(o)) { hr_nguvu[o] = (hr_lengo(o, S) * 6) / 10; }
+        o = o + 1;
+    }
+    hr_ipo = 1;
+}
+
+n64 hr_bana(n64 v, n64 a, n64 b) { kama (v < a) { rudisha a; } kama (v > b) { rudisha b; } rudisha v; }
+
+// Hatua ya milki juu ya eneo o: makubaliano, ukandamizaji au kujitawala.
+// Hurudisha 1 ikitekelezwa.
+n32 hr_tenda(Mchezo* g, n64 o, n64 hatua) {
+    kama (hr_hai(o) == 0) { rudisha 0; }
+    n64 m = ht_taifa_la_eneo(o);
+    Dola* d = skrini_siasa_dola(g, m);
+    kama (d == 0 || g->zamu_ya_sasa < hr_tayari[o]) { rudisha 0; }
+    kama (hatua == HR_MAKUBALIANO) {
+        hr_nguvu[o] = hr_bana(hr_nguvu[o] - 150, 0, 1000);
+        hr_ridhaa[o] = hr_ridhaa[o] + 120;
+        d->hazina = hr_bana(d->hazina - 3, 0, 100);
+        hr_tayari[o] = g->zamu_ya_sasa + 13;
+        rudisha 1;
+    }
+    kama (hatua == HR_KANDAMIZA) {
+        hr_nguvu[o] = hr_bana(hr_nguvu[o] - 120, 0, 1000);
+        hr_kinyongo[o] = hr_kinyongo[o] + 80;
+        d->uhalali = hr_bana(d->uhalali - 2, 0, 100);
+        hr_tayari[o] = g->zamu_ya_sasa + 8;
+        rudisha 1;
+    }
+    kama (hatua == HR_KUJITAWALA && hr_kujitawala[o] == 0) {
+        hr_kujitawala[o] = 1;
+        hr_nguvu[o] = hr_bana(hr_nguvu[o] - 200, 0, 1000);
+        d->hazina = hr_bana(d->hazina - 1, 0, 100);
+        d->uhalali = hr_bana(d->uhalali - 1, 0, 100);
+        hr_tayari[o] = g->zamu_ya_sasa + 26;
+        rudisha 1;
+    }
+    rudisha 0;
+}
+
+// Ujumbe kwenye kikasha kwa milki ya mchezaji.
+w0 hr_arifu(Mchezo* g, n64 o, n64 kiwango) {
+    n8* s = tenga(400);
+    n8* eneo = ht_jina_la_eneo(o);
+    kama (kiwango == 500) { mfuatano_umbiza(s, 400, ui("Agitation for independence is spreading in %s: pamphlets, meetings and strikes."), eneo, 0, 0, 0, 0, 0); }
+    kama (kiwango == 800) { mfuatano_umbiza(s, 400, ui("The independence movement in %s is close to open revolt. Concessions, repression or autonomy?"), eneo, 0, 0, 0, 0, 0); }
+    kama (kiwango == 1000) { mfuatano_umbiza(s, 400, ui("%s is in open revolt against your rule."), eneo, 0, 0, 0, 0, 0); }
+    np_taarifa(g, eneo, ui("Independence movement"), s);
+    achilia s;
+}
+
+// Wiki moja ya vuguvugu zote.
+w0 hr_wiki(Mchezo* g, n64 zamu) {
+    kama (hr_ipo == 0) { hr_anza(g); }
+    n64 mwaka = hr_mwaka(zamu);
+    n64 mchezaji = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+    n64 o = 0;
+    wakati (o < HR_JUU) {
+        kama (hr_hai(o)) {
+            n64 m = ht_taifa_la_eneo(o);
+            Dola* d = 0;
+            kama (m >= 0) { d = skrini_siasa_dola(g, m); }
+            n64 s = hr_nguvu[o];
+            n64 kabla = s;
+            n64 badiliko = (hr_lengo(o, mwaka) - s) / 100;
+            kama (d != 0) {
+                kama (d->utulivu < 40) { badiliko = badiliko + 1; }
+                kama (d->uhalali < 30 && zamu % 2 == 0) { badiliko = badiliko + 1; }
+            }
+            kama (hr_kazi_lazima(o) && zamu % 2 == 1) { badiliko = badiliko + 1; }
+            badiliko = badiliko + hr_kinyongo[o] / 200 - hr_ridhaa[o] / 150;
+            kama (hr_kinyongo[o] > 0) { hr_kinyongo[o] = hr_kinyongo[o] - 1; }
+            kama (hr_ridhaa[o] > 0) { hr_ridhaa[o] = hr_ridhaa[o] - 1; }
+            s = hr_bana(s + badiliko, 0, 1000);
+            hr_nguvu[o] = s;
+            // athari kwa milki
+            kama (d != 0 && zamu % 4 == 0) {
+                kama (s >= 700) { d->utulivu = hr_bana(d->utulivu - 1, 0, 100); }
+                kama (s >= 900) { d->uhalali = hr_bana(d->uhalali - 1, 0, 100); d->hazina = hr_bana(d->hazina - 1, 0, 100); }
+            }
+            kama (d != 0 && s >= 1000 && zamu % 2 == 0) { d->utulivu = hr_bana(d->utulivu - 1, 0, 100); }
+            // mchezaji huarifiwa vuguvugu likivuka viwango
+            kama (m == mchezaji) {
+                kama (kabla < 500 && s >= 500) { hr_arifu(g, o, 500); }
+                kama (kabla < 800 && s >= 800) { hr_arifu(g, o, 800); }
+                kama (kabla < 1000 && s >= 1000) { hr_arifu(g, o, 1000); }
+            }
+            // milki za AI: serikali isiyo ya kiliberali hukandamiza, nyingine hutoa makubaliano
+            kama (m != mchezaji && d != 0 && s > 800 && zamu >= hr_tayari[o]) {
+                n32 kandamiza = 0;
+                kama (dola_msimamo(d, MHIMILI_UHURU, 1) < 0) { kandamiza = 1; }
+                kama (d->aina == DOLA_UTAWALA_WA_KIJESHI || d->aina == DOLA_UDIKTETA) { kandamiza = 1; }
+                kama (kandamiza) { hr_tenda(g, o, HR_KANDAMIZA); } sivyo { hr_tenda(g, o, HR_MAKUBALIANO); }
+            }
+        }
+        o = o + 1;
+    }
+}
+
+// Maeneo ya milki m yaliyo na vuguvugu (kwa orodha ya skrini); hurudisha idadi.
+n64 hr_maeneo_ya(n64 m, n64* nje, n64 juu) {
+    n64 n = 0;
+    n64 o = 0;
+    wakati (o < HR_JUU && n < juu) {
+        kama (hr_hai(o) && ht_taifa_la_eneo(o) == m) { nje[n] = o; n = n + 1; }
+        o = o + 1;
+    }
+    rudisha n;
+}
+
+n8* hr_hali_jina(n64 s) {
+    kama (s >= 1000) { rudisha ui("open revolt"); }
+    kama (s >= 800) { rudisha ui("near revolt"); }
+    kama (s >= 500) { rudisha ui("agitation"); }
+    kama (s >= 200) { rudisha ui("stirring"); }
+    rudisha ui("quiet");
+}

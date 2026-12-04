@@ -1,5 +1,5 @@
 husisha { moduli/skrini/kampuni.swa }
-husisha { moduli/utamaduni/historia_ya_mataifa.swa }
+husisha { moduli/utamaduni/harakati.swa }
 husisha { moduli/skrini/diplomasia.swa }
 
 // taifa_ukurasa.swa -- ukurasa wa taifa (skrini/kitu.swa, KITU_TAIFA): taifa
@@ -25,6 +25,7 @@ n64 NP_MJUMBE = 100;
 n64 NP_HISTORIA = 175;          // hoja: 1 fungua historia kamili, 0 funga
 n64 NP_HISTORIA_UKURASA = 176;  // hoja: tukio la kwanza la ukurasa
 n64 NP_HISTORIA_ENZI = 177;     // hoja: enzi -- ruka hadi mwanzo wake
+n64 NP_HARAKATI = 178;          // hoja: eneo * 4 + hatua (HR_*)
 n64 np_historia_kamili = -1; // taifa ambalo historia yake kamili iko wazi
 n64 np_historia_mwanzo = 0;     // tukio la kwanza la ukurasa
 n64 np_historia_mwisho = 0;     // tukio la kwanza ambalo halikutoshea            // tuma mjumbe (si uamuzi wa daftari)
@@ -680,7 +681,12 @@ w0 np_chora(Mchezo* g, Turubai* t_, n64 t, n64 x, n64 y, n64 w, n64 h) {
     n64 w3 = w - w1 - w2 - 2 * p;
     np_uhusiano(g, t, mimi, x, y2, w1, (h2 * 58) / 100);
     np_mwenendo(g, t, x, y2 + (h2 * 58) / 100 + p, w1, h2 - (h2 * 58) / 100 - p);
-    np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, h2);
+    n64 maeneo[4];
+    kama (t == mimi && hr_maeneo_ya(mimi, maeneo, 4) > 0) {
+        n64 hd = (h2 * 42) / 100;
+        np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, hd);
+        np_milki(g, mimi, x + w1 + p, y2 + hd + p, w2, h2 - hd - p);
+    } sivyo { np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, h2); }
     n64 h_maj = (h2 * 36) / 100;
     n64 h_his = (h2 * 38) / 100;
     np_majirani(g, t, mimi, x + w1 + w2 + 2 * p, y2, w3, h_maj);
@@ -883,6 +889,66 @@ w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
     kt_maandishi_kulia(ms, xm + wm - 20, by + 4, 10, SURA_HAFIFU);
 }
 
+// Milki yako: kila koloni na jimbo lenye vuguvugu la uhuru, na hatua zako.
+w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("YOUR EMPIRE: INDEPENDENCE MOVEMENTS"));
+    n64 maeneo[64];
+    n64 n = hr_maeneo_ya(mimi, maeneo, 64);
+    // walio karibu zaidi na uasi kwanza
+    n64 a = 1;
+    wakati (a < n) {
+        n64 v = maeneo[a];
+        n64 b = a - 1;
+        wakati (b >= 0 && hr_nguvu[maeneo[b]] < hr_nguvu[v]) { maeneo[b + 1] = maeneo[b]; b = b - 1; }
+        maeneo[b + 1] = v;
+        a = a + 1;
+    }
+    n64 w_vitufe = maandishi_upana(sura_mono_nene, ui("CONCESSIONS"), 11) + maandishi_upana(sura_mono_nene, ui("REPRESS"), 11) + maandishi_upana(sura_mono_nene, ui("AUTONOMY"), 11) + 3 * 18 + 8;
+    n64 yy = y + 38;
+    n8 m[160];
+    n64 i = 0;
+    wakati (i < n && yy + 46 < y + h - 22) {
+        n64 o = maeneo[i];
+        n64 s = hr_nguvu[o];
+        n8* aina = ui("province");
+        kama (historia_ni_koloni[o]) { aina = ui("colony"); }
+        kama (hr_kujitawala[o]) { aina = ui("autonomous"); }
+        kt_maandishi(ht_jina_la_eneo(o), x + 16, yy, 12, SURA_MAANDISHI);
+        mfuatano_umbiza(m, 160, "%s  ·  %s", aina, hr_hali_jina(s), 0, 0, 0, 0);
+        n64 rangi = SURA_HAFIFU;
+        kama (s >= 800) { rangi = SURA_HASI; }
+        sivyo { kama (s >= 500) { rangi = KIKASHA_KAHAWIA; } }
+        kt_maandishi(m, x + 16, yy + 17, 10, rangi);
+        // nguvu ya vuguvugu
+        n64 kx0 = x + w - 16 - w_vitufe;
+        n64 bx = x + (w * 34) / 100;
+        n64 bw = kx0 - 14 - bx;
+        kama (bw < 40) { bw = 40; }
+        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+        turubai_mviringo(sura_t, bx, yy + 6, bw, 6, 3);
+        turubai_brashi(sura_t, rangi, 255);
+        turubai_mviringo(sura_t, bx, yy + 6, (bw * s) / 1000 + 1, 6, 3);
+        // hatua
+        n64 kx = kx0;
+        kama (g->zamu_ya_sasa < hr_tayari[o]) {
+            mfuatano_umbiza(m, 160, ui("next step in %d weeks"), hr_tayari[o] - g->zamu_ya_sasa, 0, 0, 0, 0, 0);
+            kt_maandishi(m, kx, yy + 4, 10, SURA_HAFIFU);
+        } sivyo {
+            kx = kx + kt_kitufe(ui("CONCESSIONS"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_MAKUBALIANO) + 4;
+            kx = kx + kt_kitufe(ui("REPRESS"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_KANDAMIZA) + 4;
+            kama (hr_kujitawala[o] == 0) { kt_kitufe(ui("AUTONOMY"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_KUJITAWALA); }
+        }
+        yy = yy + 46;
+        i = i + 1;
+    }
+    kama (i < n) {
+        n8 zaidi[96];
+        mfuatano_umbiza(zaidi, 96, ui("%d more territories, all quieter than these"), n - i, 0, 0, 0, 0, 0);
+        kt_maandishi(zaidi, x + 16, y + h - 20, 10, SURA_HAFIFU);
+    }
+    kama (n == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("You rule no colonies or conquered provinces."), x + 16, yy, 11); }
+}
+
 // Tembeza historia kamili (gurudumu): matukio n mbele au nyuma.
 w0 np_historia_tembeza(n64 n) {
     np_historia_mwanzo = np_historia_mwanzo + n;
@@ -901,6 +967,19 @@ n32 np_bofya(Mchezo* g, n64 t, n64 px, n64 py) {
     kama (k == NP_TAIFA) { np_inasubiri_thibitisho = 0; np_fungua_taifa = hoja; rudisha 1; }
     kama (k == NP_SKRINI) { np_fungua_skrini = hoja; rudisha 1; }
     kama (k == NP_KAMPUNI) { kt_fungua_kampuni = hoja; rudisha 1; }
+    kama (k == NP_HARAKATI) {
+        n64 o = hoja / 4;
+        n64 hatua = hoja % 4;
+        kama (np_ujumbe == 0) { np_ujumbe = tenga(400); }
+        np_ujumbe_taifa = t;
+        kama (hr_tenda(g, o, hatua)) {
+            kama (hatua == HR_MAKUBALIANO) { mfuatano_umbiza(np_ujumbe, 400, ui("Concessions in %s: the movement cools, at a cost to the treasury."), ht_jina_la_eneo(o), 0, 0, 0, 0, 0); }
+            kama (hatua == HR_KANDAMIZA) { mfuatano_umbiza(np_ujumbe, 400, ui("Repression in %s: the movement is checked for now, but resentment grows and legitimacy falls."), ht_jina_la_eneo(o), 0, 0, 0, 0, 0); }
+            kama (hatua == HR_KUJITAWALA) { mfuatano_umbiza(np_ujumbe, 400, ui("%s now governs itself within your empire; the movement loses half its cause."), ht_jina_la_eneo(o), 0, 0, 0, 0, 0); }
+            np_ujumbe_rangi = SURA_CHANYA;
+        }
+        rudisha 1;
+    }
     kama (k == NP_HISTORIA) {
         kama (hoja == 1) { np_historia_kamili = t; np_historia_mwanzo = 0; } sivyo { np_historia_kamili = 0 - 1; }
         rudisha 1;

@@ -1,0 +1,57 @@
+husisha { moduli/skrini/maktaba.swa }
+husisha { moduli/skrini/kitu.swa }
+
+// jaribio_harakati.swa -- vuguvugu za uhuru:
+//   1 maeneo yaliyo chini ya milki yana vuguvugu, yaliyo huru hayana
+//   2 vuguvugu hukua kuelekea njia ya kihistoria
+//   3 makubaliano na ukandamizaji hushusha nguvu; ukandamizaji huacha kinyongo
+//   4 vuguvugu kali hupunguza utulivu wa milki
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    ut_anza(g);
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    ht_tangaza_kwa_katiba(g);
+    hr_anza(g);
+    kama (ht_ramani_ipo() == 0) { andika("harakati: sawa (hakuna ramani ya historia; imerukwa)\n", 0, 0, 0, 0, 0, 0); rudisha 0; }
+    n64 hai = 0;
+    n64 lengo = 0 - 1;
+    n64 o = 0;
+    wakati (o < HR_JUU) {
+        kama (hr_hai(o)) {
+            hai = hai + 1;
+            kama (lengo < 0 && hr_lengo(o, hr_mwaka(0) + 20) > hr_nguvu[o] + 100) { lengo = o; }
+        } sivyo { kama (hr_nguvu[o] != 0) { andika("SHINDWA: eneo huru %d lina vuguvugu\n", o, 0, 0, 0, 0, 0); rudisha 1; } }
+        o = o + 1;
+    }
+    kama (hai == 0 || lengo < 0) { andika("SHINDWA: hakuna eneo chini ya milki (%d)\n", hai, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 mwanzo = hr_nguvu[lengo];
+    n64 z = 0;
+    wakati (z < 520) { hr_wiki(g, z); g->zamu_ya_sasa = z; z = z + 1; }
+    kama (hr_nguvu[lengo] <= mwanzo) { andika("SHINDWA: vuguvugu halikukua (%d -> %d)\n", mwanzo, hr_nguvu[lengo], 0, 0, 0, 0); rudisha 1; }
+    andika("vuguvugu %d: %d -> %d kwa miaka 10 (lengo %d)\n", lengo, mwanzo, hr_nguvu[lengo], hr_lengo(lengo, hr_mwaka(520)), 0, 0);
+    // makubaliano
+    hr_tayari[lengo] = 0;
+    n64 kabla = hr_nguvu[lengo];
+    kama (hr_tenda(g, lengo, HR_MAKUBALIANO) == 0 || hr_nguvu[lengo] >= kabla) { andika("SHINDWA: makubaliano hayakushusha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    kama (hr_tenda(g, lengo, HR_KANDAMIZA)) { andika("SHINDWA: hatua mbili bila kusubiri\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    hr_tayari[lengo] = 0;
+    kama (hr_tenda(g, lengo, HR_KANDAMIZA) == 0 || hr_kinyongo[lengo] <= 0) { andika("SHINDWA: ukandamizaji haukuacha kinyongo\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // athari kwa milki
+    n64 m = ht_taifa_la_eneo(lengo);
+    Dola* d = skrini_siasa_dola(g, m);
+    d->utulivu = 80;
+    hr_nguvu[lengo] = 1000;
+    hr_ridhaa[lengo] = 0;
+    hr_kinyongo[lengo] = 0;
+    z = 0;
+    wakati (z < 8) { hr_wiki(g, 1000 + z); z = z + 1; }
+    kama (d->utulivu >= 80) { andika("SHINDWA: uasi haukupunguza utulivu wa milki\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("harakati: sawa, maeneo chini ya milki %d\n", hai, 0, 0, 0, 0, 0);
+    rudisha 0;
+}
