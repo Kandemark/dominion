@@ -53,6 +53,17 @@ n64 HT_MPAKA = 32;          // a jirani
 n64 HT_UVUMILIVU = 33;
 n64 HT_KATIBA = 34;         // a aina, b sababu
 n64 HT_UHAMIAJI = 35;       // a jamii
+// ukoloni na upanuzi wa milki: a eneo (namba ya asili), b taifa jingine (mchezo),
+// c upande: 0 milki inasimulia, 1 eneo lenyewe linasimulia
+n64 HT_UGUNDUZI = 36;
+n64 HT_KOLONI = 37;
+n64 HT_KAMPUNI_KOLONI = 38;
+n64 HT_KAZI_LAZIMA = 39;
+n64 HT_UPINZANI = 40;
+n64 HT_TAJI = 41;
+n64 HT_UTEKAJI = 42;
+n64 HT_VITA_UHURU = 43;
+n64 HT_ENEO_HURU = 44;
 // zamani: jina la "HT_VITA" lilikuwa pia la vita tu; HT_KUANZISHWA hubaki
 
 n64 HT_JUU = 480;           // matukio mengi zaidi kwa taifa
@@ -160,6 +171,16 @@ w0 ht_tangaza_kwa_katiba(Mchezo* g) {
         hati_historia_katiba[t] = ht_mwaka_wa_mwanzo();
         kama (t < tm->idadi) {
             Dola* d = skrini_siasa_dola(g, t);
+            kama (d != 0 && ht_ramani_ipo()) {
+                n64 a = dunia_asili(t);
+                kama (a >= 0 && a < historia_mataifa_ya_asili) {
+                    n64 u = historia_mwaka_wa_uhuru[a];
+                    kama (u >= 1700 && u < ht_mwaka_wa_mwanzo() && historia_mzazi[a] >= 0) {
+                        d->umri_wa_dola = ht_mwaka_wa_mwanzo() - u;
+                        kama (d->umri_wa_katiba > d->umri_wa_dola) { d->umri_wa_katiba = d->umri_wa_dola; }
+                    }
+                }
+            }
             kama (d != 0) {
                 hati_historia_kanisa[t] = ht_kanisa(d, t);
                 n64 y = 0;
@@ -564,6 +585,224 @@ w0 ht_jenga_utawala_wa_jirani(n64 t, n64 mwanzo) {
     ht_ongeza(HT_UHURU, mwanzo, bora, ht_nasibu(t, 853), 0);
 }
 
+// ---------- ukoloni na milki ----------
+//
+// Ramani ya historia (dunia/historia_ya_mipaka.swa) inasema kila eneo
+// lilikuwa la nani kabla ya uhuru wake: koloni la dola kongwe ya mbali au
+// jimbo la jirani. Historia ya milki inasimulia jinsi ilivyoyapata maeneo
+// hayo (na yale iliyoyapoteza), na historia ya eneo lililopata uhuru
+// inasimulia matukio yale yale kwa upande wake, kwa miaka ile ile.
+
+n32 ht_ramani_ipo() { kama (historia_mwaka_wa_uhuru == 0 || dunia_asili_ya == 0) { rudisha 0; } rudisha 1; }
+
+// Taifa la mchezo linalomiliki eneo la asili o mwaka wa mwanzo (au -1).
+n64 ht_taifa_la_eneo(n64 o) {
+    kama (ht_ramani_ipo() == 0 || o < 0) { rudisha 0 - 1; }
+    n64 m = historia_mmiliki(o, ht_mwaka_wa_mwanzo());
+    n64 g = 0;
+    wakati (g < dunia_asili_idadi) { kama (dunia_asili_ya[g] == m) { rudisha g; } g = g + 1; }
+    rudisha 0 - 1;
+}
+
+// Jina la eneo la asili (kutoka ramani).
+n8* ht_jina_la_eneo(n64 o) {
+    kama (dunia_halisi_ya_mchezo == 0 || historia_jina_la_asili == 0) { rudisha ui("the territory"); }
+    rudisha dh_jina(dunia_halisi_ya_mchezo->data, historia_jina_la_asili[o]);
+}
+
+n64 ht_nasibu_ya_eneo(n64 o, n64 chumvi) { rudisha ht_nasibu(o + 900000, chumvi); }
+
+// Mwaka eneo o lilipatikana na milki yenye mwaka wa kuanzishwa `mwanzo_wa_milki`.
+n64 ht_kupatikana(n64 o, n64 mwanzo_wa_milki) {
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 mwisho = historia_mwaka_wa_uhuru[o];
+    kama (mwisho > S) { mwisho = S; }
+    mwisho = mwisho - 15;
+    n64 mwanzo = mwanzo_wa_milki + 10;
+    kama (historia_ni_koloni[o] && mwanzo < 1500) { mwanzo = 1500; }   // enzi ya meli za bahari kuu
+    kama (mwisho <= mwanzo) { rudisha mwanzo; }
+    rudisha mwanzo + ht_nasibu_ya_eneo(o, 1) % (mwisho - mwanzo);
+}
+
+// Matukio ya eneo o chini ya milki (taifa la mchezo `milki`), kwa upande `upande`.
+w0 ht_jenga_eneo(n64 o, n64 milki, n64 mwingine, n64 upande) {
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 y = ht_kupatikana(o, hati_historia_mwanzo[milki]);
+    n64 uhuru = historia_mwaka_wa_uhuru[o];
+    n64 mwisho = uhuru;
+    kama (mwisho > S) { mwisho = S; }
+    kama (historia_ni_koloni[o]) {
+        ht_ongeza(HT_UGUNDUZI, y - 3 - ht_nasibu_ya_eneo(o, 2) % 25, o, mwingine, upande);
+        ht_ongeza(HT_KOLONI, y, o, mwingine, upande);
+        kama (ht_nasibu_ya_eneo(o, 3) % 100 < 45) { ht_ongeza(HT_KAMPUNI_KOLONI, y + 5 + ht_nasibu_ya_eneo(o, 4) % 40, o, mwingine, upande); }
+        kama (ht_nasibu_ya_eneo(o, 5) % 100 < 35) { ht_ongeza(HT_KAZI_LAZIMA, y + 10 + ht_nasibu_ya_eneo(o, 6) % 50, o, mwingine, upande); }
+        kama (ht_nasibu_ya_eneo(o, 9) % 100 < 35 && mwisho - y > 60) { ht_ongeza(HT_TAJI, y + 40 + ht_nasibu_ya_eneo(o, 10) % (mwisho - y - 50), o, mwingine, upande); }
+    }
+    sivyo { ht_ongeza(HT_UTEKAJI, y, o, mwingine, upande); }
+    kama (ht_nasibu_ya_eneo(o, 7) % 100 < 55 && mwisho - y > 30) { ht_ongeza(HT_UPINZANI, y + 15 + ht_nasibu_ya_eneo(o, 8) % (mwisho - y - 20), o, mwingine, upande); }
+    kama (uhuru < S) {
+        n64 muda = 1 + ht_nasibu_ya_eneo(o, 11) % 8;
+        ht_ongeza(HT_VITA_UHURU, uhuru - muda, o, mwingine, upande);
+        kama (upande == 0) { ht_ongeza(HT_ENEO_HURU, uhuru, o, mwingine, upande); }
+    }
+}
+
+// Milki: kila eneo ambalo taifa t lilikuwa nalo kabla ya uhuru wake (au bado linalo).
+w0 ht_jenga_milki(n64 t) {
+    kama (ht_ramani_ipo() == 0) { rudisha; }
+    n64 a = dunia_asili(t);
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 o = 0;
+    wakati (o < historia_mataifa_ya_asili) {
+        n64 u = historia_mwaka_wa_uhuru[o];
+        kama (o != a && u >= 1700 && historia_mzazi[o] >= 0) {
+            n64 kabla = u - 1;
+            kama (kabla > S - 1) { kabla = S - 1; }
+            kama (historia_mmiliki(o, kabla) == a) {
+                n64 mwingine = 0 - 1;
+                kama (u < S) { mwingine = ht_taifa_la_eneo(o); }
+                ht_jenga_eneo(o, t, mwingine, 0);
+            }
+        }
+        o = o + 1;
+    }
+}
+
+// Taifa lililozaliwa baada ya 1700: mzazi wake (taifa la mchezo), au -1.
+n64 ht_mzazi_wa(n64 t) {
+    kama (ht_ramani_ipo() == 0) { rudisha 0 - 1; }
+    n64 a = dunia_asili(t);
+    kama (a < 0 || a >= historia_mataifa_ya_asili) { rudisha 0 - 1; }
+    n64 u = historia_mwaka_wa_uhuru[a];
+    kama (u < 1700 || u >= ht_mwaka_wa_mwanzo() || historia_mzazi[a] < 0) { rudisha 0 - 1; }
+    rudisha ht_taifa_la_eneo(historia_mmiliki(a, u - 1));
+}
+
+// Idadi ya maeneo ambayo milki t bado inayo (`koloni` 1) au imepoteza (`koloni` 2), au majimbo (0).
+n64 ht_idadi_ya_maeneo(n64 t, n64 aina) {
+    kama (ht_ramani_ipo() == 0) { rudisha 0; }
+    n64 a = dunia_asili(t);
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 n = 0;
+    n64 o = 0;
+    wakati (o < historia_mataifa_ya_asili) {
+        n64 u = historia_mwaka_wa_uhuru[o];
+        kama (o != a && u >= 1700 && historia_mzazi[o] >= 0) {
+            n64 kabla = u - 1;
+            kama (kabla > S - 1) { kabla = S - 1; }
+            kama (historia_mmiliki(o, kabla) == a) {
+                kama (aina == 2 && u < S) { n = n + 1; }
+                kama (aina == 1 && u >= S && historia_ni_koloni[o]) { n = n + 1; }
+                kama (aina == 0 && u >= S && historia_ni_koloni[o] == 0) { n = n + 1; }
+            }
+        }
+        o = o + 1;
+    }
+    rudisha n;
+}
+
+// Jina la jimbo lililobadilishwa mkono kwenye vita (ufunguo, namba).
+w0 ht_jimbo_jina(n64 ufunguo, n64 i, n8* nje) { ht_jina(ufunguo * 7 + i * 3 + 11, nje); }
+
+// Uzito wa kumbukumbu kwa umri wa tukio: kamili hadi miaka 30, hadi robo kwa 300+.
+n64 ht_uzito(n64 umri) {
+    kama (umri <= 30) { rudisha 100; }
+    n64 w = 100 - ((umri - 30) * 75) / 270;
+    kama (w < 25) { w = 25; }
+    rudisha w;
+}
+
+w0 ht_dai_ongeza(n64 mdai, n64 mshika, n64 mwaka, n64 jimbo) {
+    kama (dp_madai_idadi >= DP_MADAI_JUU) { rudisha; }
+    dp_dai_mdai[dp_madai_idadi] = mdai;
+    dp_dai_mshika[dp_madai_idadi] = mshika;
+    dp_dai_mwaka[dp_madai_idadi] = mwaka;
+    dp_dai_jimbo[dp_madai_idadi] = jimbo;
+    dp_madai_idadi = dp_madai_idadi + 1;
+}
+
+w0 ht_kumbuka(n64 o, n64 kiasi, n64 uzito) {
+    kama (o < 0 || o >= MATAIFA_UWEZO) { rudisha; }
+    dp_kumbukumbu[o] = dp_kumbukumbu[o] + (kiasi * uzito) / 100;
+}
+
+// Kumbukumbu na madai kati ya taifa la mchezaji p na kila taifa, kutoka
+// historia ya p (vita ni tukio moja kwa pande zote mbili, hivyo historia ya
+// p inatosha). Madai ya zaidi ya miaka 150 yamesahaulika.
+w0 ht_kumbukumbu_hesabu(Mchezo* g, n64 p) {
+    kama (dp_kumbukumbu == 0) {
+        dp_kumbukumbu = tenga(8 * MATAIFA_UWEZO);
+        dp_dai_mdai = tenga(8 * DP_MADAI_JUU);
+        dp_dai_mshika = tenga(8 * DP_MADAI_JUU);
+        dp_dai_mwaka = tenga(8 * DP_MADAI_JUU);
+        dp_dai_jimbo = tenga(8 * DP_MADAI_JUU);
+    }
+    weka_sifuri(dp_kumbukumbu, 8 * MATAIFA_UWEZO);
+    dp_madai_idadi = 0;
+    kama (p < 0) { rudisha; }
+    ht_taifa_la_orodha = 0 - 1;
+    ht_jenga(g, p);
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 i = 0;
+    wakati (i < ht_idadi) {
+        n64 aina = ht_aina[i];
+        n64 y = ht_mwaka[i];
+        n64 a = ht_a[i];
+        n64 b = ht_b[i];
+        n64 c = ht_c[i];
+        n64 w = ht_uzito(S - y);
+        n32 karibu = 0;
+        kama (S - y <= 150) { karibu = 1; }
+        kama (aina == HT_AMANI) {
+            n64 r = ht_vita_matokeo(b, c);
+            kama (p != b / 1000 && r < 2) { r = 1 - r; }
+            kama (r == 0) { ht_kumbuka(a, 0 - 20, w); kama (karibu) { ht_dai_ongeza(a, p, y, b * 64 + c); } }
+            kama (r == 1) { ht_kumbuka(a, 0 - 3, w); kama (karibu) { ht_dai_ongeza(p, a, y, b * 64 + c); } }
+            kama (r == 2) { ht_kumbuka(a, 0 - 6, w); }
+        }
+        kama (aina == HT_NDOA) { ht_kumbuka(a, 12, w); }
+        kama (aina == HT_MPAKA) { ht_kumbuka(a, 6, w); }
+        kama (aina == HT_CHINI_YA) { ht_kumbuka(a, 0 - 4, w); }
+        kama (aina == HT_UHURU) {
+            ht_kumbuka(a, 0 - 8, w);
+            kama (S - y <= 80) { ht_dai_ongeza(a, p, y, 0 - 1); }
+        }
+        // p ilitawala eneo ambalo sasa ni taifa b
+        kama (c == 0 && b >= 0 && aina >= HT_UGUNDUZI && aina <= HT_ENEO_HURU) {
+            kama (aina == HT_KOLONI || aina == HT_UTEKAJI) { ht_kumbuka(b, 0 - 12, w); }
+            kama (aina == HT_KAZI_LAZIMA) { ht_kumbuka(b, 0 - 15, w); }
+            kama (aina == HT_UPINZANI) { ht_kumbuka(b, 0 - 6, w); }
+            kama (aina == HT_VITA_UHURU) { ht_kumbuka(b, 0 - 6, w); }
+            kama (aina == HT_ENEO_HURU && S - y <= 80) { ht_dai_ongeza(p, b, y, 0 - 1); }
+        }
+        i = i + 1;
+    }
+    n64 o = 0;
+    wakati (o < MATAIFA_UWEZO) {
+        kama (dp_kumbukumbu[o] < 0 - 60) { dp_kumbukumbu[o] = 0 - 60; }
+        kama (dp_kumbukumbu[o] > 40) { dp_kumbukumbu[o] = 40; }
+        o = o + 1;
+    }
+    ht_taifa_la_orodha = 0 - 1;
+}
+
+// Maelezo ya dai k kwa mtazamo wa mchezaji `mimi`.
+w0 ht_dai_maandishi(Mchezo* g, n64 k, n64 mimi, n8* nje, n64 uwezo) {
+    n64 j = dp_dai_jimbo[k];
+    n64 y = dp_dai_mwaka[k];
+    n8 jimbo[32];
+    kama (j >= 0) { ht_jimbo_jina(j / 64, j % 64, jimbo); }
+    kama (dp_dai_mdai[k] == mimi) {
+        n8* yeye = ht_jina_la_taifa(g, dp_dai_mshika[k]);
+        kama (j < 0) { mfuatano_umbiza(nje, uwezo, ui("You claim the lands of %s, under your rule until %d"), yeye, y, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("You claim %s, lost to %s in %d"), jimbo, yeye, y, 0, 0, 0);
+        rudisha;
+    }
+    n8* mdai = ht_jina_la_taifa(g, dp_dai_mdai[k]);
+    kama (j < 0) { mfuatano_umbiza(nje, uwezo, ui("%s still claims your lands, under its rule until %d"), mdai, y, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("%s claims %s, lost to you in %d"), mdai, jimbo, y, 0, 0, 0);
+}
+
 // Jenga historia ya taifa t kwenye orodha (ht_*), imepangwa kwa mwaka.
 w0 ht_jenga(Mchezo* g, n64 t) {
     ht_tenga();
@@ -576,12 +815,20 @@ w0 ht_jenga(Mchezo* g, n64 t) {
     n64 mwanzo = hati_historia_mwanzo[t];
     n64 katiba = hati_historia_katiba[t];
     kama (katiba < mwanzo) { katiba = mwanzo; }
-    ht_jenga_utawala_wa_jirani(t, mwanzo);
+    n64 mzazi = ht_mzazi_wa(t);
+    kama (mzazi >= 0) {
+        n64 a = dunia_asili(t);
+        ht_jenga_eneo(a, mzazi, mzazi, 1);
+        ht_ongeza(HT_UHURU, mwanzo, mzazi, ht_nasibu(t, 853), 0);
+    }
+    sivyo { ht_jenga_utawala_wa_jirani(t, mwanzo); }
+    ht_jenga_milki(t);
     ht_jenga_watu(t, mwanzo, S);
     ht_jenga_enzi(t, mwanzo, katiba, hati_historia_aina[t]);
     ht_jenga_vita(g, t, S);
     n64 kuanzia = mwanzo;
     kama (ht_idadi > 0 && ht_aina[0] == HT_CHINI_YA) { kuanzia = ht_mwaka[0]; }
+    kama (mzazi >= 0 && ht_idadi > 0 && ht_mwaka[0] < kuanzia) { kuanzia = ht_mwaka[0]; }
     ht_jenga_miongo(t, kuanzia, S, hati_historia_imani[t]);
     // panga kwa mwaka (insertion sort; mpangilio wa kuongezwa hubaki kwa mwaka mmoja)
     n64 i = 1;
@@ -669,6 +916,50 @@ n8* ht_kitabu_cha_mwanafikra(n64 c) {
     kama (c == 7) { rudisha ui("Letters on Toleration"); }
     kama (c == 8) { rudisha ui("The Art of War"); }
     rudisha ui("A History of the Ancestors");
+}
+
+// Maelezo ya matukio ya ukoloni na milki.
+w0 ht_ukoloni_maandishi(Mchezo* g, n64 t, n64 i, n8* nje, n64 uwezo) {
+    n64 aina = ht_aina[i];
+    n64 o = ht_a[i];
+    n64 mwingine = ht_b[i];
+    n64 upande = ht_c[i];
+    n8* eneo = ht_jina_la_eneo(o);
+    n8* mimi = ht_jina_la_taifa(g, t);
+    n8* yeye = ui("a foreign power");
+    kama (mwingine >= 0) { yeye = ht_jina_la_taifa(g, mwingine); }
+    n8 kampuni[32];
+    ht_jina(ht_nasibu_ya_eneo(o, 12), kampuni);
+    n32 kushindwa = 0;
+    kama (ht_nasibu_ya_eneo(o, 13) % 100 < 70) { kushindwa = 1; }
+    kama (upande == 0) {
+        kama (aina == HT_UGUNDUZI) { mfuatano_umbiza(nje, uwezo, ui("Navigators from %s reach the coast of %s."), mimi, eneo, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_KOLONI) { mfuatano_umbiza(nje, uwezo, ui("%s founds the colony of %s; soldiers, traders and settlers follow."), mimi, eneo, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_KAMPUNI_KOLONI) { mfuatano_umbiza(nje, uwezo, ui("The %s Company is granted the government of %s."), kampuni, eneo, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_KAZI_LAZIMA) { mfuatano_umbiza(nje, uwezo, ui("Plantations in %s are worked by forced labour."), eneo, 0, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_UPINZANI) {
+            kama (kushindwa) { mfuatano_umbiza(nje, uwezo, ui("A rising against the rule of %s in %s is put down."), mimi, eneo, 0, 0, 0, 0); rudisha; }
+            mfuatano_umbiza(nje, uwezo, ui("A rising in %s wins concessions from %s."), eneo, mimi, 0, 0, 0, 0);
+            rudisha;
+        }
+        kama (aina == HT_TAJI) { mfuatano_umbiza(nje, uwezo, ui("%s takes %s under the direct rule of the state."), mimi, eneo, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_UTEKAJI) { mfuatano_umbiza(nje, uwezo, ui("%s conquers %s and annexes it as a province."), mimi, eneo, 0, 0, 0, 0); rudisha; }
+        kama (aina == HT_VITA_UHURU) { mfuatano_umbiza(nje, uwezo, ui("%s rises in a war of independence."), eneo, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("%s wins its independence; the rule of %s there ends."), eneo, mimi, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_UGUNDUZI) { mfuatano_umbiza(nje, uwezo, ui("Ships from %s reach the coast."), yeye, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_KOLONI) { mfuatano_umbiza(nje, uwezo, ui("%s makes the land a colony; soldiers, traders and settlers follow."), yeye, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_KAMPUNI_KOLONI) { mfuatano_umbiza(nje, uwezo, ui("The %s Company of %s is granted the government of the land."), kampuni, yeye, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_KAZI_LAZIMA) { mfuatano_umbiza(nje, uwezo, ui("Plantations are worked by forced labour for %s."), yeye, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_UPINZANI) {
+        kama (kushindwa) { mfuatano_umbiza(nje, uwezo, ui("A rising against %s is put down."), yeye, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("A rising against %s wins concessions."), yeye, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_TAJI) { mfuatano_umbiza(nje, uwezo, ui("%s takes the land under its direct rule."), yeye, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_UTEKAJI) { mfuatano_umbiza(nje, uwezo, ui("%s conquers the land and annexes it as a province."), yeye, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("The war of independence against %s begins."), yeye, 0, 0, 0, 0, 0);
 }
 
 // Maelezo ya tukio la orodha i ya taifa t.
@@ -776,8 +1067,10 @@ w0 ht_tukio_maandishi(Mchezo* g, n64 t, n64 i, n8* nje, n64 uwezo) {
         kama (t != b / 1000 && r < 2) { r = 1 - r; }
         n8 mji[32];
         ht_jina(b * 7 + c, mji);
-        kama (r == 0) { mfuatano_umbiza(nje, uwezo, ui("%s ends in victory; by the Peace of %s, %s cedes a province."), vj, mji, adui, 0, 0, 0); rudisha; }
-        kama (r == 1) { mfuatano_umbiza(nje, uwezo, ui("%s ends in defeat; by the Peace of %s a province is lost to %s."), vj, mji, adui, 0, 0, 0); rudisha; }
+        n8 jm[32];
+        ht_jimbo_jina(b, c, jm);
+        kama (r == 0) { mfuatano_umbiza(nje, uwezo, ui("%s ends in victory; by the Peace of %s, %s cedes %s."), vj, mji, adui, jm, 0, 0); rudisha; }
+        kama (r == 1) { mfuatano_umbiza(nje, uwezo, ui("%s ends in defeat; by the Peace of %s, %s is lost to %s."), vj, mji, jm, adui, 0, 0); rudisha; }
         mfuatano_umbiza(nje, uwezo, ui("%s ends with no victor; the Treaty of %s restores the old border with %s."), vj, mji, adui, 0, 0, 0);
         rudisha;
     }
@@ -828,6 +1121,7 @@ w0 ht_tukio_maandishi(Mchezo* g, n64 t, n64 i, n8* nje, n64 uwezo) {
         mfuatano_umbiza(nje, uwezo, ui("The explorer %s crosses the mountains to the unknown east."), p, 0, 0, 0, 0, 0);
         rudisha;
     }
+    kama (aina >= HT_UGUNDUZI && aina <= HT_ENEO_HURU) { ht_ukoloni_maandishi(g, t, i, nje, uwezo); rudisha; }
     kama (aina == HT_NDOA) { mfuatano_umbiza(nje, uwezo, ui("A royal marriage binds the ruling house to %s."), ht_jina_la_taifa(g, a), 0, 0, 0, 0, 0); rudisha; }
     kama (aina == HT_MPAKA) { mfuatano_umbiza(nje, uwezo, ui("A border treaty with %s fixes the frontier."), ht_jina_la_taifa(g, a), 0, 0, 0, 0, 0); rudisha; }
     nakili_mfuatano(nje, "-");
@@ -843,6 +1137,8 @@ n32 ht_ni_la_katiba(n64 aina) {
 }
 n32 ht_ni_vita(n64 aina) {
     kama (aina == HT_VITA) { rudisha 1; }
+    kama (aina == HT_VITA_UHURU) { rudisha 1; }
+    kama (aina == HT_UTEKAJI) { rudisha 1; }
     kama (aina == HT_AMANI) { rudisha 1; }
     rudisha 0;
 }

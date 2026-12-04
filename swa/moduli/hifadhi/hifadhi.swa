@@ -29,7 +29,7 @@ husisha { moduli/skrini/wizara.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 15;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa
+n64 HIFADHI_TOLEO = 16;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -708,6 +708,29 @@ w0 hifadhi_soma_historia_ya_mataifa() {
     hati_historia_ipo = 1;
 }
 
+// Vuguvugu za uhuru (toleo 16).
+w0 hifadhi_andika_harakati() {
+    mk_n64(hr_ipo);
+    kama (hr_ipo == 0) { rudisha; }
+    mk_n64(HR_JUU);
+    n64 i = 0;
+    wakati (i < HR_JUU) { mk_n64(hr_nguvu[i]); mk_n64(hr_ridhaa[i]); mk_n64(hr_kinyongo[i]); mk_n64(hr_kujitawala[i]); mk_n64(hr_tayari[i]); i = i + 1; }
+}
+
+w0 hifadhi_soma_harakati() {
+    hr_tenga();
+    n64 ipo = mk_soma();
+    kama (ipo == 0) { hr_ipo = 0; rudisha; }
+    n64 n = mk_soma();
+    n64 i = 0;
+    wakati (i < n) {
+        n64 a = mk_soma(); n64 b = mk_soma(); n64 c = mk_soma(); n64 e = mk_soma(); n64 f = mk_soma();
+        kama (i < HR_JUU) { hr_nguvu[i] = a; hr_ridhaa[i] = b; hr_kinyongo[i] = c; hr_kujitawala[i] = e; hr_tayari[i] = f; }
+        i = i + 1;
+    }
+    hr_ipo = 1;
+}
+
 w0 hifadhi_andika_utamaduni() {
     n64 N = tm_mataifa;
     mk_n64(N);
@@ -1376,6 +1399,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
     kama (HIFADHI_TOLEO >= 8) { hifadhi_andika_makampuni(); }
     kama (HIFADHI_TOLEO >= 12) { hifadhi_andika_wizara(); }
     kama (HIFADHI_TOLEO >= 15) { hifadhi_andika_historia_ya_mataifa(); }
+    kama (HIFADHI_TOLEO >= 16) { hifadhi_andika_harakati(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -1454,6 +1478,8 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     kama (toleo >= 12) { hifadhi_soma_wizara(); }
     hati_historia_ipo = 0;              // zamani: historia hupigwa chapa upya baada ya kupakia
     kama (toleo >= 15) { hifadhi_soma_historia_ya_mataifa(); }
+    hr_ipo = 0;                         // zamani: vuguvugu huanza upya kutoka historia
+    kama (toleo >= 16) { hifadhi_soma_harakati(); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;
