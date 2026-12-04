@@ -6,6 +6,7 @@ husisha { moduli/skrini/jopo.swa }
 husisha { moduli/skrini/terminali.swa }
 husisha { moduli/soko/masoko.swa }
 husisha { moduli/siasa/nguvu.swa }
+husisha { moduli/siasa/uchaguzi.swa }
 
 // siasa.swa -- kituo cha siasa (GOVT): ukurasa wa Politics kama kituo cha
 // habari za serikali, kwa mtindo wa kituo cha masoko (skrini/terminali.swa).
@@ -60,6 +61,9 @@ n64 skrini_siasa_viti_vya_baraza(Dola* d, n64 b, n64* viti, n64* rangi, n64* uwa
     rudisha n;
 }
 
+// Uchaguzi ujao wa taifa linaloonyeshwa (mwaka * 100 + mwezi), huwekwa na skrini_siasa_chora.
+n64 siasa_uchaguzi_ujao = 0;
+
 // Kipengele: mabaraza yote kama michoro midogo kando kwa kando.
 w0 skrini_siasa_mabaraza_chora(Dola* d, n64 x, n64 y, n64 w, n64 h) {
     sura_paneli(x, y, w, h, ui("CHAMBERS"));
@@ -101,7 +105,13 @@ w0 skrini_siasa_mabaraza_chora(Dola* d, n64 x, n64 y, n64 w, n64 h) {
         sivyo { sura_rangi(SURA_HASI); }
         sura_lebo_kulia(chombo, bx + wb - 8, y + h - 44, 12);
         // maelezo ya pili huachwa baraza likiwa jembamba, yasigongane
-        kama (wb >= 230) { sura_rangi(SURA_HAFIFU); sura_lebo_kulia(ui("government"), bx + wb - 8, y + h - 26, 11); }
+        kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA && siasa_uchaguzi_ujao > 0) {
+            // tarehe ya uchaguzi ujao, kama katiba inavyoiweka
+            n8 uj[64];
+            mfuatano_umbiza(uj, 64, ui("election %s %d"), tarehe_jina_la_mwezi(siasa_uchaguzi_ujao % 100), siasa_uchaguzi_ujao / 100, 0, 0, 0, 0);
+            sura_rangi(SURA_LAFUDHI);
+            sura_lebo_kulia(uj, bx + wb - 8, y + h - 26, 11);
+        } sivyo kama (wb >= 230) { sura_rangi(SURA_HAFIFU); sura_lebo_kulia(ui("government"), bx + wb - 8, y + h - 26, 11); }
         b = b + 1;
     }
 }
@@ -763,6 +773,7 @@ w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
     pt_chati(taifa, x, y + h_des + h_vi + 2 * p, w1, h - h_des - h_vi - 2 * p);
     // katikati: mabaraza, vyama, hoja
     n64 h_mab = 0;
+    siasa_uchaguzi_ujao = uchaguzi_ujao(d, taifa, g->zamu_ya_sasa);
     kama (d->mabaraza > 0) { h_mab = 200; skrini_siasa_mabaraza_chora(d, x2, y, w2, h_mab); h_mab = h_mab + p; }
     n64 h_vy = 30 + 16 + d->vyama * 18 + 74;
     kama (d->vyama == 0 || d->mabaraza == 0) { h_vy = 80; }

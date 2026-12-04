@@ -1,0 +1,317 @@
+husisha { moduli/utamaduni/tamaduni.swa }
+husisha { moduli/soko/masoko.swa }
+
+// uchaguzi.swa -- chaguzi za mabaraza, kama katiba inavyoelekeza.
+//
+// Kwa kila taifa na kila baraza linalochaguliwa (UTEUZI_KUCHAGULIWA):
+//   lini     kila miaka ya muhula wa baraza (K_BARAZA_MUHULA), mwezi wa
+//            K_UCHAGUZI_TAREHE; mataifa mengine hutumia muhula wa dola
+//   nani     haki ya kura (K_KURA): wote, wenye mali, wanachama wa matabaka,
+//            au hakuna uchaguzi kabisa
+//   kura     kila chama hupata kura kwa ukaribu wa itikadi yake na mtazamo
+//            wa wananchi (mihimili mitano, utamaduni/tamaduni.swa); kura
+//            yenye mipaka huelemea mamlaka na mila; vyama vya serikali
+//            hupimwa kwa utulivu na uhalali; kiasi cha bahati
+//   viti     kwa uwiano (mabaki makubwa zaidi)
+//   serikali dola za kibunge: chama kikubwa na washirika wa itikadi iliyo
+//            karibu hadi wingi; nyingine: serikali hubaki, baraza hubadilika
+// Dola la chama kimoja (tawala > 0) au lisilo na haki ya kura halina uchaguzi.
+
+n64 UC_MATAIFA_JUU = 512;
+n64* uc_mwaka_wa_mwisho = 0;    // [t * 4 + b] mwaka wa uchaguzi wa mwisho
+n64* uc_tangazo = 0;            // [t] mwaka ambao tangazo la uchaguzi limetolewa (mchezaji)
+
+// Haki ya kura: 0 wote, 1 wenye mali, 2 matabaka, 3 hakuna.
+n64 uchaguzi_kura(Dola* d, n64 taifa) {
+    kama (taifa == hati_taifa_la_mchezaji && hati_taifa == taifa) {
+        Kifungu* k = hati_tafuta(K_KURA, 0 - 1);
+        kama (k != 0 && k->hai) { rudisha k->p0; }
+    }
+    kama (d->haki_ya_kura == 0) { rudisha 0; }
+    kama (tafuta_mfuatano(d->haki_ya_kura, "estate") >= 0 || tafuta_mfuatano(d->haki_ya_kura, "Nobility") >= 0) { rudisha 2; }
+    kama (tafuta_mfuatano(d->haki_ya_kura, "No franchise") >= 0 || tafuta_mfuatano(d->haki_ya_kura, "Suspended") >= 0) { rudisha 3; }
+    rudisha 0;
+}
+
+// Muhula wa baraza b kwa miaka.
+n64 uchaguzi_muhula(Dola* d, n64 taifa, n64 b) {
+    kama (taifa == hati_taifa_la_mchezaji && hati_taifa == taifa) {
+        Kifungu* k = hati_tafuta(K_BARAZA_MUHULA, b);
+        kama (k != 0 && k->hai && k->p0 > 0) { rudisha k->p0; }
+    }
+    n64 m = d->muhula + b;
+    kama (m <= 0) { m = 4; }
+    kama (m < 2) { m = 2; }         // muhula wa mwaka mmoja hauwezi kuendesha kampeni na serikali
+    rudisha m;
+}
+
+// Mwezi wa uchaguzi (1..12).
+n64 uchaguzi_mwezi(n64 taifa) {
+    kama (taifa == hati_taifa_la_mchezaji && hati_taifa == taifa) {
+        Kifungu* k = hati_tafuta(K_UCHAGUZI_TAREHE, 0 - 1);
+        kama (k != 0 && k->hai && k->p0 >= 1 && k->p0 <= 12) { rudisha k->p0; }
+    }
+    rudisha 1 + dola_nasibu(taifa * 13 + 5, 7801) % 12;
+}
+
+// Je, mwaka huu ni mwaka wa uchaguzi wa baraza b?
+n32 uchaguzi_ni_mwaka(n64 taifa, n64 b, n64 mwaka, n64 muhula) {
+    n64 mwanzo = dola_nasibu(taifa * 7 + b, 7802) % muhula;
+    rudisha (mwaka + mwanzo) % muhula == 0;
+}
+
+// Ukaribu wa chama c na wapiga kura wa taifa t (0..1000).
+n64 uchaguzi_ukaribu(Dola* d, n64 taifa, n64 c, n64 kura) {
+    n64 umbali = 0;
+    n64 k = 0;
+    wakati (k < MIHIMILI) {
+        n64 maoni = 0;
+        kama (tm_mtazamo != 0 && taifa < tm_mataifa) { maoni = tm_mtazamo[taifa * TM_MIHIMILI + k] / 100; }
+        // kura ya wenye mali au ya matabaka huelemea mamlaka na mila
+        kama (kura > 0 && (k == MHIMILI_MAMLAKA || k == MHIMILI_MILA)) { maoni = maoni + 25 * kura; }
+        kama (kura > 0 && k == MHIMILI_USAWA) { maoni = maoni - 25 * kura; }
+        n64 v = maoni - itikadi_msimamo(d->chama_itikadi[c], k);
+        kama (v < 0) { v = 0 - v; }
+        umbali = umbali + v;
+        k = k + 1;
+    }
+    n64 r = 1000 - umbali;
+    kama (r < 0) { r = 0; }
+    rudisha r;
+}
+
+// Fanya uchaguzi wa baraza b: kura, viti, na (kwa dola za kibunge) serikali
+// mpya. Hurudisha 1 ikiwa serikali imebadilika.
+n32 uchaguzi_fanya(Dola* d, n64 taifa, n64 b, n64 zamu) {
+    n64 n = d->vyama;
+    kama (n < 2 || b >= d->mabaraza) { rudisha 0; }
+    n64 kura = uchaguzi_kura(d, taifa);
+    n64 uzito[8];
+    n64 jumla = 0;
+    n64 c = 0;
+    wakati (c < n && c < 8) {
+        n64 u = uchaguzi_ukaribu(d, taifa, c, kura);
+        kama (d->chama_serikalini[c]) { u = u + (d->uhalali - 50) * 4 + (d->utulivu - 50) * 2; }
+        u = u + dola_nasibu(zamu * 31 + taifa * 7 + c, 7803) % 161 - 80;
+        kama (u < 20) { u = 20; }
+        u = (u * u) / 100;
+        uzito[c] = u;
+        jumla = jumla + u;
+        c = c + 1;
+    }
+    kama (jumla <= 0) { rudisha 0; }
+    // viti kwa uwiano: sehemu kamili, kisha mabaki makubwa zaidi
+    n64 viti = d->baraza_viti[b];
+    n64 mabaki[8];
+    n64 vimegawiwa = 0;
+    c = 0;
+    wakati (c < n && c < 8) {
+        n64 v = (viti * uzito[c]) / jumla;
+        mabaki[c] = (viti * uzito[c]) % jumla;
+        d->viti[b * DOLA_VYAMA_JUU + c] = v;
+        vimegawiwa = vimegawiwa + v;
+        c = c + 1;
+    }
+    wakati (vimegawiwa < viti) {
+        n64 bora = 0;
+        c = 1;
+        wakati (c < n && c < 8) { kama (mabaki[c] > mabaki[bora]) { bora = c; } c = c + 1; }
+        d->viti[b * DOLA_VYAMA_JUU + bora] = d->viti[b * DOLA_VYAMA_JUU + bora] + 1;
+        mabaki[bora] = 0 - 1;
+        vimegawiwa = vimegawiwa + 1;
+    }
+    d->uhalali = dola_rekebisha(d->uhalali, 3);
+    // serikali hutokana na baraza katika dola za kibunge tu
+    n32 kibunge = d->aina == DOLA_JAMHURI_YA_BUNGE || d->aina == DOLA_UFALME_WA_KATIBA || d->aina == DOLA_JAMHURI_NUSU_RAIS;
+    kama (kibunge == 0) { rudisha 0; }
+    n64 kabla[8];
+    c = 0;
+    wakati (c < n && c < 8) { kabla[c] = d->chama_serikalini[c]; d->chama_serikalini[c] = 0; c = c + 1; }
+    // chama kikubwa, kisha washirika wa karibu kiitikadi hadi wingi
+    n64 kikubwa = 0;
+    c = 1;
+    wakati (c < n && c < 8) { kama (d->viti[b * DOLA_VYAMA_JUU + c] > d->viti[b * DOLA_VYAMA_JUU + kikubwa]) { kikubwa = c; } c = c + 1; }
+    d->chama_serikalini[kikubwa] = 1;
+    n64 wingi = d->viti[b * DOLA_VYAMA_JUU + kikubwa];
+    wakati (wingi * 2 <= viti) {
+        n64 mshirika = 0 - 1;
+        n64 umbali_bora = 1000000;
+        c = 0;
+        wakati (c < n && c < 8) {
+            kama (d->chama_serikalini[c] == 0 && d->viti[b * DOLA_VYAMA_JUU + c] > 0) {
+                n64 um = 0;
+                n64 k = 0;
+                wakati (k < MIHIMILI) {
+                    n64 v = itikadi_msimamo(d->chama_itikadi[c], k) - itikadi_msimamo(d->chama_itikadi[kikubwa], k);
+                    kama (v < 0) { v = 0 - v; }
+                    um = um + v;
+                    k = k + 1;
+                }
+                kama (um < umbali_bora) { umbali_bora = um; mshirika = c; }
+            }
+            c = c + 1;
+        }
+        kama (mshirika < 0) { wingi = viti; }
+        sivyo { d->chama_serikalini[mshirika] = 1; wingi = wingi + d->viti[b * DOLA_VYAMA_JUU + mshirika]; }
+    }
+    n32 imebadilika = 0;
+    c = 0;
+    wakati (c < n && c < 8) { kama (kabla[c] != d->chama_serikalini[c]) { imebadilika = 1; } c = c + 1; }
+    rudisha imebadilika;
+}
+
+// Maelezo ya matokeo kwa kikasha: "Party A 120 (+14), Party B 80 (-9), ..."
+w0 uchaguzi_matokeo(Dola* d, n64 b, n64* kabla, n8* nje, n64 uwezo) {
+    nje[0] = 0;
+    n64 c = 0;
+    wakati (c < d->vyama && c < 8) {
+        n64 sasa = d->viti[b * DOLA_VYAMA_JUU + c];
+        n64 tofauti = sasa - kabla[c];
+        n64 l = urefu_wa_mfuatano(nje);
+        n8* jina = d->chama_jina[c];
+        kama (jina == 0) { jina = itikadi_jina(d->chama_itikadi[c]); }
+        kama (tofauti >= 0) { mfuatano_umbiza(&nje[l], uwezo - l, "%s %d (+%d); ", jina, sasa, tofauti, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(&nje[l], uwezo - l, "%s %d (%d); ", jina, sasa, tofauti, 0, 0, 0); }
+        c = c + 1;
+    }
+}
+
+// Mabaraza hufuata katiba ya mchezaji: idadi ya viti (K_BARAZA p0) na namna
+// wajumbe wanavyopatikana (K_BARAZA p1). Marekebisho yakibadilisha viti,
+// viti vya vyama hupimwa upya kwa uwiano; yakibadilisha namna, baraza hujazwa
+// upya kwa namna hiyo. Hurudisha 1 ikiwa baraza lolote limebadilika.
+n32 dola_fuata_katiba(Dola* d, n64 taifa) {
+    kama (taifa != hati_taifa_la_mchezaji || hati_taifa != taifa) { rudisha 0; }
+    n32 imebadilika = 0;
+    n64 b = 0;
+    wakati (b < d->mabaraza && b < 4) {
+        Kifungu* k = hati_tafuta(K_BARAZA, b);
+        kama (k != 0 && k->hai) {
+            n64 viti = k->p0;
+            kama (viti > 0 && viti != d->baraza_viti[b]) {
+                // pima upya viti vya kila chama kwa uwiano wa sasa
+                n64 zamani = d->baraza_viti[b];
+                n64 mabaki[8];
+                n64 vimegawiwa = 0;
+                n64 c = 0;
+                wakati (c < d->vyama && c < 8) {
+                    n64 v = d->viti[b * DOLA_VYAMA_JUU + c];
+                    n64 mpya = 0;
+                    mabaki[c] = 0;
+                    kama (zamani > 0) { mpya = (v * viti) / zamani; mabaki[c] = (v * viti) % zamani; }
+                    d->viti[b * DOLA_VYAMA_JUU + c] = mpya;
+                    vimegawiwa = vimegawiwa + mpya;
+                    c = c + 1;
+                }
+                wakati (vimegawiwa < viti && d->vyama > 0) {
+                    n64 bora = 0;
+                    c = 1;
+                    wakati (c < d->vyama && c < 8) { kama (mabaki[c] > mabaki[bora]) { bora = c; } c = c + 1; }
+                    d->viti[b * DOLA_VYAMA_JUU + bora] = d->viti[b * DOLA_VYAMA_JUU + bora] + 1;
+                    mabaki[bora] = 0 - 1;
+                    vimegawiwa = vimegawiwa + 1;
+                }
+                d->baraza_viti[b] = viti;
+                imebadilika = 1;
+            }
+            kama (k->p1 >= 0 && k->p1 <= 5 && k->p1 != d->baraza_uteuzi[b]) {
+                d->baraza_uteuzi[b] = k->p1;
+                dola_gawa_viti(d, b, d->mbegu + b * 97);
+                imebadilika = 1;
+            }
+        }
+        b = b + 1;
+    }
+    kama (imebadilika) { nguvu_taifa = 0 - 1; }
+    rudisha imebadilika;
+}
+
+// Kila wiki: chaguzi za mataifa yote zinazofika.
+w0 uchaguzi_wiki(Mchezo* g, n64 zamu, n64 mchezaji, Wahusika* w_mchezaji) {
+    kama (uc_mwaka_wa_mwisho == 0) {
+        uc_mwaka_wa_mwisho = tenga(8 * UC_MATAIFA_JUU * 4);
+        weka_sifuri(uc_mwaka_wa_mwisho, 8 * UC_MATAIFA_JUU * 4);
+        uc_tangazo = tenga(8 * UC_MATAIFA_JUU);
+        weka_sifuri(uc_tangazo, 8 * UC_MATAIFA_JUU);
+    }
+    n64 mwaka = 0;
+    n64 mwezi = 0;
+    n64 siku = 0;
+    tarehe_ya_siku(tarehe_siku_ya_zamu(zamu), &mwaka, &mwezi, &siku);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    Dola* dm = skrini_siasa_dola(g, mchezaji);
+    kama (dm != 0 && w_mchezaji != 0) {
+        hati_rudisha_ya_mchezaji(dm, w_mchezaji);
+        kama (dola_fuata_katiba(dm, mchezaji)) {
+            n8* m2 = tenga(300);
+            nakili_mfuatano(m2, ui("The chambers have been reconstituted as the amended constitution requires: seats are redistributed and members chosen in the new way."));
+            kikasha_ongeza(w_mchezaji->msaidizi, UJUMBE_SHAJARA, zamu, tarehe_siku_ya_zamu(zamu), ui("Chambers reconstituted"), m2);
+        }
+    }
+    n64 t = 0;
+    wakati (t < tm->idadi && t < UC_MATAIFA_JUU) {
+        Dola* d = skrini_siasa_dola(g, t);
+        kama (d != 0 && d->tawala == 0 && d->vyama > 1 && uchaguzi_kura(d, t) < 3) {
+            n64 b = 0;
+            wakati (b < d->mabaraza && b < 4) {
+                kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA) {
+                    n64 muhula = uchaguzi_muhula(d, t, b);
+                    n64 mw = uchaguzi_mwezi(t);
+                    n32 mwaka_huu = uchaguzi_ni_mwaka(t, b, mwaka, muhula);
+                    // tangazo kwa mchezaji mwezi mmoja kabla
+                    kama (t == mchezaji && mwaka_huu && mwezi + 1 == mw && uc_tangazo[t] != mwaka && w_mchezaji != 0) {
+                        uc_tangazo[t] = mwaka;
+                        n8* m2 = tenga(300);
+                        mfuatano_umbiza(m2, 300, ui("Elections to the %s are due next month, as the constitution requires. Parties are campaigning."), d->baraza_jina[b], 0, 0, 0, 0, 0);
+                        kikasha_ongeza(w_mchezaji->msaidizi, UJUMBE_SHAJARA, zamu, tarehe_siku_ya_zamu(zamu), ui("Elections next month"), m2);
+                    }
+                    kama (mwaka_huu && mwezi == mw && uc_mwaka_wa_mwisho[t * 4 + b] != mwaka) {
+                        uc_mwaka_wa_mwisho[t * 4 + b] = mwaka;
+                        n64 kabla[8];
+                        n64 c = 0;
+                        wakati (c < 8) { kabla[c] = 0; kama (c < d->vyama) { kabla[c] = d->viti[b * DOLA_VYAMA_JUU + c]; } c = c + 1; }
+                        n32 imebadilika = uchaguzi_fanya(d, t, b, zamu);
+                        soko_tukio(t, TUKIO_UCHAGUZI, zamu, imebadilika);
+                        kama (t == mchezaji && w_mchezaji != 0) {
+                            nguvu_taifa = 0 - 1;            // wajumbe wa mabaraza huundwa upya kwa viti vipya
+                            n8* matokeo = tenga(900);
+                            uchaguzi_matokeo(d, b, kabla, matokeo, 900);
+                            n8* m2 = tenga(1300);
+                            kama (imebadilika) { mfuatano_umbiza(m2, 1300, ui("The %s has been elected. Seats: %s A new government is formed from the majority."), d->baraza_jina[b], matokeo, 0, 0, 0, 0); }
+                            sivyo { mfuatano_umbiza(m2, 1300, ui("The %s has been elected. Seats: %s The government keeps its majority."), d->baraza_jina[b], matokeo, 0, 0, 0, 0); }
+                            n64 aina = UJUMBE_TAARIFA;
+                            kama (imebadilika) { aina = UJUMBE_TAHADHARI; }
+                            kikasha_ongeza(w_mchezaji->msaidizi, aina, zamu, tarehe_siku_ya_zamu(zamu), ui("Election results"), m2);
+                            achilia matokeo;
+                        }
+                    }
+                }
+                b = b + 1;
+            }
+        }
+        t = t + 1;
+    }
+}
+
+// Uchaguzi ujao wa baraza la kwanza linalochaguliwa: mwaka * 100 + mwezi, au 0.
+n64 uchaguzi_ujao(Dola* d, n64 taifa, n64 zamu) {
+    kama (d->tawala > 0 || d->vyama < 2 || uchaguzi_kura(d, taifa) >= 3) { rudisha 0; }
+    n64 mwaka = 0;
+    n64 mwezi = 0;
+    n64 siku = 0;
+    tarehe_ya_siku(tarehe_siku_ya_zamu(zamu), &mwaka, &mwezi, &siku);
+    n64 b = 0;
+    wakati (b < d->mabaraza) {
+        kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA) {
+            n64 muhula = uchaguzi_muhula(d, taifa, b);
+            n64 mw = uchaguzi_mwezi(taifa);
+            n64 y = mwaka;
+            kama (mwezi > mw) { y = y + 1; }
+            n64 hatua = 0;
+            wakati (uchaguzi_ni_mwaka(taifa, b, y, muhula) == 0 && hatua < 40) { y = y + 1; hatua = hatua + 1; }
+            rudisha y * 100 + mw;
+        }
+        b = b + 1;
+    }
+    rudisha 0;
+}
