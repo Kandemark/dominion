@@ -142,6 +142,7 @@ w0 hr_wiki(Mchezo* g, n64 zamu) {
     kama (hr_ipo == 0) { hr_anza(g); }
     n64 mwaka = hr_mwaka(zamu);
     n64 mchezaji = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+    hr_makampuni_wiki();
     n64 o = 0;
     wakati (o < HR_JUU) {
         kama (hr_hai(o)) {
@@ -184,6 +185,60 @@ w0 hr_wiki(Mchezo* g, n64 zamu) {
         o = o + 1;
     }
 }
+
+// ---------- makampuni ya kikoloni ----------
+//
+// Kila koloni ambalo historia yake ina kampuni yenye hati ya kulitawala, na
+// bado liko chini ya milki, lina kampuni hiyo kwenye soko la milki: ya
+// kilimo (mashamba) ikiwa koloni lilitumia kazi ya kulazimishwa, vinginevyo
+// ya biashara; dola hushika robo ya hisa. Ukingo wake hufuata koloni.
+
+n32 hr_ina_kampuni(n64 o) {
+    kama (hr_hai(o) == 0 || historia_ni_koloni[o] == 0) { rudisha 0; }
+    kama (ht_nasibu_ya_eneo(o, 3) % 100 < 45) { rudisha 1; }
+    rudisha 0;
+}
+
+// Unda makampuni ya kikoloni yasiyokuwepo bado (dunia mpya, au hifadhi ya zamani).
+w0 hr_makampuni_ya_kikoloni(Mchezo* g) {
+    kama (soko_kampuni_idadi == 0 || ht_ramani_ipo() == 0) { rudisha; }
+    n64 i = 0;
+    wakati (i < soko_kampuni_idadi) {
+        kama (soko_ni_kampuni_ya_kikoloni(soko_kampuni_pata(i)->mbegu)) { rudisha; }
+        i = i + 1;
+    }
+    n64 o = 0;
+    wakati (o < HR_JUU && o < MKZ_MAENEO_JUU) {
+        kama (hr_ina_kampuni(o)) {
+            n64 m = ht_taifa_la_eneo(o);
+            kama (m >= 0) {
+                n64 sekta = 6;
+                kama (hr_kazi_lazima(o)) { sekta = 5; }
+                mkz_unda_kampuni(g, m, sekta, MKZ_IMEORODHESHWA, SOKO_MBEGU_YA_KOLONI + o, 25, MKZ_W_DOLA, m, 250);
+            }
+        }
+        o = o + 1;
+    }
+}
+
+// Lengo la ukingo la kila kampuni ya kikoloni: +400 kwa kazi ya
+// kulazimishwa, na hushuka vuguvugu linapokua (uasi kamili: -500).
+w0 hr_makampuni_wiki() {
+    kama (mkz_ukoloni_lengo == 0) { mkz_ukoloni_lengo = tenga(8 * MKZ_MAENEO_JUU); }
+    weka_sifuri(mkz_ukoloni_lengo, 8 * MKZ_MAENEO_JUU);
+    n64 o = 0;
+    wakati (o < HR_JUU && o < MKZ_MAENEO_JUU) {
+        kama (hr_ina_kampuni(o)) {
+            n64 v = 500 - hr_nguvu[o];
+            kama (hr_kazi_lazima(o)) { v = v + 400; }
+            mkz_ukoloni_lengo[o] = v;
+        }
+        o = o + 1;
+    }
+}
+
+// Jina la kampuni ya kikoloni ya eneo o (sawa na lile la soko).
+w0 hr_jina_la_kampuni(n64 o, n8* nje) { soko_jina_la_kampuni(nje, SOKO_MBEGU_YA_KOLONI + o, 6, ""); }
 
 // Maeneo ya milki m yaliyo na vuguvugu (kwa orodha ya skrini); hurudisha idadi.
 n64 hr_maeneo_ya(n64 m, n64* nje, n64 juu) {
