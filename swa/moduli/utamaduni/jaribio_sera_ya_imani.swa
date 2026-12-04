@@ -1,0 +1,58 @@
+husisha { moduli/skrini/maktaba.swa }
+
+// jaribio_sera_ya_imani.swa -- katiba huongoza imani na lugha:
+//   1 dini ya dola (marekebisho HATI_ONGEZA) hukuza waumini wake kwa mwaka
+//   2 imani iliyokatazwa hufifia
+//   3 lugha rasmi hupata wasemaji
+//   4 yote hudumu katiba ikizalishwa upya (daftari la marekebisho)
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    ut_anza(g);
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, mimi);
+    Wahusika* w = skrini_mkutano_watu(g, mimi);
+    hati_taifa_la_mchezaji = mimi;
+    hati_hakikisha(d, w, mimi);
+    // imani mbili: ya kukuzwa (si kuu) na ya kukatazwa
+    n64 kuu = tm_kubwa(&tm_imani[mimi * TM_IMANI], TM_BILA_IMANI);
+    n64 kuza = (kuu + 1) % 8;
+    // imani ya kukatazwa: yenye waumini wengi zaidi isipokuwa kuu na ya kukuzwa
+    n64 kataza = 0 - 1;
+    n64 q = 0;
+    wakati (q < 8) {
+        kama (q != kuu && q != kuza && (kataza < 0 || tm_imani[mimi * TM_IMANI + q] > tm_imani[mimi * TM_IMANI + kataza])) { kataza = q; }
+        q = q + 1;
+    }
+    n64 lugha_kuu = tm_kubwa(&tm_lugha[mimi * TM_JAMII], TM_JAMII);
+    n64 lugha = (lugha_kuu + 1) % TM_JAMII;
+    hati_tumia(d, K_DINI_YA_DOLA * 1000, HATI_ONGEZA, kuza + 1, 1);
+    hati_tumia(d, K_IMANI_MARUFUKU * 1000 + kataza + 1, HATI_ONGEZA, 1, 2);
+    hati_tumia(d, K_LUGHA_RASMI * 1000, HATI_ONGEZA, lugha + 1, 3);
+    kama (hati_dini_ya_dola() != kuza || hati_imani_imekatazwa(kataza) == 0 || hati_lugha_rasmi() != lugha) { andika("SHINDWA: vifungu vipya havisomeki\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // katiba ikizalishwa upya, marekebisho hurudi
+    hati_taifa = 0 - 1;
+    hati_hakikisha(d, w, mimi);
+    kama (hati_dini_ya_dola() != kuza || hati_imani_imekatazwa(kataza) == 0 || hati_lugha_rasmi() != lugha) { andika("SHINDWA: marekebisho hayakudumu\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 kuza_kabla = tm_imani[mimi * TM_IMANI + kuza];
+    n64 kataza_kabla = tm_imani[mimi * TM_IMANI + kataza];
+    n64 lugha_kabla = tm_lugha[mimi * TM_JAMII + lugha];
+    n64 z = 0;
+    wakati (z < 52) { tm_wiki(g, 100 + z); z = z + 1; }
+    n64 kuza_baada = tm_imani[mimi * TM_IMANI + kuza];
+    n64 kataza_baada = tm_imani[mimi * TM_IMANI + kataza];
+    n64 lugha_baada = tm_lugha[mimi * TM_JAMII + lugha];
+    andika("dini ya dola %d -> %d, iliyokatazwa %d -> %d, lugha rasmi %d -> %d\n", kuza_kabla, kuza_baada, kataza_kabla, kataza_baada, lugha_kabla, lugha_baada);
+    kama (kuza_baada <= kuza_kabla) { andika("SHINDWA: dini ya dola haikukua\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    kama (kataza_kabla == 0 || kataza_baada >= kataza_kabla) { andika("SHINDWA: imani iliyokatazwa haikufifia\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    kama (lugha_baada <= lugha_kabla) { andika("SHINDWA: lugha rasmi haikupata wasemaji\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("sera_ya_imani: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}
