@@ -1,0 +1,848 @@
+husisha { moduli/utamaduni/vitabu.swa }
+
+// historia_ya_mataifa.swa -- historia kamili ya kila taifa kabla ya mwaka wa mwanzo.
+//
+// Kila taifa lina historia ya karne zake: watu wake walipofika, kuanzishwa
+// (au kutawaliwa na jirani na kujipatia uhuru), enzi za tawala mbalimbali na
+// jinsi kila moja ilivyoisha, nasaba na watawala wake kwa nambari zao, vita
+// vyenye majina na mikataba ya amani (tukio moja kwa pande zote mbili),
+// njaa, tauni, majanga, maasi, mifarakano ya imani, sheria, vyuo, mahekalu,
+// miji mikuu, kampuni za biashara, sarafu, wanafikra na wavumbuzi.
+//
+// Mambo matatu ya historia huandika katiba ya sasa (hati_fuata_historia):
+// imani iliyoasisiwa, imani iliyokatazwa kwa mateso, na lugha ya kuunganishwa.
+//
+// Msingi wa historia (mwaka wa kuanzishwa, wa katiba, aina ya utawala, imani)
+// hupigwa chapa mara moja mwanzoni mwa mchezo na kuhifadhiwa, ili historia
+// isibadilike dunia inapobadilika wakati wa mchezo.
+
+// ---------- aina za matukio ----------
+n64 HT_MAKAZI = 0;          // a jamii
+n64 HT_KUANZISHWA = 1;      // a mbegu ya mwanzilishi, b aina ya utawala
+n64 HT_CHINI_YA = 2;        // a jirani anayetawala
+n64 HT_UHURU = 3;           // a jirani, b mbegu ya kiongozi
+n64 HT_UTAWALA = 4;         // a aina mpya, b sababu (0 marekebisho, 1 mapinduzi, 2 mapinduzi ya kijeshi, 3 vita vya wenyewe, 4 mgogoro wa urithi)
+n64 HT_MTAWALA = 5;         // a mbegu ya jina, b nambari, c cheo * 10 + jinsi mtangulizi alivyoondoka
+n64 HT_KIONGOZI = 6;        // a mbegu ya jina, c cheo * 10
+n64 HT_NASABA = 7;          // a mbegu ya nasaba
+n64 HT_IMANI_IFIKA = 8;     // a imani
+n64 HT_IMANI = 9;           // a imani
+n64 HT_KANISA = 10;         // a imani
+n64 HT_MATESO = 11;         // a imani
+n64 HT_LUGHA = 12;          // a lugha
+n64 HT_VITA = 13;           // a adui, b ufunguo wa jozi, c namba ya vita
+n64 HT_AMANI = 14;          // kama HT_VITA
+n64 HT_NJAA = 15;           // c miaka
+n64 HT_TAUNI = 16;          // c asilimia waliokufa
+n64 HT_JANGA = 17;          // a aina (moto, tetemeko, mafuriko, ukame), b mji
+n64 HT_UASI = 18;           // a aina, b kiongozi, c 0 limezimwa / 1 madai yamesikilizwa
+n64 HT_MFARAKANO = 19;      // a imani
+n64 HT_SHERIA = 20;         // b jina
+n64 HT_CHUO = 21;           // b mji
+n64 HT_HEKALU = 22;         // a imani, b mji
+n64 HT_MJI_MKUU = 23;       // b mji
+n64 HT_BIASHARA = 24;       // b jina
+n64 HT_MFEREJI = 25;        // a aina, b jina
+n64 HT_SARAFU = 26;         // a 0 marekebisho / 1 kushusha thamani, b jina
+n64 HT_FILISI = 27;
+n64 HT_ENZI = 28;           // b mji
+n64 HT_MWANAFIKRA = 29;     // b jina, c kitabu
+n64 HT_SAFARI = 30;         // a aina, b jina
+n64 HT_NDOA = 31;           // a jirani
+n64 HT_MPAKA = 32;          // a jirani
+n64 HT_UVUMILIVU = 33;
+n64 HT_KATIBA = 34;         // a aina, b sababu
+n64 HT_UHAMIAJI = 35;       // a jamii
+// zamani: jina la "HT_VITA" lilikuwa pia la vita tu; HT_KUANZISHWA hubaki
+
+n64 HT_JUU = 480;           // matukio mengi zaidi kwa taifa
+
+n64* ht_aina = 0;
+n64* ht_mwaka = 0;
+n64* ht_a = 0;
+n64* ht_b = 0;
+n64* ht_c = 0;
+n64 ht_idadi = 0;
+n64 ht_taifa_la_orodha = -1;     // taifa ambalo orodha imejengwa kwake
+
+// enzi za tawala (kwa ukurasa wa historia)
+n64 HT_ENZI_JUU = 12;
+n64* ht_enzi_mwaka = 0;
+n64* ht_enzi_aina = 0;
+n64 ht_enzi_idadi = 0;
+
+n64 ht_nasibu(n64 t, n64 chumvi) { rudisha dola_nasibu(tm_mbegu_ya_dunia() * 131 + t * 7919 + chumvi * 104729, 9700 + chumvi % 89); }
+
+n64 ht_mwaka_wa_mwanzo() { rudisha TAREHE_MWAKA_WA_MWANZO; }
+
+n64 ht_kuanzishwa(Dola* d) { rudisha ht_mwaka_wa_mwanzo() - d->umri_wa_dola; }
+n64 ht_katiba(Dola* d) { rudisha ht_mwaka_wa_mwanzo() - d->umri_wa_katiba; }
+
+// Imani kuu ya taifa t (-1 bila imani).
+n64 ht_imani(n64 t) { rudisha vt_imani_kuu(t); }
+
+// Mwaka taifa lilipoingia imani yake kuu (kabla au baada ya kuanzishwa).
+n64 ht_mwaka_wa_imani_kwa(n64 t, n64 mwanzo) {
+    n64 umri = ht_mwaka_wa_mwanzo() - mwanzo;
+    n64 r = ht_nasibu(t, 1) % 3;
+    kama (r == 0) { rudisha mwanzo - 50 - ht_nasibu(t, 2) % 400; }   // imani ya mababu
+    rudisha mwanzo + 5 + ht_nasibu(t, 3) % (umri / 2 + 10);
+}
+n64 ht_mwaka_wa_imani(Dola* d, n64 t) { rudisha ht_mwaka_wa_imani_kwa(t, ht_kuanzishwa(d)); }
+
+// Je, imani kuu imeasisiwa kama imani ya dola? Nafasi hukua kwa mila ya
+// wenye mamlaka na wingi wa waumini. Mwaka, au 0.
+n64 ht_kanisa(Dola* d, n64 t) {
+    n64 f = ht_imani(t);
+    kama (f < 0 || tm_imani == 0 || t >= tm_mataifa) { rudisha 0; }
+    kama (d->aina == DOLA_UTAWALA_WA_KIDINI) { rudisha 0; }     // dola la kidini: kutoka maandiko
+    n64 hisa = tm_imani[t * TM_IMANI + f];
+    n64 mila = dola_msimamo(d, MHIMILI_MILA, 1);
+    // nafasi hukua kwa mila na wingi wa waumini; si kila taifa la kimila
+    n64 alama = mila + (hisa / 1000 - 50);
+    kama (hisa < 50000 || alama < 50 + ht_nasibu(t, 30) % 90) { rudisha 0; }
+    n64 y = ht_mwaka_wa_imani(d, t) + 20 + ht_nasibu(t, 4) % 120;
+    kama (y < ht_kuanzishwa(d)) { y = ht_kuanzishwa(d) + ht_nasibu(t, 5) % 30; }
+    kama (y >= ht_mwaka_wa_mwanzo()) { y = ht_mwaka_wa_mwanzo() - 1 - ht_nasibu(t, 6) % 10; }
+    rudisha y;
+}
+
+// Imani iliyokatazwa kwa mateso (imani ya pili kwa ukubwa), au -1; *mwaka.
+n64 ht_mateso(Dola* d, n64 t, n64* mwaka) {
+    *mwaka = 0;
+    n64 kanisa = ht_kanisa(d, t);
+    kama (kanisa == 0) { rudisha 0 - 1; }
+    n64 mila = dola_msimamo(d, MHIMILI_MILA, 1);
+    n64 uhuru = dola_msimamo(d, MHIMILI_UHURU, 1);
+    kama (mila - uhuru < 40 + ht_nasibu(t, 31) % 90) { rudisha 0 - 1; }
+    n64 f = ht_imani(t);
+    n64 pili = 0 - 1;
+    n64 i = 0;
+    wakati (i < TM_BILA_IMANI) {
+        kama (i != f && tm_imani[t * TM_IMANI + i] > 2000 && (pili < 0 || tm_imani[t * TM_IMANI + i] > tm_imani[t * TM_IMANI + pili])) { pili = i; }
+        i = i + 1;
+    }
+    kama (pili < 0) { rudisha 0 - 1; }
+    n64 y = kanisa + 10 + ht_nasibu(t, 7) % 80;
+    kama (y >= ht_mwaka_wa_mwanzo()) { y = ht_mwaka_wa_mwanzo() - 1 - ht_nasibu(t, 8) % 5; }
+    *mwaka = y;
+    rudisha pili;
+}
+
+// Lugha rasmi tangu kuunganishwa, au -1; *mwaka.
+n64 ht_lugha(Dola* d, n64 t, n64* mwaka) {
+    *mwaka = 0;
+    kama (tm_lugha == 0 || t >= tm_mataifa) { rudisha 0 - 1; }
+    n64 l = tm_kubwa(&tm_lugha[t * TM_JAMII], TM_JAMII);
+    n64 hisa = tm_lugha[t * TM_JAMII + l];
+    n64 taifa_m = dola_msimamo(d, MHIMILI_TAIFA, 1);
+    kama (hisa < 55000 || taifa_m < 15) { rudisha 0 - 1; }
+    n64 y = ht_kuanzishwa(d) + 30 + ht_nasibu(t, 9) % (d->umri_wa_dola / 2 + 30);
+    kama (y >= ht_mwaka_wa_mwanzo()) { y = ht_mwaka_wa_mwanzo() - 1 - ht_nasibu(t, 10) % 20; }
+    *mwaka = y;
+    rudisha l;
+}
+
+// Piga chapa msingi wa historia (mara moja kwa dunia; hifadhi huuhifadhi).
+w0 ht_tangaza_kwa_katiba(Mchezo* g) {
+    hati_historia_tenga();
+    ht_taifa_la_orodha = 0 - 1;
+    kama (hati_historia_ipo) { rudisha; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    wakati (t < HATI_MATAIFA_JUU) {
+        hati_historia_kanisa[t] = 0;
+        hati_historia_marufuku[t] = 0 - 1;
+        hati_historia_lugha[t] = 0 - 1;
+        hati_historia_imani[t] = 0 - 1;
+        hati_historia_aina[t] = 0;
+        hati_historia_mwanzo[t] = ht_mwaka_wa_mwanzo();
+        hati_historia_katiba[t] = ht_mwaka_wa_mwanzo();
+        kama (t < tm->idadi) {
+            Dola* d = skrini_siasa_dola(g, t);
+            kama (d != 0) {
+                hati_historia_kanisa[t] = ht_kanisa(d, t);
+                n64 y = 0;
+                hati_historia_marufuku[t] = ht_mateso(d, t, &y);
+                hati_historia_marufuku_mwaka[t] = y;
+                hati_historia_lugha[t] = ht_lugha(d, t, &y);
+                hati_historia_lugha_mwaka[t] = y;
+                hati_historia_imani[t] = ht_imani(t);
+                hati_historia_aina[t] = d->aina;
+                hati_historia_mwanzo[t] = ht_kuanzishwa(d);
+                hati_historia_katiba[t] = ht_katiba(d);
+            }
+        }
+        t = t + 1;
+    }
+    hati_historia_ipo = 1;
+}
+
+// ---------- vipande vya majina ----------
+
+// Jina kutoka mbegu (mzizi wa lugha ya dunia).
+w0 ht_jina(n64 mbegu, n8* nje) { tm_mzizi(nje, mbegu * 31 + 17); }
+
+// Nambari za Kirumi (1..39).
+w0 ht_rumi(n64 n, n8* nje) {
+    n64 i = 0;
+    wakati (n >= 10) { nje[i] = 88; i = i + 1; n = n - 10; }                     // X
+    kama (n == 9) { nje[i] = 73; nje[i + 1] = 88; i = i + 2; n = 0; }            // IX
+    kama (n >= 5) { nje[i] = 86; i = i + 1; n = n - 5; }                         // V
+    kama (n == 4) { nje[i] = 73; nje[i + 1] = 86; i = i + 2; n = 0; }            // IV
+    wakati (n > 0) { nje[i] = 73; i = i + 1; n = n - 1; }                        // I
+    nje[i] = 0;
+}
+
+// Je, aina ya utawala ni ya nasaba (urithi)?
+n32 ht_ni_nasaba(n64 aina) {
+    kama (aina == DOLA_UFALME_WA_KATIBA) { rudisha 1; }
+    kama (aina == DOLA_UFALME_KAMILI) { rudisha 1; }
+    kama (aina == DOLA_MILKI) { rudisha 1; }
+    kama (aina == DOLA_MUUNGANO_WA_KABILA) { rudisha 1; }
+    rudisha 0;
+}
+
+// Cheo cha mkuu kwa aina ya utawala (0..11).
+n64 ht_cheo(n64 aina) {
+    kama (ht_ni_nasaba(aina) && aina != DOLA_MILKI && aina != DOLA_MUUNGANO_WA_KABILA) { rudisha 0; }   // Mfalme
+    kama (aina == DOLA_UFALME_WA_KUCHAGULIWA) { rudisha 0; }
+    kama (aina == DOLA_JUMUIYA_YA_WAUNGWANA) { rudisha 0; }
+    kama (aina == DOLA_MILKI) { rudisha 1; }
+    kama (aina == DOLA_MUUNGANO_WA_KABILA) { rudisha 2; }
+    kama (aina == DOLA_MUUNGANO_WA_DOLA) { rudisha 2; }
+    kama (aina == DOLA_UTAWALA_WA_KIDINI) { rudisha 3; }
+    kama (aina == DOLA_JAMHURI_YA_WAFANYABIASHARA) { rudisha 5; }
+    kama (aina == DOLA_UTAWALA_WA_KIJESHI) { rudisha 6; }
+    kama (aina == DOLA_UDIKTETA) { rudisha 7; }
+    kama (aina == DOLA_CHAMA_KIMOJA) { rudisha 8; }
+    kama (aina == DOLA_UTAWALA_WA_WATAALAMU) { rudisha 9; }
+    kama (aina == DOLA_SERIKALI_YA_MPITO) { rudisha 10; }
+    kama (aina == DOLA_BILA_SERIKALI) { rudisha 11; }
+    rudisha 4;                                                       // Rais
+}
+
+n8* ht_cheo_jina(n64 cheo, n32 mke) {
+    kama (cheo == 0) { kama (mke) { rudisha ui("Queen"); } rudisha ui("King"); }
+    kama (cheo == 1) { kama (mke) { rudisha ui("Empress"); } rudisha ui("Emperor"); }
+    kama (cheo == 2) { rudisha ui("High Chief"); }
+    kama (cheo == 3) { kama (mke) { rudisha ui("High Priestess"); } rudisha ui("High Priest"); }
+    kama (cheo == 5) { rudisha ui("Doge"); }
+    kama (cheo == 6) { rudisha ui("General"); }
+    kama (cheo == 7) { kama (mke) { rudisha ui("Lady Protector"); } rudisha ui("Lord Protector"); }
+    kama (cheo == 8) { rudisha ui("Chairman"); }
+    kama (cheo == 9) { rudisha ui("Chancellor"); }
+    kama (cheo == 10) { rudisha ui("Regent"); }
+    kama (cheo == 11) { rudisha ui("Speaker"); }
+    rudisha ui("President");
+}
+
+// Jina la enzi: "Kingdom", "Empire", ... (kwa "The Kingdom of X").
+n8* ht_enzi_jina(n64 aina) {
+    kama (aina == DOLA_MILKI) { rudisha ui("Empire"); }
+    kama (aina == DOLA_MUUNGANO_WA_KABILA) { rudisha ui("Tribal Confederacy"); }
+    kama (aina == DOLA_MUUNGANO_WA_DOLA) { rudisha ui("Confederation"); }
+    kama (aina == DOLA_UTAWALA_WA_KIDINI) { rudisha ui("Holy State"); }
+    kama (aina == DOLA_JAMHURI_YA_WAFANYABIASHARA) { rudisha ui("Merchant Republic"); }
+    kama (aina == DOLA_JUMUIYA_YA_WAUNGWANA) { rudisha ui("Commonwealth"); }
+    kama (aina == DOLA_UTAWALA_WA_KIJESHI) { rudisha ui("Military Regime"); }
+    kama (aina == DOLA_UDIKTETA) { rudisha ui("Protectorate"); }
+    kama (aina == DOLA_CHAMA_KIMOJA) { rudisha ui("People's State"); }
+    kama (aina == DOLA_UTAWALA_WA_WATAALAMU) { rudisha ui("Technocracy"); }
+    kama (aina == DOLA_SERIKALI_YA_MPITO) { rudisha ui("Provisional Government"); }
+    kama (aina == DOLA_BILA_SERIKALI) { rudisha ui("Free Commune"); }
+    kama (aina == DOLA_DEMOKRASIA_YA_MOJA_KWA_MOJA) { rudisha ui("Assembly State"); }
+    kama (aina == DOLA_UFALME_WA_KATIBA) { rudisha ui("Kingdom"); }
+    kama (aina == DOLA_UFALME_KAMILI) { rudisha ui("Kingdom"); }
+    kama (aina == DOLA_UFALME_WA_KUCHAGULIWA) { rudisha ui("Elective Kingdom"); }
+    rudisha ui("Republic");
+}
+
+// ---------- kujenga orodha ----------
+
+w0 ht_tenga() {
+    kama (ht_aina != 0) { rudisha; }
+    ht_aina = tenga(8 * HT_JUU);
+    ht_mwaka = tenga(8 * HT_JUU);
+    ht_a = tenga(8 * HT_JUU);
+    ht_b = tenga(8 * HT_JUU);
+    ht_c = tenga(8 * HT_JUU);
+    ht_enzi_mwaka = tenga(8 * HT_ENZI_JUU);
+    ht_enzi_aina = tenga(8 * HT_ENZI_JUU);
+}
+
+w0 ht_ongeza(n64 aina, n64 mwaka, n64 a, n64 b, n64 c) {
+    kama (ht_idadi >= HT_JUU) { rudisha; }
+    kama (mwaka >= ht_mwaka_wa_mwanzo()) { mwaka = ht_mwaka_wa_mwanzo() - 1; }   // historia ni kabla ya mchezo
+    ht_aina[ht_idadi] = aina;
+    ht_mwaka[ht_idadi] = mwaka;
+    ht_a[ht_idadi] = a;
+    ht_b[ht_idadi] = b;
+    ht_c[ht_idadi] = c;
+    ht_idadi = ht_idadi + 1;
+}
+
+// Aina ya utawala ya enzi ya zamani (kulingana na karne).
+n64 ht_aina_ya_zamani(n64 t, n64 i, n64 mwaka) {
+    n64 r = ht_nasibu(t, 200 + i) % 100;
+    kama (mwaka < 1500) {
+        kama (r < 25) { rudisha DOLA_MUUNGANO_WA_KABILA; }
+        kama (r < 60) { rudisha DOLA_UFALME_KAMILI; }
+        kama (r < 70) { rudisha DOLA_UFALME_WA_KUCHAGULIWA; }
+        kama (r < 82) { rudisha DOLA_MILKI; }
+        kama (r < 90) { rudisha DOLA_UTAWALA_WA_KIDINI; }
+        kama (r < 95) { rudisha DOLA_JUMUIYA_YA_WAUNGWANA; }
+        rudisha DOLA_JAMHURI_YA_WAFANYABIASHARA;
+    }
+    kama (mwaka < 1780) {
+        kama (r < 40) { rudisha DOLA_UFALME_KAMILI; }
+        kama (r < 50) { rudisha DOLA_MILKI; }
+        kama (r < 58) { rudisha DOLA_UFALME_WA_KUCHAGULIWA; }
+        kama (r < 66) { rudisha DOLA_JUMUIYA_YA_WAUNGWANA; }
+        kama (r < 74) { rudisha DOLA_JAMHURI_YA_WAFANYABIASHARA; }
+        kama (r < 80) { rudisha DOLA_UTAWALA_WA_KIDINI; }
+        kama (r < 88) { rudisha DOLA_UFALME_WA_KATIBA; }
+        kama (r < 94) { rudisha DOLA_MUUNGANO_WA_DOLA; }
+        rudisha DOLA_UDIKTETA;
+    }
+    kama (r < 22) { rudisha DOLA_UFALME_WA_KATIBA; }
+    kama (r < 34) { rudisha DOLA_UFALME_KAMILI; }
+    kama (r < 46) { rudisha DOLA_JAMHURI_YA_RAIS; }
+    kama (r < 56) { rudisha DOLA_JAMHURI_YA_BUNGE; }
+    kama (r < 66) { rudisha DOLA_UTAWALA_WA_KIJESHI; }
+    kama (r < 76) { rudisha DOLA_UDIKTETA; }
+    kama (r < 84) { rudisha DOLA_CHAMA_KIMOJA; }
+    kama (r < 92) { rudisha DOLA_MILKI; }
+    rudisha DOLA_SERIKALI_YA_MPITO;
+}
+
+// Sababu ya mabadiliko kutoka aina `kabla` kwenda `baada`.
+n64 ht_sababu(n64 t, n64 i, n64 kabla, n64 baada) {
+    n64 r = ht_nasibu(t, 260 + i) % 100;
+    kama (baada == DOLA_UTAWALA_WA_KIJESHI || baada == DOLA_UDIKTETA) { kama (r < 70) { rudisha 2; } rudisha 3; }
+    kama (ht_ni_nasaba(kabla) && ht_ni_nasaba(baada) == 0) { kama (r < 60) { rudisha 1; } rudisha 3; }
+    kama (ht_ni_nasaba(kabla) && ht_ni_nasaba(baada)) { kama (r < 50) { rudisha 4; } rudisha 0; }
+    kama (r < 45) { rudisha 0; }
+    kama (r < 75) { rudisha 1; }
+    rudisha 3;
+}
+
+// Watawala wa enzi moja [y0, y1).
+w0 ht_jenga_watawala(n64 t, n64 enzi, n64 aina, n64 y0, n64 y1) {
+    n64 cheo = ht_cheo(aina);
+    kama (ht_ni_nasaba(aina)) {
+        n64 nasaba = ht_nasibu(t, 300 + enzi);
+        n64 hesabu[4];
+        hesabu[0] = 0; hesabu[1] = 0; hesabu[2] = 0; hesabu[3] = 0;
+        n64 y = y0;
+        n64 k = 0;
+        n64 jinsi = 0;
+        kama (enzi > 0) { ht_ongeza(HT_NASABA, y0, nasaba, 0, 0); }
+        wakati (y < y1 && k < 60) {
+            n64 r = ht_nasibu(t * 100 + enzi, 400 + k);
+            // nasaba mpya ndani ya enzi baada ya mgogoro wa urithi
+            kama (k > 2 && r % 100 < 9) {
+                nasaba = ht_nasibu(t, 500 + enzi * 64 + k);
+                hesabu[0] = 0; hesabu[1] = 0; hesabu[2] = 0; hesabu[3] = 0;
+                ht_ongeza(HT_NASABA, y, nasaba, 1, 0);
+            }
+            n64 j = (r / 7) % 4;
+            hesabu[j] = hesabu[j] + 1;
+            n64 jina = nasaba * 4 + j;
+            n32 mke = 0;
+            kama ((r / 31) % 100 < 18) { mke = 1; }
+            ht_ongeza(HT_MTAWALA, y, jina, hesabu[j], cheo * 10 + jinsi + 100 * mke);
+            n64 utawala = 3 + (r / 101) % 34;
+            y = y + utawala;
+            n64 q = (r / 1009) % 100;
+            jinsi = 0;
+            kama (q >= 62) { jinsi = 1; }
+            kama (q >= 72) { jinsi = 2; }
+            kama (q >= 82) { jinsi = 3; }
+            kama (q >= 92) { jinsi = 4; }
+            k = k + 1;
+        }
+        rudisha;
+    }
+    // si nasaba: viongozi wanaojulikana zaidi
+    n64 y = y0 + 1;
+    n64 k = 0;
+    wakati (y < y1 && k < 40) {
+        n64 r = ht_nasibu(t * 100 + enzi, 600 + k);
+        n32 mke = 0;
+        kama ((r / 31) % 100 < 15) { mke = 1; }
+        kama (r % 100 < 65) { ht_ongeza(HT_KIONGOZI, y, r, 0, cheo * 10 + 100 * mke); }
+        y = y + 4 + (r / 101) % 16;
+        k = k + 1;
+    }
+}
+
+// Enzi za tawala kuanzia kuanzishwa hadi katiba ya sasa, kisha hadi mwanzo.
+w0 ht_jenga_enzi(n64 t, n64 mwanzo, n64 katiba, n64 aina_sasa) {
+    n64 S = ht_mwaka_wa_mwanzo();
+    ht_enzi_idadi = 0;
+    n64 urefu = katiba - mwanzo;
+    n64 zamani = 0;
+    kama (urefu > 30) { zamani = 1 + urefu / 160 + ht_nasibu(t, 11) % 2; }
+    kama (zamani > 5) { zamani = 5; }
+    n64 kabla = 0 - 1;
+    n64 i = 0;
+    n64 y = mwanzo;
+    wakati (i < zamani) {
+        n64 mwisho = mwanzo + ((i + 1) * urefu) / zamani;
+        kama (i > 0) {
+            n64 kupotoka = ht_nasibu(t, 220 + i) % (urefu / (zamani * 3) + 1);
+            y = y + kupotoka;
+        }
+        n64 aina = ht_aina_ya_zamani(t, i, y);
+        n64 jaribu = 0;
+        wakati ((aina == kabla || (i == zamani - 1 && aina == aina_sasa)) && jaribu < 6) { aina = ht_aina_ya_zamani(t, i + 10 * (jaribu + 1), y); jaribu = jaribu + 1; }
+        kama (i == 0) { ht_ongeza(HT_KUANZISHWA, mwanzo, ht_nasibu(t, 12), aina, 0); }
+        sivyo { ht_ongeza(HT_UTAWALA, y, aina, ht_sababu(t, i, kabla, aina), 0); }
+        ht_enzi_mwaka[ht_enzi_idadi] = y;
+        ht_enzi_aina[ht_enzi_idadi] = aina;
+        ht_enzi_idadi = ht_enzi_idadi + 1;
+        ht_jenga_watawala(t, i, aina, y, mwisho);
+        kabla = aina;
+        y = mwisho;
+        i = i + 1;
+    }
+    kama (zamani == 0) { ht_ongeza(HT_KUANZISHWA, mwanzo, ht_nasibu(t, 12), aina_sasa, 0); }
+    sivyo { ht_ongeza(HT_KATIBA, katiba, aina_sasa, ht_sababu(t, 9, kabla, aina_sasa), 0); }
+    ht_enzi_mwaka[ht_enzi_idadi] = katiba;
+    kama (zamani == 0) { ht_enzi_mwaka[ht_enzi_idadi] = mwanzo; }
+    ht_enzi_aina[ht_enzi_idadi] = aina_sasa;
+    ht_enzi_idadi = ht_enzi_idadi + 1;
+    n64 y0 = katiba;
+    kama (zamani == 0) { y0 = mwanzo; }
+    ht_jenga_watawala(t, 11, aina_sasa, y0, S);
+}
+
+// Majirani: jirani wa t au t ni jirani wake.
+n32 ht_ni_jirani(n64 t, n64 o) {
+    kama (ut_jirani == 0 || t == o) { rudisha 0; }
+    n64 j = 0;
+    wakati (j < UT_JIRANI) {
+        kama (ut_jirani[t * UT_JIRANI + j] == o) { rudisha 1; }
+        kama (ut_jirani[o * UT_JIRANI + j] == t) { rudisha 1; }
+        j = j + 1;
+    }
+    rudisha 0;
+}
+
+// Vita vya jozi (ufunguo = chini * 1000 + juu): muda na matokeo kwa `chini`.
+n64 ht_vita_muda(n64 ufunguo, n64 i) {
+    n64 r = ht_nasibu(ufunguo + 600000, 700 + i) % 100;
+    kama (r < 45) { rudisha 1 + r % 3; }
+    kama (r < 85) { rudisha 3 + r % 6; }
+    kama (r < 97) { rudisha 8 + r % 13; }
+    rudisha 30;
+}
+n64 ht_vita_matokeo(n64 ufunguo, n64 i) { rudisha ht_nasibu(ufunguo + 600000, 720 + i) % 3; }
+
+// Vita vya t na majirani wake, kila kimoja na amani yake.
+w0 ht_jenga_vita(Mchezo* g, n64 t, n64 S) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 o = 0;
+    wakati (o < tm->idadi && o < HATI_MATAIFA_JUU) {
+        kama (ht_ni_jirani(t, o)) {
+            n64 chini = t;
+            n64 juu = o;
+            kama (o < t) { chini = o; juu = t; }
+            n64 ufunguo = chini * 1000 + juu;
+            n64 mwanzo = hati_historia_mwanzo[t];
+            kama (hati_historia_mwanzo[o] > mwanzo) { mwanzo = hati_historia_mwanzo[o]; }
+            n64 y = mwanzo + 5 + ht_nasibu(ufunguo + 600000, 740) % 60;
+            n64 i = 0;
+            wakati (y < S - 2 && i < 12) {
+                kama (ht_nasibu(ufunguo + 600000, 760 + i) % 100 < 60) {
+                    n64 muda = ht_vita_muda(ufunguo, i);
+                    kama (y + muda >= S) { muda = S - 1 - y; }
+                    kama (muda < 1) { muda = 1; }
+                    ht_ongeza(HT_VITA, y, o, ufunguo, i);
+                    ht_ongeza(HT_AMANI, y + muda, o, ufunguo, i);
+                    y = y + muda;
+                }
+                y = y + 20 + ht_nasibu(ufunguo + 600000, 780 + i) % 90;
+                i = i + 1;
+            }
+        }
+        o = o + 1;
+    }
+}
+
+// Jirani mmoja wa t kwa nasibu (au -1).
+n64 ht_jirani_mmoja(n64 t, n64 chumvi) {
+    kama (ut_jirani == 0) { rudisha 0 - 1; }
+    n64 k = ht_nasibu(t, chumvi) % UT_JIRANI;
+    n64 hatua = 0;
+    wakati (hatua < UT_JIRANI) {
+        n64 o = ut_jirani[t * UT_JIRANI + (k + hatua) % UT_JIRANI];
+        kama (o >= 0) { rudisha o; }
+        hatua = hatua + 1;
+    }
+    rudisha 0 - 1;
+}
+
+// Matukio ya kila muongo (njaa, maasi, sheria, vyuo ...).
+w0 ht_jenga_miongo(n64 t, n64 kuanzia, n64 S, n64 imani) {
+    n64 y = kuanzia + 6 + ht_nasibu(t, 800) % 8;
+    n64 k = 0;
+    wakati (y < S && k < 200) {
+        n64 r = ht_nasibu(t * 1000 + k, 810);
+        kama (r % 100 < 46) {
+            n64 w = (r / 100) % 100;
+            n64 jina = r / 10000;
+            n64 a = (r / 7) % 5;
+            n64 o = ht_jirani_mmoja(t, 820 + k);
+            kama (w < 10) { ht_ongeza(HT_NJAA, y, 0, 0, 1 + a % 4); }
+            kama (w >= 10 && w < 16) { ht_ongeza(HT_TAUNI, y, 0, 0, 5 + (r / 13) % 36); }
+            kama (w >= 16 && w < 26) { ht_ongeza(HT_JANGA, y, a % 4, jina, 0); }
+            kama (w >= 26 && w < 40) { ht_ongeza(HT_UASI, y, a, jina, (r / 11) % 2); }
+            kama (w >= 40 && w < 45) { ht_ongeza(HT_SHERIA, y, 0, jina, 0); }
+            kama (w >= 45 && w < 50) { ht_ongeza(HT_CHUO, y, 0, jina, 0); }
+            kama (w >= 50 && w < 56 && imani >= 0) { ht_ongeza(HT_HEKALU, y, imani, jina, 0); }
+            kama (w >= 56 && w < 59) { ht_ongeza(HT_MJI_MKUU, y, 0, jina, 0); }
+            kama (w >= 59 && w < 64) { ht_ongeza(HT_BIASHARA, y, 0, jina, 0); }
+            kama (w >= 64 && w < 70) { ht_ongeza(HT_MFEREJI, y, a % 3, jina, 0); }
+            kama (w >= 70 && w < 76) { ht_ongeza(HT_SARAFU, y, a % 2, jina, 0); }
+            kama (w >= 76 && w < 79) { ht_ongeza(HT_FILISI, y, 0, 0, 0); }
+            kama (w >= 79 && w < 83) { ht_ongeza(HT_ENZI, y, 0, jina, 0); }
+            kama (w >= 83 && w < 89) { ht_ongeza(HT_MWANAFIKRA, y, 0, jina, (r / 17) % 10); }
+            kama (w >= 89 && w < 92) { ht_ongeza(HT_SAFARI, y, a % 2, jina, 0); }
+            kama (w >= 92 && w < 96 && o >= 0) { ht_ongeza(HT_NDOA, y, o, 0, 0); }
+            kama (w >= 96 && o >= 0) { ht_ongeza(HT_MPAKA, y, o, 0, 0); }
+        }
+        y = y + 7 + ht_nasibu(t * 1000 + k, 830) % 7;
+        k = k + 1;
+    }
+}
+
+// Watu, imani na lugha.
+w0 ht_jenga_watu(n64 t, n64 mwanzo, n64 S) {
+    // watu wakuu wa taifa walifika lini
+    kama (tm_jamii != 0 && t < tm_mataifa) {
+        n64 j = tm_kubwa(&tm_jamii[t * TM_JAMII], TM_JAMII);
+        ht_ongeza(HT_MAKAZI, mwanzo - 80 - ht_nasibu(t, 840) % 500, j, ht_nasibu(t, 841), 0);
+        // jamii ya pili ilihamia baadaye
+        n64 pili = 0 - 1;
+        n64 i = 0;
+        wakati (i < TM_JAMII) {
+            kama (i != j && tm_jamii[t * TM_JAMII + i] > 60000 && (pili < 0 || tm_jamii[t * TM_JAMII + i] > tm_jamii[t * TM_JAMII + pili])) { pili = i; }
+            i = i + 1;
+        }
+        kama (pili >= 0) { ht_ongeza(HT_UHAMIAJI, mwanzo + ht_nasibu(t, 842) % (S - mwanzo + 1), pili, 0, 0); }
+    }
+    n64 f = hati_historia_imani[t];
+    kama (f >= 0) {
+        n64 yi = ht_mwaka_wa_imani_kwa(t, mwanzo);
+        ht_ongeza(HT_IMANI_IFIKA, yi - 15 - ht_nasibu(t, 843) % 60, f, ht_nasibu(t, 844), 0);
+        ht_ongeza(HT_IMANI, yi, f, 0, 0);
+        kama (ht_nasibu(t, 845) % 100 < 45 && yi + 60 < S) { ht_ongeza(HT_MFARAKANO, yi + 60 + ht_nasibu(t, 846) % (S - yi - 59), f, 0, 0); }
+    }
+    kama (hati_historia_kanisa[t] > 0) { ht_ongeza(HT_KANISA, hati_historia_kanisa[t], f, 0, 0); }
+    kama (hati_historia_marufuku[t] >= 0) { ht_ongeza(HT_MATESO, hati_historia_marufuku_mwaka[t], hati_historia_marufuku[t], 0, 0); }
+    sivyo { kama (f >= 0 && ht_nasibu(t, 847) % 100 < 30 && S - mwanzo > 60) { ht_ongeza(HT_UVUMILIVU, S - 5 - ht_nasibu(t, 848) % (S - mwanzo - 50), 0, 0, 0); } }
+    kama (hati_historia_lugha[t] >= 0) { ht_ongeza(HT_LUGHA, hati_historia_lugha_mwaka[t], hati_historia_lugha[t], 0, 0); }
+}
+
+// Mataifa machanga: watu wao walitawaliwa na jirani mkongwe kabla ya uhuru.
+w0 ht_jenga_utawala_wa_jirani(n64 t, n64 mwanzo) {
+    kama (ht_mwaka_wa_mwanzo() - mwanzo > 140 || ut_jirani == 0) { rudisha; }
+    n64 bora = 0 - 1;
+    n64 j = 0;
+    wakati (j < UT_JIRANI) {
+        n64 o = ut_jirani[t * UT_JIRANI + j];
+        kama (o >= 0 && hati_historia_mwanzo[o] < mwanzo - 80 && (bora < 0 || hati_historia_mwanzo[o] < hati_historia_mwanzo[bora])) { bora = o; }
+        j = j + 1;
+    }
+    kama (bora < 0) { rudisha; }
+    n64 tangu = mwanzo - 60 - ht_nasibu(t, 850) % 200;
+    kama (tangu < hati_historia_mwanzo[bora]) { tangu = hati_historia_mwanzo[bora] + 5; }
+    ht_ongeza(HT_CHINI_YA, tangu, bora, 0, 0);
+    ht_ongeza(HT_UASI, mwanzo - 3 - ht_nasibu(t, 851) % 30, 2, ht_nasibu(t, 852), 0);
+    ht_ongeza(HT_UHURU, mwanzo, bora, ht_nasibu(t, 853), 0);
+}
+
+// Jenga historia ya taifa t kwenye orodha (ht_*), imepangwa kwa mwaka.
+w0 ht_jenga(Mchezo* g, n64 t) {
+    ht_tenga();
+    kama (ht_taifa_la_orodha == t) { rudisha; }
+    ht_idadi = 0;
+    ht_enzi_idadi = 0;
+    ht_taifa_la_orodha = t;
+    kama (hati_historia_ipo == 0 || t < 0 || t >= HATI_MATAIFA_JUU) { rudisha; }
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 mwanzo = hati_historia_mwanzo[t];
+    n64 katiba = hati_historia_katiba[t];
+    kama (katiba < mwanzo) { katiba = mwanzo; }
+    ht_jenga_utawala_wa_jirani(t, mwanzo);
+    ht_jenga_watu(t, mwanzo, S);
+    ht_jenga_enzi(t, mwanzo, katiba, hati_historia_aina[t]);
+    ht_jenga_vita(g, t, S);
+    n64 kuanzia = mwanzo;
+    kama (ht_idadi > 0 && ht_aina[0] == HT_CHINI_YA) { kuanzia = ht_mwaka[0]; }
+    ht_jenga_miongo(t, kuanzia, S, hati_historia_imani[t]);
+    // panga kwa mwaka (insertion sort; mpangilio wa kuongezwa hubaki kwa mwaka mmoja)
+    n64 i = 1;
+    wakati (i < ht_idadi) {
+        n64 ai = ht_aina[i]; n64 yi = ht_mwaka[i]; n64 a = ht_a[i]; n64 b = ht_b[i]; n64 c = ht_c[i];
+        n64 j = i - 1;
+        wakati (j >= 0 && ht_mwaka[j] > yi) {
+            ht_aina[j + 1] = ht_aina[j]; ht_mwaka[j + 1] = ht_mwaka[j]; ht_a[j + 1] = ht_a[j]; ht_b[j + 1] = ht_b[j]; ht_c[j + 1] = ht_c[j];
+            j = j - 1;
+        }
+        ht_aina[j + 1] = ai; ht_mwaka[j + 1] = yi; ht_a[j + 1] = a; ht_b[j + 1] = b; ht_c[j + 1] = c;
+        i = i + 1;
+    }
+}
+
+// Upatanifu na jaribio la zamani: nakili orodha kwenye safu (hadi `juu`).
+n64 ht_matukio(Mchezo* g, n64 t, n64* aina, n64* miaka, n64* hoja, n64 juu) {
+    ht_jenga(g, t);
+    n64 n = 0;
+    wakati (n < ht_idadi && n < juu) { aina[n] = ht_aina[n]; miaka[n] = ht_mwaka[n]; hoja[n] = ht_a[n]; n = n + 1; }
+    rudisha n;
+}
+
+// ---------- maandishi ----------
+
+// "a Republic" / "an Empire".
+w0 ht_na_kibainishi(n8* jina, n8* nje, n64 uwezo) {
+    n64 herufi = jina[0];
+    kama (herufi >= 97) { herufi = herufi - 32; }                        // herufi kubwa
+    n32 vokali = 0;
+    kama (herufi == 65) { vokali = 1; }                                  // A
+    kama (herufi == 69) { vokali = 1; }                                  // E
+    kama (herufi == 73) { vokali = 1; }                                  // I
+    kama (herufi == 79) { vokali = 1; }                                  // O
+    kama (herufi == 85) { vokali = 1; }                                  // U
+    kama (vokali) { mfuatano_umbiza(nje, uwezo, ui("an %s"), jina, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("a %s"), jina, 0, 0, 0, 0, 0);
+}
+
+n8* ht_jina_la_taifa(Mchezo* g, n64 t) { rudisha dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t)->jina; }
+
+// Jina la vita (sawa kwa pande zote mbili).
+w0 ht_vita_jina(Mchezo* g, n64 ufunguo, n64 i, n8* nje, n64 uwezo) {
+    n64 r = ht_nasibu(ufunguo + 600000, 790 + i);
+    n64 aina = r % 6;
+    n64 muda = ht_vita_muda(ufunguo, i);
+    n8 p[32];
+    ht_jina(r / 10, p);
+    kama (aina == 1 && muda >= 2 && muda <= 12) {
+        n8* nambari = "Two";
+        kama (muda == 3) { nambari = "Three"; } kama (muda == 4) { nambari = "Four"; } kama (muda == 5) { nambari = "Five"; }
+        kama (muda == 6) { nambari = "Six"; } kama (muda == 7) { nambari = "Seven"; } kama (muda == 8) { nambari = "Eight"; }
+        kama (muda == 9) { nambari = "Nine"; } kama (muda == 10) { nambari = "Ten"; } kama (muda == 11) { nambari = "Eleven"; } kama (muda == 12) { nambari = "Twelve"; }
+        mfuatano_umbiza(nje, uwezo, ui("the %s Years' War"), ui(nambari), 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (muda == 30) { nakili_mfuatano(nje, ui("the Thirty Years' War")); rudisha; }
+    kama (aina == 2) { mfuatano_umbiza(nje, uwezo, ui("the War of the %s Succession"), ht_jina_la_taifa(g, ufunguo / 1000), 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == 3) { mfuatano_umbiza(nje, uwezo, ui("the %s Campaign"), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == 4) { mfuatano_umbiza(nje, uwezo, ui("the War of the %s Pass"), p, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("the %s War"), p, 0, 0, 0, 0, 0);
+}
+
+// Jina la mtawala: "King Pajo II", "Empress Sela".
+w0 ht_mtawala_jina(n64 jina, n64 nambari, n64 cheo, n32 mke, n8* nje, n64 uwezo) {
+    n8 j[32];
+    ht_jina(jina, j);
+    kama (nambari > 1) {
+        n8 rm[16];
+        ht_rumi(nambari, rm);
+        mfuatano_umbiza(nje, uwezo, "%s %s %s", ht_cheo_jina(cheo, mke), j, rm, 0, 0, 0);
+        rudisha;
+    }
+    mfuatano_umbiza(nje, uwezo, "%s %s", ht_cheo_jina(cheo, mke), j, 0, 0, 0, 0);
+}
+
+n8* ht_kitabu_cha_mwanafikra(n64 c) {
+    kama (c == 0) { rudisha ui("On the Commonwealth"); }
+    kama (c == 1) { rudisha ui("The Mirror of Princes"); }
+    kama (c == 2) { rudisha ui("On Liberty and Order"); }
+    kama (c == 3) { rudisha ui("A Treatise on Trade"); }
+    kama (c == 4) { rudisha ui("Discourse on the Origin of Kings"); }
+    kama (c == 5) { rudisha ui("The Book of Measures"); }
+    kama (c == 6) { rudisha ui("On the Rights of Peoples"); }
+    kama (c == 7) { rudisha ui("Letters on Toleration"); }
+    kama (c == 8) { rudisha ui("The Art of War"); }
+    rudisha ui("A History of the Ancestors");
+}
+
+// Maelezo ya tukio la orodha i ya taifa t.
+w0 ht_tukio_maandishi(Mchezo* g, n64 t, n64 i, n8* nje, n64 uwezo) {
+    n64 aina = ht_aina[i];
+    n64 a = ht_a[i];
+    n64 b = ht_b[i];
+    n64 c = ht_c[i];
+    n8* jina = ht_jina_la_taifa(g, t);
+    n8 s[96];
+    n8 p[32];
+    ht_jina(b, p);
+    kama (aina == HT_MAKAZI) { tm_jina_la_jamii(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("The %s settle the valley of the %s."), s, p, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_UHAMIAJI) { tm_jina_la_jamii(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("Many of the %s come to settle in the land."), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_KUANZISHWA) {
+        n8 mw[32];
+        ht_jina(a, mw);
+        ht_na_kibainishi(ui(ht_enzi_jina(b)), s, 96);
+        kama (i > 0 && ht_aina[i - 1] == HT_UHURU) { mfuatano_umbiza(nje, uwezo, ui("%s proclaims the new state %s, with its seat at %s."), mw, s, p, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("%s founds %s at %s: the beginning of %s."), mw, s, p, jina, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_CHINI_YA) { mfuatano_umbiza(nje, uwezo, ui("The land falls under the rule of %s."), ht_jina_la_taifa(g, a), 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_UHURU) {
+        n8 kg[32];
+        ht_jina(b, kg);
+        mfuatano_umbiza(nje, uwezo, ui("Led by %s, %s wins its independence from %s."), kg, jina, ht_jina_la_taifa(g, a), 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_UTAWALA || aina == HT_KATIBA) {
+        ht_na_kibainishi(ui(dola_aina_jina(a)), s, 96);
+        n8* sababu = ui("By reform, the state becomes %s.");
+        kama (b == 1) { sababu = ui("Revolution: the old order falls and the state becomes %s."); }
+        kama (b == 2) { sababu = ui("The army seizes power: the state becomes %s."); }
+        kama (b == 3) { sababu = ui("After a civil war the victors make the state %s."); }
+        kama (b == 4) { sababu = ui("A disputed succession ends with the state remade as %s."); }
+        n8 x[300];
+        mfuatano_umbiza(x, 300, sababu, s, 0, 0, 0, 0, 0);
+        kama (aina == HT_KATIBA) { mfuatano_umbiza(nje, uwezo, ui("%s The present constitution is written."), x, 0, 0, 0, 0, 0); rudisha; }
+        nakili_mfuatano(nje, x);
+        rudisha;
+    }
+    kama (aina == HT_NASABA) {
+        kama (b == 1) { mfuatano_umbiza(nje, uwezo, ui("A succession crisis brings the House of %s to the throne."), p, 0, 0, 0, 0, 0); rudisha; }
+        ht_jina(a, p);
+        mfuatano_umbiza(nje, uwezo, ui("The House of %s takes the throne."), p, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_MTAWALA) {
+        n64 cheo = (c % 100) / 10;
+        n64 jinsi = c % 10;
+        n32 mke = 0;
+        kama (c >= 100) { mke = 1; }
+        n8 mt[96];
+        ht_mtawala_jina(a, b, cheo, mke, mt, 96);
+        n8* f = ui("%s comes to the throne.");
+        kama (jinsi == 1) { f = ui("%s comes to the throne after the old ruler falls in battle."); }
+        kama (jinsi == 2) { f = ui("%s comes to the throne after the old ruler is assassinated."); }
+        kama (jinsi == 3) { f = ui("%s comes to the throne after the old ruler is deposed."); }
+        kama (jinsi == 4) { f = ui("%s comes to the throne after the old ruler abdicates."); }
+        mfuatano_umbiza(nje, uwezo, f, mt, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_KIONGOZI) {
+        n64 cheo = (c % 100) / 10;
+        n32 mke = 0;
+        kama (c >= 100) { mke = 1; }
+        n8 mt[96];
+        ht_mtawala_jina(a, 1, cheo, mke, mt, 96);
+        n8* f = ui("%s is elected.");
+        kama (cheo == 6 || cheo == 7 || cheo == 8 || cheo == 10) { f = ui("%s takes power."); }
+        kama (cheo == 3) { f = ui("%s is chosen by the clergy."); }
+        kama (cheo == 2) { f = ui("%s is chosen by the council of chiefs."); }
+        mfuatano_umbiza(nje, uwezo, f, mt, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_IMANI_IFIKA) {
+        tm_jina_la_imani(a, s, 96);
+        n8 mm[32];
+        ht_jina(b, mm);
+        mfuatano_umbiza(nje, uwezo, ui("The preacher %s brings %s to the land."), mm, s, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_IMANI) { tm_jina_la_imani(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("The people take up %s."), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_KANISA) { tm_jina_la_imani(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("%s is established as the religion of the state."), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_MATESO) { tm_jina_la_imani(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("The persecution: %s is forbidden and its temples closed."), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_LUGHA) { tm_jina_la_lugha(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("Unification: %s becomes the language of law and schools."), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_UVUMILIVU) { nakili_mfuatano(nje, ui("An edict of toleration lets other faiths worship in the open.")); rudisha; }
+    kama (aina == HT_MFARAKANO) {
+        tm_jina_la_imani(a, s, 96);
+        n8 s0[64];
+        n8 s1[64];
+        vt_shule(a, 0, s0, 64);
+        vt_shule(a, 1, s1, 64);
+        mfuatano_umbiza(nje, uwezo, ui("Schism in %s: %s and %s part ways."), s, s0, s1, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_VITA || aina == HT_AMANI) {
+        n8 vj[96];
+        ht_vita_jina(g, b, c, vj, 96);
+        hati_herufi_kubwa_ya_kwanza(vj);
+        n8* adui = ht_jina_la_taifa(g, a);
+        kama (aina == HT_VITA) { mfuatano_umbiza(nje, uwezo, ui("%s breaks out with %s."), vj, adui, 0, 0, 0, 0); rudisha; }
+        n64 r = ht_vita_matokeo(b, c);
+        kama (t != b / 1000 && r < 2) { r = 1 - r; }
+        n8 mji[32];
+        ht_jina(b * 7 + c, mji);
+        kama (r == 0) { mfuatano_umbiza(nje, uwezo, ui("%s ends in victory; by the Peace of %s, %s cedes a province."), vj, mji, adui, 0, 0, 0); rudisha; }
+        kama (r == 1) { mfuatano_umbiza(nje, uwezo, ui("%s ends in defeat; by the Peace of %s a province is lost to %s."), vj, mji, adui, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("%s ends with no victor; the Treaty of %s restores the old border with %s."), vj, mji, adui, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_NJAA) {
+        kama (c <= 1) { nakili_mfuatano(nje, ui("Famine: the harvest fails and the granaries run empty.")); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("Famine: the harvests fail %d years in a row."), c, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_TAUNI) { mfuatano_umbiza(nje, uwezo, ui("Plague: about %d in every hundred die."), c, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_JANGA) {
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("A great fire burns down much of %s."), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (a == 1) { mfuatano_umbiza(nje, uwezo, ui("An earthquake levels %s."), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (a == 2) { mfuatano_umbiza(nje, uwezo, ui("The rivers flood the plains around %s."), p, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("A long drought ruins the farms around %s."), p, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_UASI) {
+        n8* mwisho = ui("it is crushed");
+        kama (c == 1) { mwisho = ui("their demands are granted"); }
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("The peasants rise under %s; %s."), p, mwisho, 0, 0, 0, 0); rudisha; }
+        kama (a == 1) { mfuatano_umbiza(nje, uwezo, ui("The great lords rebel under %s; %s."), p, mwisho, 0, 0, 0, 0); rudisha; }
+        kama (a == 2) { mfuatano_umbiza(nje, uwezo, ui("The province of %s rises in revolt; %s."), p, mwisho, 0, 0, 0, 0); rudisha; }
+        kama (a == 3) { mfuatano_umbiza(nje, uwezo, ui("Unpaid soldiers mutiny under %s; %s."), p, mwisho, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("The city guilds riot under %s; %s."), p, mwisho, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_SHERIA) { mfuatano_umbiza(nje, uwezo, ui("The Code of %s gathers the laws into one book."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_CHUO) { mfuatano_umbiza(nje, uwezo, ui("The academy of %s is founded."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_HEKALU) { tm_jina_la_imani(a, s, 96); mfuatano_umbiza(nje, uwezo, ui("The great temple of %s is raised at %s."), s, p, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_MJI_MKUU) { mfuatano_umbiza(nje, uwezo, ui("The capital moves to %s."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_BIASHARA) { mfuatano_umbiza(nje, uwezo, ui("The %s Trading Company receives its charter."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_MFEREJI) {
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("The %s canal is dug."), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (a == 1) { mfuatano_umbiza(nje, uwezo, ui("The great road to %s is paved."), p, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("The harbour of %s is built."), p, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_SARAFU) {
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("The coinage is reformed; the silver %s becomes the money of the realm."), p, 0, 0, 0, 0, 0); rudisha; }
+        nakili_mfuatano(nje, ui("The treasury debases the coinage; prices soar."));
+        rudisha;
+    }
+    kama (aina == HT_FILISI) { nakili_mfuatano(nje, ui("The state cannot pay its debts and defaults.")); rudisha; }
+    kama (aina == HT_ENZI) { mfuatano_umbiza(nje, uwezo, ui("A golden age of letters and building begins at %s."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_MWANAFIKRA) { mfuatano_umbiza(nje, uwezo, ui("The thinker %s writes \"%s\"."), p, ht_kitabu_cha_mwanafikra(c), 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_SAFARI) {
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("The navigator %s sails beyond the known seas."), p, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("The explorer %s crosses the mountains to the unknown east."), p, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == HT_NDOA) { mfuatano_umbiza(nje, uwezo, ui("A royal marriage binds the ruling house to %s."), ht_jina_la_taifa(g, a), 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == HT_MPAKA) { mfuatano_umbiza(nje, uwezo, ui("A border treaty with %s fixes the frontier."), ht_jina_la_taifa(g, a), 0, 0, 0, 0, 0); rudisha; }
+    nakili_mfuatano(nje, "-");
+}
+
+// Matukio yanayoonyeshwa kwa rangi (yaliyoandika katiba ya sasa).
+n32 ht_ni_la_katiba(n64 aina) {
+    kama (aina == HT_KANISA) { rudisha 1; }
+    kama (aina == HT_MATESO) { rudisha 1; }
+    kama (aina == HT_LUGHA) { rudisha 1; }
+    kama (aina == HT_KATIBA) { rudisha 1; }
+    rudisha 0;
+}
+n32 ht_ni_vita(n64 aina) {
+    kama (aina == HT_VITA) { rudisha 1; }
+    kama (aina == HT_AMANI) { rudisha 1; }
+    rudisha 0;
+}

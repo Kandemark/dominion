@@ -1,0 +1,100 @@
+husisha { moduli/skrini/maktaba.swa }
+
+// jaribio_historia_ya_mataifa.swa -- historia kamili huandika katiba:
+//   1 kila taifa lina historia ndefu, iliyopangwa kwa mwaka, ndani ya maisha yake
+//   2 taifa la miaka 300+ lina matukio 40+ (watawala, vita, maasi ...)
+//   3 vita ni tukio moja kwa pande zote mbili, kwa matokeo kinyume
+//   4 taifa lenye kanisa la kihistoria huanza na kifungu cha dini ya dola chenye mwaka wake
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    ut_anza(g);
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    ht_tangaza_kwa_katiba(g);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 makanisa = 0;
+    n64 marufuku = 0;
+    n64 lugha = 0;
+    n64 jumla = 0;
+    n64 ndefu = 0;
+    n64 t = 0;
+    n8* s = tenga(400);
+    wakati (t < tm->idadi) {
+        ht_jenga(g, t);
+        jumla = jumla + ht_idadi;
+        kama (ht_idadi < 4) { andika("SHINDWA: taifa %d lina matukio %d tu\n", t, ht_idadi, 0, 0, 0, 0); rudisha 1; }
+        n64 i = 1;
+        wakati (i < ht_idadi) {
+            kama (ht_mwaka[i] < ht_mwaka[i - 1]) { andika("SHINDWA: historia haijapangwa %d\n", t, 0, 0, 0, 0, 0); rudisha 1; }
+            i = i + 1;
+        }
+        kama (ht_mwaka[ht_idadi - 1] >= S) { andika("SHINDWA: tukio baada ya mwanzo wa mchezo (%d)\n", t, 0, 0, 0, 0, 0); rudisha 1; }
+        i = 0;
+        wakati (i < ht_idadi) {
+            ht_tukio_maandishi(g, t, i, s, 400);
+            kama (s[0] == 0 || s[0] == 45) { andika("SHINDWA: tukio tupu %d/%d aina %d\n", t, i, ht_aina[i], 0, 0, 0); rudisha 1; }
+            i = i + 1;
+        }
+        kama (S - hati_historia_mwanzo[t] >= 300) {
+            ndefu = ndefu + 1;
+            kama (ht_idadi < 40) { andika("SHINDWA: taifa %d la miaka %d lina matukio %d tu\n", t, S - hati_historia_mwanzo[t], ht_idadi, 0, 0, 0); rudisha 1; }
+        }
+        kama (hati_historia_kanisa[t] > 0) { makanisa = makanisa + 1; }
+        kama (hati_historia_marufuku[t] >= 0) { marufuku = marufuku + 1; }
+        kama (hati_historia_lugha[t] >= 0) { lugha = lugha + 1; }
+        t = t + 1;
+    }
+    kama (makanisa == 0 || lugha == 0) { andika("SHINDWA: hakuna historia ya kanisa (%d) au lugha (%d)\n", makanisa, lugha, 0, 0, 0, 0); rudisha 1; }
+    // vita: kila tukio la vita la t lina pacha kwenye historia ya adui, matokeo kinyume
+    n64 vita_vimekaguliwa = 0;
+    t = 0;
+    wakati (t < tm->idadi && vita_vimekaguliwa < 20) {
+        ht_jenga(g, t);
+        n64 i = 0;
+        n64 adui = 0 - 1;
+        n64 ufunguo = 0;
+        n64 namba = 0;
+        n64 mwaka = 0;
+        wakati (i < ht_idadi && adui < 0) {
+            kama (ht_aina[i] == HT_AMANI) { adui = ht_a[i]; ufunguo = ht_b[i]; namba = ht_c[i]; mwaka = ht_mwaka[i]; }
+            i = i + 1;
+        }
+        kama (adui >= 0) {
+            ht_jenga(g, adui);
+            n32 pacha = 0;
+            i = 0;
+            wakati (i < ht_idadi) {
+                kama (ht_aina[i] == HT_AMANI && ht_b[i] == ufunguo && ht_c[i] == namba && ht_a[i] == t && ht_mwaka[i] == mwaka) { pacha = 1; }
+                i = i + 1;
+            }
+            kama (pacha == 0) { andika("SHINDWA: vita vya %d na %d havipo kwa adui\n", t, adui, 0, 0, 0, 0); rudisha 1; }
+            vita_vimekaguliwa = vita_vimekaguliwa + 1;
+        }
+        t = t + 1;
+    }
+    kama (vita_vimekaguliwa == 0) { andika("SHINDWA: hakuna vita kwenye historia\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // taifa lenye kanisa: katiba yake ina dini ya dola yenye mwaka
+    t = 0;
+    n64 lengo = 0 - 1;
+    wakati (t < tm->idadi && lengo < 0) {
+        Dola* d0 = skrini_siasa_dola(g, t);
+        kama (hati_historia_kanisa[t] > 0 && d0->aina != DOLA_UTAWALA_WA_KIDINI) { lengo = t; }
+        t = t + 1;
+    }
+    kama (lengo < 0) { andika("SHINDWA: hakuna taifa lisilo la kidini lenye kanisa\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    Dola* d = skrini_siasa_dola(g, lengo);
+    Wahusika* w = skrini_mkutano_watu(g, lengo);
+    hati_taifa = 0 - 1;
+    hati_zalisha(d, w, lengo);
+    kama (hati_dini_ya_dola() != hati_historia_imani[lengo]) { andika("SHINDWA: katiba haina dini ya dola ya historia\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 kf = hati_faharisi_ya(K_DINI_YA_DOLA, 0 - 1);
+    kama (kf < 0 || hati_mwaka_wa_kifungu[kf] != hati_historia_kanisa[lengo]) { andika("SHINDWA: kifungu hakikumbuki mwaka wa historia\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("historia_ya_mataifa: sawa, mataifa %d, matukio %d (wastani %d), makanisa %d, marufuku %d, lugha rasmi %d\n", tm->idadi, jumla, jumla / tm->idadi, makanisa, marufuku, lugha);
+    rudisha 0;
+}
