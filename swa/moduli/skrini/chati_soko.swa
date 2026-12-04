@@ -14,6 +14,10 @@ n64 CS_AINA = 150;              // hoja: 0 mstari, 1 eneo, 2 mishumaa, 3 vipau
 n64 CS_MUDA = 151;              // hoja: wiki
 n64 CS_SEKTA = 152;
 n64 CS_KIELEZO = 153;
+n64 CS_KIASHIRIA = 154;         // hoja: biti (1 SMA10, 2 SMA20, 4 Bollinger)
+n64 CS_CHINI = 155;             // hoja: 0 ujazo, 1 RSI, 2 MACD
+n64 cs_viashiria = 0;
+n64 cs_chini = 0;
 n64 cs_aina = 2;
 n64 cs_wiki = 52;
 n64 cs_sekta = 1;
@@ -57,7 +61,13 @@ w0 cs_vidhibiti(n64 x, n64 y, n64 x_kulia) {
     bx = bx + kt_kitufe(ui("CANDLES"), bx, y, cs_aina == 2, CS_AINA, 2) + 4;
     bx = bx + kt_kitufe(ui("BARS"), bx, y, cs_aina == 3, CS_AINA, 3) + 14;
     bx = bx + kt_kitufe(ui("SECTOR"), bx, y, cs_sekta, CS_SEKTA, 0) + 4;
-    kt_kitufe(ui("INDEX"), bx, y, cs_kielezo, CS_KIELEZO, 0);
+    bx = bx + kt_kitufe(ui("INDEX"), bx, y, cs_kielezo, CS_KIELEZO, 0) + 14;
+    bx = bx + kt_kitufe("SMA 10", bx, y, (cs_viashiria & 1) != 0, CS_KIASHIRIA, 1) + 4;
+    bx = bx + kt_kitufe("SMA 20", bx, y, (cs_viashiria & 2) != 0, CS_KIASHIRIA, 2) + 4;
+    bx = bx + kt_kitufe("BOLL", bx, y, (cs_viashiria & 4) != 0, CS_KIASHIRIA, 4) + 14;
+    bx = bx + kt_kitufe("VOL", bx, y, cs_chini == 0, CS_CHINI, 0) + 4;
+    bx = bx + kt_kitufe("RSI", bx, y, cs_chini == 1, CS_CHINI, 1) + 4;
+    kt_kitufe("MACD", bx, y, cs_chini == 2, CS_CHINI, 2);
     n64 rx = x_kulia;
     n64 m = 3;
     wakati (m >= 0) {
@@ -140,6 +150,8 @@ w0 cs_chati(n64 i, n64 x, n64 y, n64 w, n64 h) {
     // ulinganisho
     kama (cs_sekta) { cs_mstari(sek, n, x, py0, pw, ph, juu, chini, 14329134, 260); }
     kama (cs_kielezo) { cs_mstari(kie, n, x, py0, pw, ph, juu, chini, SURA_BAHARI, 260); }
+    // viashiria juu ya bei: wastani unaosonga na Bollinger (historia yote, kisha kipande cha muda)
+    kama (cs_viashiria != 0 || cs_chini != 0) { cs_viashiria_chora(i, n, x, py0, pw, ph, juu, chini, vy, vh, cl, o); }
     // bei
     n64 rangi_ya_mwisho = SURA_CHANYA;
     kama (cl[n - 1] < o[0]) { rangi_ya_mwisho = SURA_HASI; }
@@ -180,10 +192,11 @@ w0 cs_chati(n64 i, n64 x, n64 y, n64 w, n64 h) {
         }
     }
     // ujazo (makampuni yaliyoorodheshwa tu)
-    kama (c->soko_hali == MKZ_IMEORODHESHWA) { kt_maandishi(ui("VOLUME"), x, vy - 14, 9, SURA_HAFIFU); }
+    kama (cs_chini != 0) {}
+    sivyo kama (c->soko_hali == MKZ_IMEORODHESHWA) { kt_maandishi(ui("VOLUME"), x, vy - 14, 9, SURA_HAFIFU); }
     sivyo { kt_maandishi(ui("NOT TRADED: ESTIMATED VALUE EACH WEEK"), x, vy - 14, 9, SURA_HAFIFU); }
     k = 0;
-    wakati (c->soko_hali == MKZ_IMEORODHESHWA && k < n) {
+    wakati (cs_chini == 0 && c->soko_hali == MKZ_IMEORODHESHWA && k < n) {
         n64 bh = (uj[k] * vh) / ujazo_juu;
         kama (bh < 1) { bh = 1; }
         n64 rangi2 = SURA_CHANYA;
@@ -193,7 +206,7 @@ w0 cs_chati(n64 i, n64 x, n64 y, n64 w, n64 h) {
         k = k + 1;
     }
     sura_namba_fupi(m, ujazo_juu);
-    kama (c->soko_hali == MKZ_IMEORODHESHWA) { kt_maandishi(m, x + pw + 6, vy - 4, 10, SURA_HAFIFU); }
+    kama (cs_chini == 0 && c->soko_hali == MKZ_IMEORODHESHWA) { kt_maandishi(m, x + pw + 6, vy - 4, 10, SURA_HAFIFU); }
     // ufunguo
     n64 lx = x;
     kt_maandishi(c->tika, lx, py0 + 4, 10, rangi_ya_mwisho);
@@ -204,7 +217,10 @@ w0 cs_chati(n64 i, n64 x, n64 y, n64 w, n64 h) {
         kt_maandishi(s, lx, py0 + 4, 10, 14329134);
         lx = lx + maandishi_upana(sura_mono, s, 10) + 14;
     }
-    kama (cs_kielezo) { kt_maandishi(ui("market index"), lx, py0 + 4, 10, SURA_BAHARI); }
+    kama (cs_kielezo) { kt_maandishi(ui("market index"), lx, py0 + 4, 10, SURA_BAHARI); lx = lx + maandishi_upana(sura_mono, ui("market index"), 10) + 14; }
+    kama ((cs_viashiria & 1) != 0) { kt_maandishi("SMA 10", lx, py0 + 4, 10, 15124053); lx = lx + maandishi_upana(sura_mono, "SMA 10", 10) + 14; }
+    kama ((cs_viashiria & 2) != 0) { kt_maandishi("SMA 20", lx, py0 + 4, 10, 11570408); lx = lx + maandishi_upana(sura_mono, "SMA 20", 10) + 14; }
+    kama ((cs_viashiria & 4) != 0) { kt_maandishi(ui("Bollinger 20, 2"), lx, py0 + 4, 10, 9211014); }
     // kielekezi
     n8 kichwa[64];
     n8 thamani[200];
@@ -245,5 +261,191 @@ n32 cs_bofya(n64 k, n64 hoja) {
     kama (k == CS_MUDA) { cs_wiki = hoja; rudisha 1; }
     kama (k == CS_SEKTA) { cs_sekta = 1 - cs_sekta; rudisha 1; }
     kama (k == CS_KIELEZO) { cs_kielezo = 1 - cs_kielezo; rudisha 1; }
+    kama (k == CS_KIASHIRIA) { cs_viashiria = cs_viashiria ^ hoja; rudisha 1; }
+    kama (k == CS_CHINI) { cs_chini = hoja; rudisha 1; }
     rudisha 0;
+}
+
+// ---------- viashiria (kama Kilele, kwa wiki) ----------
+
+// Kipeuo cha mraba cha nambari kamili.
+n64 cs_kipeuo(n64 v) {
+    kama (v <= 0) { rudisha 0; }
+    n64 r = v;
+    n64 y = (r + 1) / 2;
+    wakati (y < r) { r = y; y = (r + v / r) / 2; }
+    rudisha r;
+}
+
+// Bei za kufunga za historia yote (za zamani kwanza) kwenye nje; hurudisha idadi.
+n64 cs_kufunga_zote(n64 i, n64* nje) {
+    n64 z = sk_zilizopo();
+    n64 k = 0;
+    wakati (k < z) { nje[k] = sk_kufunga(i, z - 1 - k); k = k + 1; }
+    rudisha z;
+}
+
+// Wastani unaosonga wa p (thamani -1 pale hakuna data ya kutosha).
+w0 cs_sma(n64* x, n64 n, n64 p, n64* nje) {
+    n64 s = 0;
+    n64 k = 0;
+    wakati (k < n) {
+        s = s + x[k];
+        kama (k >= p) { s = s - x[k - p]; }
+        kama (k >= p - 1) { nje[k] = s / p; } sivyo { nje[k] = 0 - 1; }
+        k = k + 1;
+    }
+}
+
+// Wastani wa kielelezo (EMA) wa p; x100 ili kuhifadhi usahihi.
+w0 cs_ema(n64* x, n64 n, n64 p, n64* nje) {
+    n64 k = 0;
+    n64 e = 0;
+    wakati (k < n) {
+        kama (k == 0) { e = x[0] * 100; }
+        sivyo { e = e + ((x[k] * 100 - e) * 2) / (p + 1); }
+        nje[k] = e;
+        k = k + 1;
+    }
+}
+
+// Mstari wenye mapengo: thamani -1 huachwa.
+w0 cs_mstari_pengo(n64* th, n64 n, n64 x, n64 y, n64 w, n64 h, n64 juu, n64 chini, n64 rangi, n64 unene) {
+    kama (juu <= chini) { rudisha; }
+    n64 cw = w / n;
+    kama (cw < 1) { cw = 1; }
+    turubai_brashi(sura_t, rangi, 255);
+    n64 k = 1;
+    wakati (k < n) {
+        kama (th[k - 1] >= 0 && th[k] >= 0) {
+            n64 ax = x + (k - 1) * cw + cw / 2;
+            n64 bx = x + k * cw + cw / 2;
+            n64 ay = y + h - ((mkz_bana(th[k - 1], chini, juu) - chini) * h) / (juu - chini);
+            n64 by = y + h - ((mkz_bana(th[k], chini, juu) - chini) * h) / (juu - chini);
+            turubai_mstari(sura_t, ax, ay, bx, by, unene);
+        }
+        k = k + 1;
+    }
+}
+
+// Chora viashiria: juu ya bei (SMA, Bollinger) na sehemu ya chini (RSI, MACD).
+w0 cs_viashiria_chora(n64 i, n64 n, n64 x, n64 py0, n64 pw, n64 ph, n64 juu, n64 chini, n64 vy, n64 vh, n64* cl, n64* o) {
+    n64* zote = tenga(8 * (SOKO_WIKI + 1));
+    n64 z = cs_kufunga_zote(i, zote);
+    kama (z < 2 || n > z) { achilia zote; rudisha; }
+    n64 anza = z - n;
+    n64* a = tenga(8 * z);
+    n64* b = tenga(8 * z);
+    n64* kip = tenga(8 * n);
+    n64 k = 0;
+    kama ((cs_viashiria & 1) != 0) {
+        cs_sma(zote, z, 10, a);
+        k = 0; wakati (k < n) { kip[k] = a[anza + k]; k = k + 1; }
+        cs_mstari_pengo(kip, n, x, py0, pw, ph, juu, chini, 15124053, 220);
+    }
+    kama ((cs_viashiria & 2) != 0 || (cs_viashiria & 4) != 0) {
+        cs_sma(zote, z, 20, a);
+        kama ((cs_viashiria & 2) != 0) {
+            k = 0; wakati (k < n) { kip[k] = a[anza + k]; k = k + 1; }
+            cs_mstari_pengo(kip, n, x, py0, pw, ph, juu, chini, 11570408, 220);
+        }
+        kama ((cs_viashiria & 4) != 0) {
+            // mikanda: SMA20 +- mara mbili ya mkengeuko
+            n64* juu_b = tenga(8 * n);
+            n64* chini_b = tenga(8 * n);
+            k = 0;
+            wakati (k < n) {
+                n64 j = anza + k;
+                juu_b[k] = 0 - 1;
+                chini_b[k] = 0 - 1;
+                kama (a[j] >= 0) {
+                    n64 s = 0;
+                    n64 q = j - 19;
+                    wakati (q <= j) { n64 d = zote[q] - a[j]; s = s + d * d; q = q + 1; }
+                    n64 sd = cs_kipeuo(s / 20);
+                    juu_b[k] = a[j] + 2 * sd;
+                    chini_b[k] = a[j] - 2 * sd;
+                    kama (chini_b[k] < 0) { chini_b[k] = 0; }
+                }
+                k = k + 1;
+            }
+            cs_mstari_pengo(juu_b, n, x, py0, pw, ph, juu, chini, 9211014, 160);
+            cs_mstari_pengo(chini_b, n, x, py0, pw, ph, juu, chini, 9211014, 160);
+            achilia juu_b; achilia chini_b;
+        }
+    }
+    n8 m[48];
+    kama (cs_chini == 1) {
+        // RSI 14 (Wilder)
+        kt_maandishi("RSI 14", x, vy - 14, 9, SURA_HAFIFU);
+        n64 faida = 0;
+        n64 hasara = 0;
+        k = 1;
+        wakati (k < z) {
+            n64 d = zote[k] - zote[k - 1];
+            n64 g = 0;
+            n64 l = 0;
+            kama (d > 0) { g = d * 100; } sivyo { l = 0 - d * 100; }
+            kama (k <= 14) { faida = faida + g / 14; hasara = hasara + l / 14; }
+            sivyo { faida = (faida * 13 + g) / 14; hasara = (hasara * 13 + l) / 14; }
+            a[k] = 0 - 1;
+            kama (k >= 14) {
+                // RSI = faida / (faida + hasara) x 100
+                kama (faida + hasara == 0) { a[k] = 50; } sivyo { a[k] = (faida * 100) / (faida + hasara); }
+            }
+            k = k + 1;
+        }
+        a[0] = 0 - 1;
+        turubai_brashi(sura_t, 16777215, 18);
+        turubai_jaza(sura_t, x, vy + (vh * 30) / 100, pw, 1);
+        turubai_jaza(sura_t, x, vy + (vh * 70) / 100, pw, 1);
+        k = 0; wakati (k < n) { kip[k] = a[anza + k]; k = k + 1; }
+        cs_mstari_pengo(kip, n, x, vy, pw, vh, 100, 0, 11570408, 220);
+        kama (kip[n - 1] >= 0) { mfuatano_umbiza(m, 48, "%d", kip[n - 1], 0, 0, 0, 0, 0); kt_maandishi(m, x + pw + 6, vy + vh - ((kip[n - 1] * vh) / 100) - 6, 10, 11570408); }
+        kt_maandishi("70", x + pw + 6, vy + (vh * 30) / 100 - 6, 9, SURA_HAFIFU);
+        kt_maandishi("30", x + pw + 6, vy + (vh * 70) / 100 - 6, 9, SURA_HAFIFU);
+    }
+    kama (cs_chini == 2) {
+        // MACD 12/26/9: mstari, ishara na histogramu (x100)
+        kt_maandishi("MACD 12 26 9", x, vy - 14, 9, SURA_HAFIFU);
+        n64* e12 = tenga(8 * z);
+        n64* e26 = tenga(8 * z);
+        cs_ema(zote, z, 12, e12);
+        cs_ema(zote, z, 26, e26);
+        k = 0; wakati (k < z) { a[k] = (e12[k] - e26[k]) / 100; k = k + 1; }
+        // ishara: EMA9 ya MACD (a inaweza kuwa hasi; ema hufanya kazi na hasi)
+        cs_ema(a, z, 9, b);
+        k = 0; wakati (k < z) { b[k] = b[k] / 100; k = k + 1; }
+        n64 mx = 1;
+        k = anza;
+        wakati (k < z) {
+            n64 v1 = a[k]; kama (v1 < 0) { v1 = 0 - v1; }
+            n64 v2 = b[k]; kama (v2 < 0) { v2 = 0 - v2; }
+            kama (v1 > mx) { mx = v1; }
+            kama (v2 > mx) { mx = v2; }
+            k = k + 1;
+        }
+        n64 kati = vy + vh / 2;
+        turubai_brashi(sura_t, 16777215, 18);
+        turubai_jaza(sura_t, x, kati, pw, 1);
+        n64 cw = pw / n;
+        kama (cw < 1) { cw = 1; }
+        k = 0;
+        wakati (k < n) {
+            n64 h2 = ((a[anza + k] - b[anza + k]) * (vh / 2)) / mx;
+            n64 rangi = SURA_CHANYA;
+            kama (h2 < 0) { rangi = SURA_HASI; }
+            turubai_brashi(sura_t, rangi, 120);
+            kama (h2 >= 0) { turubai_jaza(sura_t, x + k * cw + cw / 4, kati - h2, cw / 2 + 1, h2 + 1); }
+            sivyo { turubai_jaza(sura_t, x + k * cw + cw / 4, kati, cw / 2 + 1, 0 - h2 + 1); }
+            k = k + 1;
+        }
+        // mistari: weka kwenye kipimo cha 0..2mx ili kutumia cs_mstari_pengo
+        k = 0; wakati (k < n) { kip[k] = a[anza + k] + mx; k = k + 1; }
+        cs_mstari_pengo(kip, n, x, vy, pw, vh, 2 * mx, 0, SURA_BAHARI, 220);
+        k = 0; wakati (k < n) { kip[k] = b[anza + k] + mx; k = k + 1; }
+        cs_mstari_pengo(kip, n, x, vy, pw, vh, 2 * mx, 0, 14329134, 200);
+        achilia e12; achilia e26;
+    }
+    achilia zote; achilia a; achilia b; achilia kip;
 }
