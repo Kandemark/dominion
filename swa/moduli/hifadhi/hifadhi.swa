@@ -29,7 +29,7 @@ husisha { moduli/skrini/wizara.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 13;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba
+n64 HIFADHI_TOLEO = 14;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11)
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -654,6 +654,26 @@ w0 hifadhi_soma_utafiti(Mchezo* g) {
 w0 hifadhi_safu_andika(n64* a, n64 n) { n64 i = 0; wakati (i < n) { mk_n64(a[i]); i = i + 1; } }
 w0 hifadhi_safu_soma(n64* a, n64 n, n32 weka) { n64 i = 0; wakati (i < n) { n64 v = mk_soma(); kama (weka) { a[i] = v; } i = i + 1; } }
 
+// Safu za imani: kabla ya toleo 14 kulikuwa na imani 8 + "bila imani" (safu 9);
+// sasa 10 + "bila imani" (safu 11). Imani 8 na 9 huanza bila waumini.
+w0 hifadhi_soma_imani(n64* a, n64 N, n32 weka) {
+    kama (hifadhi_toleo_linalosomwa >= 14) { hifadhi_safu_soma(a, N * TM_IMANI, weka); rudisha; }
+    n64 t = 0;
+    wakati (t < N) {
+        n64 f = 0;
+        wakati (f < 9) {
+            n64 v = mk_soma();
+            kama (weka) {
+                kama (f < 8) { a[t * TM_IMANI + f] = v; }
+                sivyo { a[t * TM_IMANI + TM_BILA_IMANI] = v; }
+            }
+            f = f + 1;
+        }
+        kama (weka) { a[t * TM_IMANI + 8] = 0; a[t * TM_IMANI + 9] = 0; }
+        t = t + 1;
+    }
+}
+
 w0 hifadhi_andika_utamaduni() {
     n64 N = tm_mataifa;
     mk_n64(N);
@@ -688,14 +708,14 @@ w0 hifadhi_soma_utamaduni(Mchezo* g) {
     kama (sawa) { tm_tenga(N); }
     hifadhi_safu_soma(tm_jamii, N * TM_JAMII, sawa);
     hifadhi_safu_soma(tm_lugha, N * TM_JAMII, sawa);
-    hifadhi_safu_soma(tm_imani, N * TM_IMANI, sawa);
+    hifadhi_soma_imani(tm_imani, N, sawa);
     hifadhi_safu_soma(tm_mtazamo, N * TM_MIHIMILI, sawa);
     hifadhi_safu_soma(tm_ushawishi, N, sawa);
     hifadhi_safu_soma(tm_badiliko, N, sawa);
     hifadhi_safu_soma(tm_vyanzo, N * TM_VYANZO, sawa);
     hifadhi_safu_soma(tm_badiliko_jamii, N * TM_JAMII, sawa);
     hifadhi_safu_soma(tm_badiliko_lugha, N * TM_JAMII, sawa);
-    hifadhi_safu_soma(tm_badiliko_imani, N * TM_IMANI, sawa);
+    hifadhi_soma_imani(tm_badiliko_imani, N, sawa);
     hifadhi_safu_soma(tm_fuata, N * 4, sawa);
     n64 z = mk_soma();
     kama (sawa) { weka_sifuri(tm_historia, 8 * N * TM_WIKI * (TM_FUATA + 1)); }

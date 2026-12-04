@@ -1,4 +1,4 @@
-husisha { moduli/utamaduni/tamaduni.swa }
+husisha { moduli/utamaduni/maandiko.swa }
 
 // vitabu.swa -- vitabu vya dunia: maandiko ya kila imani na kitabu cha kila
 // itikadi. Kila kitabu huzalishwa kwa mbegu ya dunia: jina na umbo lake,
@@ -14,8 +14,8 @@ husisha { moduli/utamaduni/tamaduni.swa }
 // Vitabu 0..7 ni maandiko ya imani; 8.. ni vitabu vya itikadi (vilivyozaliwa
 // kufikia mwaka wa mchezo).
 
-n64 VT_IMANI = 8;
-n64 VT_JUU = 30;                // 8 + ITIKADI_IDADI
+n64 VT_IMANI = 10;
+n64 VT_JUU = 32;                // 10 + ITIKADI_IDADI
 
 n32 vt_ni_imani(n64 k) { rudisha k < VT_IMANI; }
 n64 vt_itikadi(n64 k) { rudisha k - VT_IMANI; }
@@ -195,9 +195,38 @@ n64 vt_fundisho_la_aya(n64 k, n64 c, n64 v) {
     rudisha 0 - 1;
 }
 
-// Mahali pa fundisho: sura * 100 + aya (kwa nambari za mtumiaji: +1), au -1.
+// Kitabu cha sheria cha kanuni ya imani: cha kwanza chenye tendo la sheria
+// au usafi, au kitabu cha kwanza.
+n64 vt_kitabu_cha_sheria(n64 f) {
+    n64 b = 0;
+    wakati (b < md_vitabu(f)) { n64 td = md_tendo(f, b); kama (td == TD_SHERIA || td == TD_USAFI) { rudisha b; } b = b + 1; }
+    rudisha 0;
+}
+
+// Mahali pa fundisho ndani ya kanuni ya imani: kitabu * 10^6 + sura * 10^3 + aya.
+n64 vt_mahali_kanuni(n64 f, n64 aina) {
+    n64 b = vt_kitabu_cha_sheria(f);
+    n64 sura = md_sura(f, b);
+    n64 c = (aina * 13 + md_nasibu(f, 60, aina)) % sura;
+    n64 aya = md_aya(f, b, c);
+    n64 v = 1 + (aina * 3 + md_nasibu(f, 61, aina)) % (aya - 1);
+    rudisha b * 1000000 + c * 1000 + v;
+}
+
+// Fundisho lililo kwenye aya ya kanuni (b, c, v), au -1.
+n64 vt_fundisho_la_kanuni(n64 f, n64 b, n64 c, n64 v) {
+    n64 a = 0;
+    wakati (a < FUNDISHO_AINA) {
+        kama (vt_ina_fundisho(f, a) && vt_mahali_kanuni(f, a) == b * 1000000 + c * 1000 + v) { rudisha a; }
+        a = a + 1;
+    }
+    rudisha 0 - 1;
+}
+
+// Mahali pa fundisho: imani -> nafasi ya kanuni; itikadi -> sura * 100 + aya. Au -1.
 n64 vt_mahali(n64 k, n64 aina) {
     kama (vt_ina_fundisho(k, aina) == 0) { rudisha 0 - 1; }
+    kama (vt_ni_imani(k)) { rudisha vt_mahali_kanuni(k, aina); }
     n64 c = vt_sura_ya_mada(k, vt_mada_ya_fundisho(aina));
     n64 v = 1;
     wakati (v < 12) { kama (vt_fundisho_la_aya(k, c, v) == aina) { rudisha c * 100 + v; } v = v + 1; }
@@ -427,10 +456,10 @@ w0 vt_tangaza_kwa_katiba(Mchezo* g) {
         k = k + 1;
     }
     kama (hati_imani_majina == 0) {
-        hati_imani_majina = tenga(8 * 9);
+        hati_imani_majina = tenga(8 * 11);
         hati_lugha_majina = tenga(8 * 40);
         n64 q = 0;
-        wakati (q < 9) { hati_imani_majina[q] = tenga(64); tm_jina_la_imani(q, hati_imani_majina[q], 64); q = q + 1; }
+        wakati (q < 11) { hati_imani_majina[q] = tenga(64); tm_jina_la_imani(q, hati_imani_majina[q], 64); q = q + 1; }
         q = 0;
         wakati (q < 40) { hati_lugha_majina[q] = tenga(64); tm_jina_la_lugha(q, hati_lugha_majina[q], 64); q = q + 1; }
     }
@@ -440,6 +469,21 @@ w0 vt_tangaza_kwa_katiba(Mchezo* g) {
         kama (t < tm->idadi) { hati_imani_ya_taifa[t] = vt_imani_kuu(t); } sivyo { hati_imani_ya_taifa[t] = 0 - 1; }
         t = t + 1;
     }
+}
+
+// Rejea ya kitabu k: imani "B12 4:7" (au "4:7" kwa kanuni ya kitabu kimoja);
+// itikadi "III:2".
+w0 vt_rejea_ya(n64 k, n64 mahali, n8* nje, n64 uwezo) {
+    kama (mahali < 0) { nakili_mfuatano(nje, "-"); rudisha; }
+    kama (vt_ni_imani(k)) {
+        n64 b = mahali / 1000000;
+        n64 c = (mahali / 1000) % 1000;
+        n64 v = mahali % 1000;
+        kama (md_vitabu(k) > 1) { mfuatano_umbiza(nje, uwezo, "B%d %d:%d", b + 1, c + 1, v + 1, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(nje, uwezo, "%d:%d", c + 1, v + 1, 0, 0, 0, 0); }
+        rudisha;
+    }
+    vt_rejea(mahali, nje, uwezo);
 }
 
 // "III:2" kutoka mahali (sura * 100 + aya, msingi 0).
