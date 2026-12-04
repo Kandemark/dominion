@@ -40,8 +40,8 @@ n64 kazi_jenga_ombi(AkiliUsanidi* u, n8* maelekezo, n8* swali, n64 tokeni, n8* o
         njia = "/api/chat";
         nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"keep_alive\":\"30m\",\"think\":false,\"options\":{\"num_predict\":%d},\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
     } sivyo kama (u->mtoa == AKILI_GEMINI) {
-        // reasoning_effort none: Gemini 2.5 isitumie tokeni za jibu kufikiri
-        nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"reasoning_effort\":\"none\",\"max_tokens\":%d,\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
+        // reasoning_effort minimal: Gemini isitumie tokeni za jibu kufikiri ("none" hukataliwa na flash-lite)
+        nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"reasoning_effort\":\"minimal\",\"max_tokens\":%d,\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
     } sivyo {
         nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"max_tokens\":%d,\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
     }
@@ -77,6 +77,17 @@ w0 kazi_mstari(n8* mstari, n64 hali_k, n64 nje, n8* kipande, n8* kosa) {
     kama (c >= 0 && hali_k == 200) {
         n64 k = akili_json_soma_mfuatano(&mstari[c + 11], kipande, 8192);
         kama (k > 0 && nje >= 0) { mfumo_andika(nje, kipande, k); }
+    }
+    // jibu limekatwa na kikomo cha tokeni: lionyeshwe wazi
+    kama (hali_k == 200 && nje >= 0 && (tafuta_mfuatano(mstari, "\"finish_reason\":\"length\"") >= 0 || tafuta_mfuatano(mstari, "\"done_reason\":\"length\"") >= 0)) { mfumo_andika(nje, " [...]", 6); }
+    // hitilafu iliyopangwa kwa mistari mingi (Google): "message": "..." kwenye mstari wake
+    kama (kosa[0] == 0 && hali_k != 200) {
+        n32 mm = tafuta_mfuatano(mstari, "\"message\"");
+        kama (mm >= 0) {
+            n64 q = mm + 9;
+            wakati (mstari[q] == 32 || mstari[q] == 58) { q = q + 1; }
+            kama (mstari[q] == 34) { akili_json_soma_mfuatano(&mstari[q + 1], kosa, 400); }
+        }
     }
     kama (kosa[0] == 0) {
         n32 e = tafuta_mfuatano(mstari, "\"error\"");

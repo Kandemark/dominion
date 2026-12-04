@@ -218,6 +218,7 @@ n64 mazungumzo_zamu = 0;
 n8* mazungumzo_njia_ya_maamuzi = 0;
 Uamuzi* mazungumzo_uamuzi = 0;
 n64 mazungumzo_uamuzi_hali = 1;         // UAMUZI_SAWA au sababu ya kukataa
+n64 mazungumzo_uamuzi_toleo = 0;        // huongezeka kila jibu kamili (pendekezo jipya)
 
 w0 mazungumzo_weka_muktadha(TaifaMfumo* tm, n64 mchezaji, n64 zamu, n8* njia_ya_maamuzi) {
     mazungumzo_mataifa = tm;
@@ -226,18 +227,79 @@ w0 mazungumzo_weka_muktadha(TaifaMfumo* tm, n64 mchezaji, n64 zamu, n8* njia_ya_
     mazungumzo_njia_ya_maamuzi = njia_ya_maamuzi;
 }
 
+// ---------- daftari la malengo la Mshauri ----------
+// Mchezaji humwambia Mshauri malengo yake; Mshauri huyaandika kwa mstari
+// "GOAL: ..." na hukumbuka daima (saves/nafasi_N/malengo, mstari mmoja kwa lengo).
+// Mshauri pekee husoma mazungumzo yote ya mchezaji na wengine.
+
+// Njia ya daftari kutoka njia ya kumbukumbu ("saves/nafasi_N/kumbukumbu").
+w0 malengo_njia(n8* nje, n64 uwezo, n8* njia_ya_kumbukumbu) {
+    nakili_mfuatano(nje, njia_ya_kumbukumbu);
+    n64 n = urefu_wa_mfuatano(nje);
+    n64 i = n;
+    wakati (i > 0 && nje[i - 1] != 47) { i = i - 1; }
+    mfuatano_umbiza(&nje[i], uwezo - i, "malengo", 0, 0, 0, 0, 0, 0);
+}
+
+n64 malengo_soma(n8* njia_ya_kumbukumbu, n8* nje, n64 uwezo) {
+    n8 nj[160];
+    malengo_njia(nj, 160, njia_ya_kumbukumbu);
+    nje[0] = 0;
+    n64 fd = mfumo_fungua(nj, 0, 0);
+    kama (fd < 0) { rudisha 0; }
+    n64 n = mfumo_soma(fd, nje, uwezo - 1);
+    mfumo_funga(fd);
+    kama (n < 0) { n = 0; }
+    nje[n] = 0;
+    rudisha n;
+}
+
+// Toa mistari ya "GOAL:" kutoka jibu la Mshauri, iandike kwenye daftari, na
+// iondoe kwenye maandishi yanayoonyeshwa.
+w0 malengo_toa(n8* jibu, n8* njia_ya_kumbukumbu) {
+    n8 nj[160];
+    malengo_njia(nj, 160, njia_ya_kumbukumbu);
+    n32 p = tafuta_mfuatano(jibu, "GOAL:");
+    wakati (p >= 0) {
+        n64 a = p + 5;
+        wakati (jibu[a] == 32) { a = a + 1; }
+        n64 b = a;
+        wakati (jibu[b] != 0 && jibu[b] != 10) { b = b + 1; }
+        kama (b > a) {
+            n64 fd = mfumo_fungua(nj, 1089, 384);
+            kama (fd >= 0) { mfumo_andika(fd, &jibu[a], b - a); mfumo_andika(fd, "\n", 1); mfumo_funga(fd); }
+        }
+        // ondoa mstari (pamoja na mstari mpya unaofuata)
+        kama (jibu[b] == 10) { b = b + 1; }
+        n64 k = 0;
+        wakati (jibu[b + k] != 0) { jibu[p + k] = jibu[b + k]; k = k + 1; }
+        jibu[p + k] = 0;
+        p = tafuta_mfuatano(jibu, "GOAL:");
+    }
+}
+
 // Ajenda ya mkutano unaoendelea (k.m. sababu ya ombi la mkutano), au 0.
 n8* mazungumzo_ajenda = 0;
 
 // Maelekezo ya mazungumzo (pamoja na kumbukumbu ya mwisho). Mpigaji huachilia.
 n8* mazungumzo_andaa(Dola* d, n8* taifa, n8* tarehe, MhusikaWaDola* m, n8* cheo_cha_mchezaji, n8* lugha, n8* njia_ya_kumbukumbu) {
-    n8* kumbukumbu = tenga(3072);
-    kumbukumbu_soma_mwisho(njia_ya_kumbukumbu, kumbukumbu, 3072);
-    // kila mhusika hukumbuka mazungumzo yake tu na mchezaji (hajui yaliyosemwa kwa wengine)
-    kama (m != 0) { kumbukumbu_za_mhusika(kumbukumbu, m->jina); } sivyo { kumbukumbu_za_mhusika(kumbukumbu, "Adviser"); }
-    n8* maelekezo = tenga(8192);
-    mazungumzo_maelekezo(maelekezo, 8192, d, taifa, tarehe, m, cheo_cha_mchezaji, kumbukumbu, lugha);
+    n8* kumbukumbu = tenga(6144);
+    // kila mhusika hukumbuka mazungumzo yake tu na mchezaji (hajui yaliyosemwa
+    // kwa wengine); Mshauri pekee husikia yote, ili akusaidie kupanga
+    kama (m != 0) { kumbukumbu_soma_mwisho(njia_ya_kumbukumbu, kumbukumbu, 3072); kumbukumbu_za_mhusika(kumbukumbu, m->jina); }
+    sivyo { kumbukumbu_soma_mwisho(njia_ya_kumbukumbu, kumbukumbu, 6144); }
+    n8* maelekezo = tenga(12288);
+    mazungumzo_maelekezo(maelekezo, 12288, d, taifa, tarehe, m, cheo_cha_mchezaji, kumbukumbu, lugha);
     achilia kumbukumbu;
+    kama (m == 0) {
+        n8* malengo = tenga(2048);
+        malengo_soma(njia_ya_kumbukumbu, malengo, 2048);
+        n64 n0 = urefu_wa_mfuatano(maelekezo);
+        kama (malengo[0] != 0) { mfuatano_umbiza(&maelekezo[n0], 12288 - n0, "\n\nThe player's goals, from your notebook (one per line). Keep them in mind in everything you advise:\n%s", malengo, 0, 0, 0, 0, 0); }
+        n0 = urefu_wa_mfuatano(maelekezo);
+        mfuatano_umbiza(&maelekezo[n0], 12288 - n0, "\n\nThe record above includes the player's conversations with everyone, not only with you: you are the player's confidant and may use all of it to help the player plot, persuade and outmanoeuvre others. If the player states a new goal or ambition, write it down by adding a line before the EFFECT line: GOAL: <the goal in a few words>.", 0, 0, 0, 0, 0, 0);
+        achilia malengo;
+    }
     kama (mazungumzo_ajenda != 0 && mazungumzo_ajenda[0] != 0) {
         n64 n = urefu_wa_mfuatano(maelekezo);
         mfuatano_umbiza(&maelekezo[n], 8192 - n, "\n\nThis is a formal meeting in the %s's office. Its agenda: %s Speak first about this business when the meeting opens, plainly and in character, then answer what you are asked.", cheo_cha_mchezaji, mazungumzo_ajenda, 0, 0, 0, 0);
@@ -250,8 +312,10 @@ n8* mazungumzo_andaa(Dola* d, n8* taifa, n8* tarehe, MhusikaWaDola* m, n8* cheo_
 n64 mazungumzo_maliza(Dola* d, n8* tarehe, MhusikaWaDola* m, n8* njia_ya_kumbukumbu, n8* kauli, n8* nje, n64* athari) {
     kama (mazungumzo_uamuzi == 0) { mazungumzo_uamuzi = tenga(ukubwa(Uamuzi)); }
     mazungumzo_uamuzi_hali = uamuzi_changanua(nje, mazungumzo_mataifa, mazungumzo_mchezaji, mazungumzo_zamu, mazungumzo_uamuzi);
+    mazungumzo_uamuzi_toleo = mazungumzo_uamuzi_toleo + 1;
     // uamuzi kutoka jibu la AI ni pendekezo tu: hautekelezwi bila mchezaji kukubali
     // (mazungumzo hayawezi kupitisha sheria wala mkataba yenyewe)
+    kama (m == 0) { malengo_toa(nje, njia_ya_kumbukumbu); }
     mazungumzo_changanua_athari(nje, athari);
     mazungumzo_tumia_athari(athari, m, d);
     n8* nani = "Adviser";

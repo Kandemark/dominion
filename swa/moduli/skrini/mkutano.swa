@@ -369,6 +369,7 @@ MhusikaWaDola* mkutano_mhusika_wa(Dola* d, Wahusika* w, n64 mteule, n64 mbunge, 
 w0 skrini_mkutano_tuma(Mchezo* g, n64 taifa) {
     mkutano_andaa();
     kama (mkutano_hali != 1) { rudisha; }
+    kama (ushauri_hali == 4) { kazi_simamisha(); ushauri_hali = 0; }
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, taifa);
     Dola* d = skrini_siasa_dola(g, taifa);
@@ -443,6 +444,85 @@ n32 skrini_mkutano_fuatilia(Mchezo* g) {
     rudisha 1;
 }
 
+// ---------- ushauri wa Mshauri ndani ya mazungumzo mengine ----------
+// Mchezaji akizungumza na mtu, Mshauri (anayejua malengo na mazungumzo yote)
+// hupendekeza sentensi inayofuata. Ombi ni la nyuma kama jibu, lakini
+// matokeo huenda kwenye ushauri_jibu tu: hayaandikwi kwenye mazungumzo wala
+// kumbukumbu, na hakuna athari wala uamuzi.
+n64 ushauri_hali = 0;           // 0 hakuna, 4 inatiririka, 2 tayari, 3 hitilafu
+n8* ushauri_jibu = 0;
+n64 ushauri_mtu = -9;           // mteule wa mazungumzo ambayo ushauri ni wake
+
+n64 ushauri_ufunguo() {
+    kama (mkutano_mbunge >= 0) { rudisha 100000 + mkutano_mbunge; }
+    kama (mkutano_tajiri >= 0) { rudisha 200000 + mkutano_tajiri; }
+    rudisha mkutano_mteule;
+}
+
+w0 skrini_mkutano_ushauri_anza(Mchezo* g, n64 taifa) {
+    kama (ushauri_hali == 4 || mkutano_hali == 1 || mkutano_hali == 4) { rudisha; }
+    kama (ushauri_jibu == 0) { ushauri_jibu = tenga(2048); }
+    ushauri_jibu[0] = 0;
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, taifa);
+    Dola* d = skrini_siasa_dola(g, taifa);
+    Wahusika* w = skrini_mkutano_watu(g, taifa);
+    kama (tn == 0 || d == 0 || w == 0) { rudisha; }
+    MhusikaWaDola* m = mkutano_mhusika_wa(d, w, mkutano_mteule, mkutano_mbunge, mkutano_tajiri);
+    MhusikaWaDola* muda = mkutano_muda;
+    kama (m == 0) { kama (muda != 0) { achilia muda->cheo; achilia muda; } rudisha; }
+    n8 njia[128];
+    kumbukumbu_njia(njia, 128, mkutano_nafasi);
+    n8* yake = tenga(3072);
+    kumbukumbu_soma_mwisho(njia, yake, 3072);
+    kumbukumbu_za_mhusika(yake, m->jina);
+    n8* malengo = tenga(2048);
+    malengo_soma(njia, malengo, 2048);
+    kama (malengo[0] == 0) { nakili_mfuatano(malengo, "(none written down yet: infer them from the player's words)"); }
+    n8 tarehe[96];
+    skrini_mkutano_tarehe(g, tarehe, 96);
+    n8* chama = "no party";
+    kama (m->chama != 0) { chama = m->chama; }
+    n8* maelekezo = tenga(9000);
+    n64 n = mfuatano_umbiza(maelekezo, 9000, "You are the Adviser: the private counsel of the player, who holds the office of %s in %s (%s). Date: %s. Stability %d/100, legitimacy %d/100.\n", skrini_mkutano_cheo_cha_mchezaji(w), tn->jina, dola_aina_jina(d->aina), tarehe, d->utulivu, d->uhalali);
+    n = n + mfuatano_umbiza(&maelekezo[n], 9000 - n, "The player is now in a private conversation with %s, %s (party: %s, attitude to the player %d of -100..100, temperament %s).\nThe player's goals, from your notebook:\n%s\n", m->jina, m->cheo, chama, m->msimamo, tabia_jina(m->tabia_1), malengo);
+    n = n + mfuatano_umbiza(&maelekezo[n], 9000 - n, "Their conversation so far (oldest first). Lines beginning \"(Sent ...\" record times the player sent an envoy instead of coming in person; now the player is speaking to them directly, face to face:\n%s\n", yake, 0, 0, 0, 0, 0);
+    mfuatano_umbiza(&maelekezo[n], 9000 - n, "Write the single next thing the player should say to %s to steer this conversation toward the player's goals. Be shrewd: flatter, bargain, test loyalty or mislead if that serves the goals. Write only the words the player will say, in the first person, at most two sentences, with no quotation marks, no preface and no EFFECT or DECISION line. Answer in %s.", m->jina, maneno_lugha_jina(maneno_lugha), 0, 0, 0, 0);
+    kama (muda != 0) { achilia muda->cheo; achilia muda; }
+    achilia yake;
+    achilia malengo;
+    AkiliUsanidi* u = mipangilio_akili_pata();
+    kama (u->mtoa == AKILI_HAKUNA) { ushauri_hali = 3; achilia maelekezo; rudisha; }
+    kama (kazi_anza(u, maelekezo, ui("What should I say next?")) == 0) { ushauri_hali = 3; achilia maelekezo; rudisha; }
+    achilia maelekezo;
+    ushauri_mtu = ushauri_ufunguo();
+    ushauri_hali = 4;
+}
+
+// Fuatilia ombi la ushauri. Hurudisha 1 ikiwa kuna cha kuchora upya.
+n32 skrini_mkutano_ushauri_fuatilia() {
+    kama (ushauri_hali != 4) { rudisha 0; }
+    n64 hali_k = kazi_hali();
+    kazi_soma(ushauri_jibu, 2048);
+    kama (hali_k == 1) { rudisha 1; }
+    kama (hali_k < 0 || ushauri_jibu[0] == 0) { ushauri_hali = 3; rudisha 1; }
+    // mistari ya ziada ikiwa modeli imeiandika licha ya maelekezo
+    n64 ath[4];
+    mazungumzo_changanua_athari(ushauri_jibu, ath);
+    n32 p = tafuta_mfuatano(ushauri_jibu, "DECISION:");
+    kama (p >= 0) { ushauri_jibu[p] = 0; }
+    n64 i = 0;
+    wakati (ushauri_jibu[i] != 0) { kama (ushauri_jibu[i] == 10 || ushauri_jibu[i] == 34) { ushauri_jibu[i] = 32; } i = i + 1; }
+    wakati (i > 0 && ushauri_jibu[i - 1] == 32) { i = i - 1; ushauri_jibu[i] = 0; }
+    ushauri_hali = 2;
+    rudisha 1;
+}
+
+w0 skrini_mkutano_ushauri_futa() {
+    kama (ushauri_hali == 4) { kazi_simamisha(); }
+    ushauri_hali = 0;
+}
+
 // Sitisha jibu linalotiririka.
 w0 skrini_mkutano_sitisha() {
     kama (mkutano_hali != 4) { rudisha; }
@@ -505,6 +585,8 @@ n64 SB_TURUFU = 7;              // hoja: faharisi ya hoja
 n64 SB_UKURASA = 8;             // hoja: -1 / +1
 n64 SB_CHAMA = 9;               // hoja: chujio la chama, -1 vyote
 n64 SB_MNADHIMU = 10;           // hoja: baraza
+n64 SB_ZUNGUMZA = 11;           // fungua mazungumzo kwenye kikasha
+n32 mk_fungua_kikasha = 0;      // ombi kwa programu: fungua Conversations
 
 n64 serikali_nyumba = 0;
 n64 serikali_tembea = 0;        // safu za kwanza zilizorukwa kwenye orodha ya kati
@@ -1338,6 +1420,15 @@ w0 mk_kiputo_chora(n8* s, n8* juu, n64 upande, n64 x, n64 y, n64 wk, n64 hk, n64
     skrini_mkutano_aya(s, x + 14, y + 24, wk - 28, 13, y + hk);
 }
 
+// Kikasha huchora mazungumzo ndani ya paneli yake: bila paneli, kichwa wala
+// mstari wa athari (vinaonyeshwa kando).
+n32 mk_bila_paneli = 0;
+w0 skrini_mkutano_mazungumzo_chora_bila_paneli(MhusikaWaDola* m, n64 xr, n64 ym, n64 wr, n64 hm) {
+    mk_bila_paneli = 1;
+    skrini_mkutano_mazungumzo_chora(m, xr, ym - 30, wr, hm + 30);
+    mk_bila_paneli = 0;
+}
+
 w0 skrini_mkutano_mazungumzo_chora(MhusikaWaDola* m, n64 xr, n64 ym, n64 wr, n64 hm) {
     n8* nani = ui("The Adviser");
     n8* jina_la_faili = "Adviser";
@@ -1345,8 +1436,10 @@ w0 skrini_mkutano_mazungumzo_chora(MhusikaWaDola* m, n64 xr, n64 ym, n64 wr, n64
     n8 kichwa[160];
     mk_historia_soma(jina_la_faili);
     mfuatano_umbiza(kichwa, 160, ui("CONVERSATION  ·  %s  ·  %d messages"), nani, mk_idadi, 0, 0, 0, 0);
-    sura_paneli(xr, ym, wr, hm, kichwa);
-    bofya_ongeza(xr, ym, wr, hm, MK_MAZUNGUMZO, 0);
+    kama (mk_bila_paneli == 0) {
+        sura_paneli(xr, ym, wr, hm, kichwa);
+        bofya_ongeza(xr, ym, wr, hm, MK_MAZUNGUMZO, 0);
+    }
     kama (mkutano_hali == 4) {
         turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
         turubai_mviringo(sura_t, xr + wr - 86, ym + 6, 72, 22, 6);
@@ -1357,7 +1450,7 @@ w0 skrini_mkutano_mazungumzo_chora(MhusikaWaDola* m, n64 xr, n64 ym, n64 wr, n64
     n64 y_juu = ym + 34;
     n64 y_chini = ym + hm - 12;
     // mstari wa athari za jibu la mwisho
-    kama (mkutano_hali == 2) {
+    kama (mkutano_hali == 2 && mk_bila_paneli == 0) {
         y_chini = y_chini - 22;
         n64 xa = xr + 16;
         xa = skrini_mkutano_athari_chora(ui("Attitude"), mkutano_athari[ATHARI_MSIMAMO], xa, y_chini + 6);
@@ -1518,7 +1611,27 @@ w0 skrini_mkutano_chora(Mchezo* g, Turubai* t, n64 taifa) {
     kama (h_hoja > 180) { h_hoja = 180; }
     serikali_hoja_chora(d, w, g->zamu_ya_sasa, xc, y + h_jalada + pengo, wc, h_hoja);
     n64 ym = y + h_jalada + h_hoja + 2 * pengo;
-    serikali_mazungumzo_chora(t, d, w, xc, ym, wc, chini - ym);
+    // mazungumzo hufanyika kwenye kikasha: hapa ni kiungo tu
+    kama (taifa == tm->faharisi_ya_taifa_la_mchezaji) {
+        sura_paneli(xc, ym, wc, chini - ym, ui("CONVERSATION"));
+        MhusikaWaDola* mz = mkutano_mhusika_wa(d, w, mkutano_mteule, mkutano_mbunge, mkutano_tajiri);
+        MhusikaWaDola* mzm = mkutano_muda;
+        n8* jz = ui("your adviser");
+        kama (mz != 0) { jz = mz->jina; }
+        n8 lz[200];
+        mfuatano_umbiza(lz, 200, ui("Talk to %s in your Inbox"), jz, 0, 0, 0, 0, 0);
+        n64 wl = maandishi_upana(sura_kati, lz, 13) + 36;
+        turubai_brashi(t, SURA_LAFUDHI, 255);
+        turubai_mviringo(t, xc + 18, ym + 44, wl, 38, 7);
+        sura_rangi(CHATI_GIZA);
+        sura_lebo_kati(lz, xc + 36, ym + 54, 13);
+        bofya_ongeza(xc + 18, ym + 44, wl, 38, SB_ZUNGUMZA, 0);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ui("All conversations happen in the Conversations tab of your Inbox. Each person remembers only what you say to them."), xc + 18, ym + 96, 11);
+        kama (mzm != 0) { achilia mzm->cheo; achilia mzm; }
+    } sivyo {
+        serikali_mazungumzo_chora(t, d, w, xc, ym, wc, chini - ym);
+    }
 }
 
 // Bofya kwenye ukurasa wa serikali. Hurudisha 1 ikiwa kitu kimebadilika.
@@ -1553,6 +1666,7 @@ n32 skrini_mkutano_bofya_eneo(n64 px, n64 py, Mchezo* g, Dola* d, Wahusika* w) {
         kama (r == NGUVU_HAKUNA_MAMLAKA) { nakili_mfuatano(mkutano_ujumbe, ui("Your office has no power of veto.")); }
     }
     kama (k == SB_KITENDO) { skrini_mkutano_tekeleza(hoja, d, w); }
+    kama (k == SB_ZUNGUMZA) { mk_fungua_kikasha = 1; }
     rudisha 1;
 }
 
