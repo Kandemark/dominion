@@ -21,6 +21,7 @@ n64 BZ_ENEO = 329;              // hoja: eneo la sera (geuza)
 n64 BZ_TUMA = 330;              // tuma pendekezo la wizara mpya
 n64 BZ_GHAIRI = 331;
 n64 BZ_MPYA_MAMLAKA = 332;      // hoja: 0/1
+n64 BZ_MSHAURI_MPYA = 333;
 
 n32 baraza_fomu = 0;            // fomu ya wizara mpya iko wazi
 n8* baraza_cheo = 0;            // jina la wizara mpya ("Railways")
@@ -221,6 +222,155 @@ w0 baraza_orodha(Mchezo* g, Turubai* t, Dola* d, Wahusika* w) {
     kt_kitufe(ui("+ PROPOSE A NEW MINISTRY"), x + 14, y + h - 30, baraza_fomu, BZ_MPYA, 0);
 }
 
+// "Ni ya nini": ibara inayoiunda, maeneo ya sera na kazi ambazo kila eneo
+// huruhusu. Hurudisha y ya mwisho.
+n64 baraza_madhumuni(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 i, n64 x, n64 y, n64 wk) {
+    n8 kichwa[96];
+    mfuatano_umbiza(kichwa, 96, ui("WHAT IT IS FOR  ·  ARTICLE %d"), wizara_ibara(i), 0, 0, 0, 0, 0);
+    kt_maandishi(kichwa, x, y, 10, SURA_HAFIFU);
+    n64 yy = y + 20;
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n8* jina_la_taifa = dunia_taifa_mfumo_pata_kwa_faharisi(tm, tm->faharisi_ya_taifa_la_mchezaji)->jina;
+    n8* s = tenga(1200);
+    n64 kf = wizara_kifungu_faharisi(K_WIZARA, i);
+    kama (kf >= 0) {
+        hati_andika(kf, d, w, jina_la_taifa, s, 1200);
+        sura_rangi(SURA_MAANDISHI);
+        yy = baraza_aya(sura_serif_kawaida, s, x, yy, wk, 12, SURA_MAANDISHI, yy + 60) + 4;
+    }
+    n64 maeneo = wizara_maeneo(i);
+    n64 e = 0;
+    wakati (e < 22 && yy + 36 < y + 240) {
+        kama ((maeneo & (1 << e)) != 0) {
+            n64 a[8];
+            n64 n = wizara_aina_za_eneo(e, a);
+            n8 kazi[300];
+            kazi[0] = 0;
+            n64 q = 0;
+            wakati (q < n) {
+                n64 l = urefu_wa_mfuatano(kazi);
+                kama (q > 0) { mfuatano_umbiza(&kazi[l], 300 - l, "; ", 0, 0, 0, 0, 0, 0); l = l + 2; }
+                mfuatano_umbiza(&kazi[l], 300 - l, "%s", wizara_kazi_maelezo(a[q]), 0, 0, 0, 0, 0);
+                q = q + 1;
+            }
+            turubai_brashi(t, SURA_LAFUDHI, 255);
+            turubai_duara(t, x + 4, yy + 8, 3);
+            sura_rangi(SURA_MAANDISHI);
+            sura_lebo_nene(eneo_la_sera(e), x + 14, yy, 12);
+            yy = yy + 18;
+            sura_rangi(SURA_HAFIFU);
+            yy = skrini_mkutano_aya(kazi, x + 14, yy, wk - 14, 11, y + 240) + 2;
+        }
+        e = e + 1;
+    }
+    kama (maeneo == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("The constitution gives it no policy areas, so it has nothing to do."), x, yy, 12); yy = yy + 20; }
+    achilia s;
+    rudisha yy;
+}
+
+// Rasimu ya wizara inayopendekezwa (kulia, fomu ikiwa wazi): ibara yake,
+// itakachoweza kufanya na kisichokuwa chake, na Mshauri.
+w0 baraza_rasimu_chora(Turubai* t, n64 x, n64 wk) {
+    n64 y = SKRINI_UPAU_WA_JUU + 50;
+    n64 h = t->kimo - y - 16;
+    sura_paneli(x, y, wk, h, ui("WHAT THIS MINISTRY WILL BE"));
+    n64 kh = 300;
+    turubai_brashi(t, BZ_KARATASI, 255);
+    turubai_mviringo(t, x + 14, y + 32, wk - 28, kh, 3);
+    n64 px = x + 34;
+    n64 pw = wk - 68;
+    n64 yy = y + 50;
+    baraza_maandishi(sura_serif_nene, ui("DRAFT ARTICLE"), px, yy, 11, BZ_WINO_HAFIFU);
+    yy = yy + 22;
+    n8 cheo[160];
+    kama (baraza_cheo != 0 && baraza_cheo_urefu > 0) { mfuatano_umbiza(cheo, 160, ui("Minister of %s"), baraza_cheo, 0, 0, 0, 0, 0); }
+    sivyo { nakili_mfuatano(cheo, ui("Minister of ...")); }
+    n8 maeneo_s[700];
+    hati_orodha_ya_biti(baraza_maeneo, 2097152, maeneo_s, 700, 3);
+    kama (baraza_maeneo == 0) { nakili_mfuatano(maeneo_s, ui("(choose its policy areas)")); }
+    n8* ibara = tenga(1400);
+    kama (baraza_mpya_mamlaka == 1) { mfuatano_umbiza(ibara, 1400, ui("(1) There is established the office of %s, responsible for %s. (2) Within those affairs it may act on its own authority, without the signature of the head of state."), cheo, maeneo_s, 0, 0, 0, 0); }
+    sivyo { mfuatano_umbiza(ibara, 1400, ui("(1) There is established the office of %s, responsible for %s. (2) Its proposals take effect only when signed by the head of state."), cheo, maeneo_s, 0, 0, 0, 0); }
+    yy = baraza_aya(sura_serif_kawaida, ibara, px, yy, pw, 12, BZ_WINO, y + 32 + kh - 10);
+    achilia ibara;
+    // itakachoweza kufanya
+    yy = y + 32 + kh + 18;
+    kt_maandishi(ui("IT WILL BE ABLE TO"), x + 18, yy, 10, SURA_HAFIFU);
+    yy = yy + 20;
+    n64 a[20];
+    n64 n = wizara_aina_za_maeneo(baraza_maeneo, a);
+    n64 q = 0;
+    wakati (q < n && yy + 18 < y + h - 140) {
+        turubai_brashi(t, SURA_CHANYA, 255);
+        turubai_duara(t, x + 22, yy + 8, 3);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(wizara_kazi_maelezo(a[q]), x + 32, yy, 12);
+        yy = yy + 19;
+        q = q + 1;
+    }
+    kama (n == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Nothing yet: pick the policy areas it will run."), x + 22, yy, 12); yy = yy + 19; }
+    yy = yy + 10;
+    kt_maandishi(ui("IT WILL NOT BE ABLE TO"), x + 18, yy, 10, SURA_HAFIFU);
+    yy = yy + 20;
+    n64 yote[20];
+    n64 ny = wizara_aina_za_maeneo(4194303, yote);
+    q = 0;
+    n64 ishara = 0;
+    wakati (q < ny && yy + 18 < y + h - 60 && ishara < 6) {
+        n32 inaweza = 0;
+        n64 r = 0;
+        wakati (r < n) { kama (a[r] == yote[q]) { inaweza = 1; } r = r + 1; }
+        kama (inaweza == 0) {
+            turubai_brashi(t, SURA_HASI, 255);
+            turubai_jaza(t, x + 19, yy + 7, 7, 2);
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(wizara_kazi_maelezo(yote[q]), x + 32, yy, 12);
+            yy = yy + 19;
+            ishara = ishara + 1;
+        }
+        q = q + 1;
+    }
+    kama (ishara == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("It would run every kind of programme."), x + 22, yy, 12); }
+    // Mshauri
+    n64 ay = y + h - 170;
+    turubai_brashi(t, SURA_BAHARI, 26);
+    turubai_mviringo(t, x + 14, ay, wk - 28, 156, 8);
+    turubai_brashi(t, SURA_BAHARI, 140);
+    turubai_mpaka(t, x + 14, ay, wk - 28, 156, 8);
+    kt_maandishi(ui("YOUR ADVISER  ·  AGAINST YOUR GOALS"), x + 28, ay + 12, 10, SURA_BAHARI);
+    kama (ushauri_mtu == 500000 && ushauri_hali == 2 && ushauri_jibu != 0) { baraza_mshauri_mistari(t, x + 28, ay + 32, wk - 56, ay + 150); }
+    sivyo kama (ushauri_mtu == 500000 && ushauri_hali == 4) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Your adviser is weighing the new ministry against your goals..."), x + 28, ay + 34, 12); }
+    sivyo kama (baraza_maeneo != 0) { kt_kitufe(ui("ASK: SHOULD I CREATE IT?"), x + 28, ay + 34, 0, BZ_MSHAURI_MPYA, 0); }
+    sivyo { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Pick its policy areas, then ask your adviser."), x + 28, ay + 36, 12); }
+}
+
+w0 baraza_mshauri_mpya_anza(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, mimi);
+    Wahusika* w = skrini_mkutano_watu(g, mimi);
+    kama (d == 0 || w == 0) { rudisha; }
+    n8 njia[128];
+    kumbukumbu_njia(njia, 128, mkutano_nafasi);
+    n8* malengo = tenga(2048);
+    malengo_soma(njia, malengo, 2048);
+    kama (malengo[0] == 0) { nakili_mfuatano(malengo, "(none written down yet: judge by the ruler's hold on power and the treasury)"); }
+    n8 maeneo_s[700];
+    hati_orodha_ya_biti(baraza_maeneo, 2097152, maeneo_s, 700, 3);
+    n8* cheo = "a new minister";
+    kama (baraza_cheo != 0 && baraza_cheo_urefu > 0) { cheo = baraza_cheo; }
+    n8* namna_ya_mamlaka = "send its proposals for the player's signature";
+    kama (baraza_mpya_mamlaka == 1) { namna_ya_mamlaka = "act on its own authority"; }
+    n8* mx = tenga(6000);
+    n64 n = mfuatano_umbiza(mx, 6000, "You are the Adviser, private counsel of the player, who holds the office of %s in %s (%s). Stability %d/100, legitimacy %d/100, treasury %d/100.\n", skrini_mkutano_cheo_cha_mchezaji(w), dunia_taifa_mfumo_pata_kwa_faharisi(tm, mimi)->jina, dola_aina_jina(d->aina), d->utulivu, d->uhalali, d->hazina);
+    n = n + mfuatano_umbiza(&mx[n], 6000 - n, "The player wants to amend the constitution to create a new ministry (%s) responsible for %s, which would %s. A new minister means a new office-holder with his own party and ambitions, and a new claim on the treasury.\n", cheo, maeneo_s, namna_ya_mamlaka, 0, 0, 0);
+    n = n + mfuatano_umbiza(&mx[n], 6000 - n, "The player's goals, from your notebook:\n%s\n", malengo, 0, 0, 0, 0, 0);
+    mfuatano_umbiza(&mx[n], 6000 - n, "Answer in %s, in this exact form and nothing else:\nVERDICT: one sentence: create it, create it with a change (say which), or do not.\nThen one line per goal it touches, at most four lines, each beginning with + if it helps that goal or - if it RISKS it.", maneno_lugha_jina(maneno_lugha), 0, 0, 0, 0, 0);
+    achilia malengo;
+    mshauri_uliza(mx, ui("Should I create this ministry?"), 500000);
+    achilia mx;
+}
+
 // Aina tatu ambazo waziri huelekea zaidi (kwa uzito wake) kati ya zinazofaa wizara.
 w0 baraza_mwelekeo(Turubai* t, Dola* d, MhusikaWaDola* m, n64 i, n64 x, n64 y, n64 w) {
     n64 aina[16];
@@ -365,10 +515,12 @@ w0 baraza_wizara_chora(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 taifa, n
         sura_rangi(SURA_LAFUDHI);
         sura_lebo(baraza_ujumbe, x + 20, y + 160, 12);
     }
-    kt_maandishi(ui("WHAT THE MINISTRY LEANS TOWARD"), x + 20, y + 182, 10, SURA_HAFIFU);
-    baraza_mwelekeo(t, d, m, i, x + 20, y + 204, w_kati - 40);
+    // madhumuni yake: ibara ya katiba na kazi za kila eneo la sera
+    n64 yp = baraza_madhumuni(g, t, d, w, i, x + 20, y + 182, w_kati - 40);
+    kt_maandishi(ui("WHAT THE MINISTRY LEANS TOWARD"), x + 20, yp + 8, 10, SURA_HAFIFU);
+    baraza_mwelekeo(t, d, m, i, x + 20, yp + 30, w_kati - 40);
     // programu zinazoendelea
-    n64 py = y + 300;
+    n64 py = yp + 126;
     kt_maandishi(ui("PROGRAMMES"), x + 20, py, 10, SURA_HAFIFU);
     py = py + 22;
     n64 idadi = 0;
@@ -668,7 +820,8 @@ w0 skrini_baraza_chora(Mchezo* g, Turubai* t, n64 taifa) {
         kama (baraza_fomu) { baraza_fomu_chora(t, x + 430, xk - x - 440); }
         sivyo { baraza_wizara_chora(g, t, d, w, mimi, x + 430, xk - x - 440); }
     }
-    baraza_karatasi_chora(g, t, d, w, xk, wk);
+    kama (baraza_fomu && baraza_tabo == 0) { baraza_rasimu_chora(t, xk, wk); }
+    sivyo { baraza_karatasi_chora(g, t, d, w, xk, wk); }
 }
 
 // Bofya. Hurudisha 1 ikiwa kitu kimebadilika.
@@ -682,6 +835,7 @@ n32 skrini_baraza_bofya(Mchezo* g, n64 px, n64 py) {
     kama (k == BZ_KATAA) { wizara_jibu(g, baraza_programu, 0); rudisha 1; }
     kama (k == BZ_MSHAURI) { baraza_mshauri_anza(g); rudisha 1; }
     kama (k == BZ_MPYA) { baraza_fomu = 1 - baraza_fomu; rudisha 1; }
+    kama (k == BZ_MSHAURI_MPYA) { baraza_mshauri_mpya_anza(g); rudisha 1; }
     kama (k == BZ_GHAIRI) { baraza_fomu = 0; rudisha 1; }
     kama (k == BZ_ENEO) { baraza_maeneo = baraza_maeneo ^ (1 << hoja); rudisha 1; }
     kama (k == BZ_MPYA_MAMLAKA) { baraza_mpya_mamlaka = hoja; rudisha 1; }

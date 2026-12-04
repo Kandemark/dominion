@@ -1,0 +1,80 @@
+husisha { moduli/skrini/maktaba.swa }
+
+// jaribio_vitabu.swa -- vitabu vya dunia na maandiko kama uti wa katiba:
+//   1 kila kitabu kina sura, aya zenye maandishi, na kila fundisho lake lina mahali
+//   2 kitabu ni kilekile kila kinapozalishwa (mbegu ya dunia)
+//   3 dola la kidini huunda katiba yake kwa maandiko ya imani yake kuu, na
+//     kifungu hukumbuka aya iliyokizaa
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    n64 k = 0;
+    n8* s = tenga(800);
+    wakati (k < VT_IMANI + ITIKADI_IDADI) {
+        kama (vt_kipo(k, 1900)) {
+            n64 sura = vt_sura(k);
+            kama (sura < 5) { andika("SHINDWA: kitabu %d kina sura %d\n", k, sura, 0, 0, 0, 0); rudisha 1; }
+            n64 c = 0;
+            wakati (c < sura) {
+                n64 v = 0;
+                wakati (v < vt_aya_za_sura(k, c)) {
+                    n64 f = 0;
+                    vt_aya(k, c, v, s, 800, &f);
+                    kama (s[0] == 0) { andika("SHINDWA: aya tupu %d %d %d\n", k, c, v, 0, 0, 0); rudisha 1; }
+                    v = v + 1;
+                }
+                c = c + 1;
+            }
+            n64 a = 0;
+            wakati (a < FUNDISHO_AINA) {
+                kama (vt_ina_fundisho(k, a) && vt_mahali(k, a) < 0) { andika("SHINDWA: fundisho %d la kitabu %d halina mahali\n", a, k, 0, 0, 0, 0); rudisha 1; }
+                a = a + 1;
+            }
+            n8 j1[120];
+            n8 j2[120];
+            vt_jina(k, j1, 120);
+            vt_jina(k, j2, 120);
+            kama (linganisha_mfuatano(j1, j2) != 0) { andika("SHINDWA: jina la kitabu hubadilika\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+        }
+        k = k + 1;
+    }
+    // dola la kidini: katiba hufuata maandiko
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    n64 lengo = 0 - 1;
+    wakati (t < tm->idadi && lengo < 0) { kama (vt_imani_kuu(t) >= 0) { lengo = t; } t = t + 1; }
+    kama (lengo < 0) { andika("SHINDWA: hakuna taifa lenye imani kuu\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    Dola* d = skrini_siasa_dola(g, lengo);
+    Wahusika* w = skrini_mkutano_watu(g, lengo);
+    dola_badilisha_aina(d, DOLA_UTAWALA_WA_KIDINI, 1900);
+    wahusika_futa_akiba(lengo);
+    w = wahusika_wa_taifa(lengo, d, dunia_taifa_mfumo_pata_kwa_faharisi(tm, lengo)->idadi_ya_watu);
+    vt_tangaza_kwa_katiba(g);
+    hati_taifa = 0 - 1;
+    hati_zalisha(d, w, lengo);
+    n64 f = vt_imani_kuu(lengo);
+    n64 p = vt_kigezo(f, FUNDISHO_MTAWALA);
+    n64 tarajio = 0;
+    kama (p == 1) { tarajio = 1; }
+    kama (p == 2) { tarajio = 3; }
+    n32 ipo = 0;
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* kf = hati_pata(i);
+        kama (kf->aina == K_MKUU_UTEUZI) {
+            ipo = 1;
+            kama (kf->p0 != tarajio) { andika("SHINDWA: uteuzi wa mkuu %d, maandiko yanasema %d\n", kf->p0, tarajio, 0, 0, 0, 0); rudisha 1; }
+            kama (hati_chanzo[i] != (f + 1) * 100000 + vt_mahali(f, FUNDISHO_MTAWALA)) { andika("SHINDWA: kifungu hakikumbuki aya yake (%d)\n", hati_chanzo[i], 0, 0, 0, 0, 0); rudisha 1; }
+        }
+        i = i + 1;
+    }
+    kama (ipo == 0) { andika("SHINDWA: katiba ya kidini haina kifungu cha uteuzi wa mkuu\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("vitabu: sawa, vitabu na maandiko kama uti wa katiba\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}
