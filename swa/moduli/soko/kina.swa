@@ -67,7 +67,11 @@ w0 sk_sehemu(n64 i, n64 nyuma, n64* nje) {
     kama (c == 0 || soko_hisia_historia == 0) { rudisha; }
     nje[0] = soko_hisia_historia[c->taifa * SOKO_WIKI + j];
     nje[1] = soko_mshtuko_historia[c->sekta * SOKO_WIKI + j];
-    nje[2] = dola_nasibu(i, w * 3 + 502) % 601 - 300;
+    // ya kampuni: kinachobaki (kelele, thamani yake, biashara za wanahisa)
+    n64 o = sk_kufungua(i, nyuma);
+    n64 b = 0;
+    kama (o > 0) { b = ((sk_kufunga(i, nyuma) - o) * 10000) / o; }
+    nje[2] = b - nje[0] - nje[1];
 }
 
 // Ujazo wa wiki `nyuma` (hisa). Wiki ya karibuni ni ujazo halisi (pamoja na
@@ -89,15 +93,11 @@ n64 sk_ujazo(n64 i, n64 nyuma) {
 w0 sk_wamiliki(n64 i, n64* nje) {
     Kampuni* c = soko_kampuni_pata(i);
     nje[0] = 0; nje[1] = 0; nje[2] = 0; nje[3] = 1000;
-    kama (c == 0) { rudisha; }
-    kama (c->mmiliki >= 0) {
-        nje[0] = 300 + dola_nasibu(i, 5310) % 400;
-        nje[1] = dola_nasibu(i, 5311) % 60;
-    } sivyo {
-        nje[1] = 500 + dola_nasibu(i, 5312) % 400;
-    }
-    n64 nafasi = soko_pochi_nafasi_ya(i);
-    kama (nafasi >= 0 && c->hisa > 0) { nje[2] = (soko_pochi->hisa[nafasi] * 1000) / c->hisa; }
+    kama (c == 0 || c->rejista == 0) { rudisha; }
+    // [0]: mdhibiti (kama ni tajiri), [1]: dola, [2]: wewe, [3]: wengine wote na umma
+    kama (c->mmiliki >= 0) { nje[0] = mkz_kwa_elfu(c, mkz_hisa_za(c, mkz_msimbo(MKZ_W_TAJIRI, c->mmiliki))); }
+    nje[1] = mkz_kwa_elfu(c, mkz_hisa_za(c, mkz_msimbo(MKZ_W_DOLA, c->taifa)));
+    nje[2] = mkz_kwa_elfu(c, mkz_hisa_za_mchezaji(i));
     nje[3] = 1000 - nje[0] - nje[1] - nje[2];
     kama (nje[3] < 0) { nje[3] = 0; }
 }

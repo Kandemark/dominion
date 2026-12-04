@@ -209,8 +209,22 @@ muundo Kampuni {
     n64* historia;      // SOKO_WIKI bei za zamani (mduara)
     n64 faida;          // faida kwa hisa, senti kwa mwaka
     n64 gawio;          // gawio, alama za msingi (100 = 1%)
-    n64 mmiliki;        // tajiri (faharisi ya soko_matajiri), au -1 dola
+    n64 mmiliki;        // mdhibiti: tajiri (faharisi ya soko_matajiri), -1 dola, -2 hakuna mdhibiti
     n64 ujazo;          // hisa zilizouzwa wiki hii
+    // maisha ya kampuni (soko/makampuni.swa)
+    n64 hai;            // 1 imeorodheshwa; 0 imekufa (faharisi haibadiliki, historia hubaki)
+    n64 mbegu;          // mbegu ya jina na tika (kampuni mpya hujengwa upya kutoka hii)
+    n64 wiki_ya_kuanza; // wiki ya soko ilipoanzishwa (0 kwa za mwanzo)
+    n64 wiki_ya_mwisho; // wiki ilipokufa
+    n64 sababu;         // sababu ya kufa (MK_*), au ya kuanzishwa
+    n64 mapato;         // mapato ya mwaka (sarafu ya taifa)
+    n64 ukingo;         // faida kwa mapato, alama za msingi (inaweza kuwa hasi)
+    n64 fedha;          // fedha taslimu
+    n64 deni;           // deni
+    n64 dhiki;          // wiki mfululizo bila fedha wala mkopo
+    n64 wiki_ya_udhibiti; // wiki mdhibiti alipobadilika
+    n64* rejista;       // wanahisa: MKZ_NAFASI x (aina, nani, hisa)
+    n64* viongozi;      // MKZ_MAJUKUMU: faharisi kwenye mkz_viongozi, -1 wazi
 }
 
 muundo Tajiri {
@@ -225,12 +239,15 @@ muundo Tajiri {
     n32 oligarki;
 }
 
-n64 SOKO_KAMPUNI_JUU = 6000;
+n64 SOKO_KAMPUNI_JUU = 6000;     // uwezo wa awali wa jedwali; hukua kampuni mpya zikianzishwa
 n64 SOKO_MATAJIRI_JUU = 3000;
 n64 soko_kampuni_idadi = 0;
 n64* soko_kampuni = 0;          // Kampuni*
-n64* soko_kampuni_mwanzo = 0;   // [taifa]: kampuni ya kwanza
-n64* soko_kampuni_hesabu = 0;   // [taifa]
+n64* soko_kampuni_mwanzo = 0;   // [taifa]: faharisi ya kwanza ya za mwanzo (kizazi tu)
+n64* soko_kampuni_hesabu = 0;   // [taifa]: makampuni hai yaliyoorodheshwa
+n64* soko_kampuni_orodha = 0;   // [taifa]: n64* -- faharisi za makampuni hai ya taifa
+n64* soko_kampuni_orodha_uwezo = 0;
+n64 soko_kampuni_uwezo = 0;
 n64 soko_matajiri_idadi = 0;
 n64* soko_matajiri = 0;         // Tajiri*
 n64* soko_matajiri_mwanzo = 0;
@@ -245,6 +262,62 @@ n64* soko_pochi_gawio = 0;      // [nafasi ya pochi]: gawio lililopokelewa tangu
 Kampuni* soko_kampuni_pata(n64 i) {
     kama (i < 0 || i >= soko_kampuni_idadi) { rudisha 0; }
     rudisha soko_kampuni[i];
+}
+
+// Kampuni ya k (0..hesabu-1) kati ya makampuni hai ya taifa.
+n64 soko_kampuni_ya(n64 taifa, n64 k) {
+    kama (soko_kampuni_orodha == 0 || k < 0 || k >= soko_kampuni_hesabu[taifa]) { rudisha 0 - 1; }
+    n64* o = soko_kampuni_orodha[taifa];
+    rudisha o[k];
+}
+
+// Ongeza kampuni kwenye jedwali la dunia (hukua inapojaa); hurudisha faharisi.
+n64 soko_kampuni_hifadhi(Kampuni* c) {
+    kama (soko_kampuni_idadi >= soko_kampuni_uwezo) {
+        n64 mpya = soko_kampuni_uwezo * 2;
+        kama (mpya < 64) { mpya = 64; }
+        n64* b = tenga(8 * mpya);
+        n64 i = 0;
+        wakati (i < soko_kampuni_idadi) { b[i] = soko_kampuni[i]; i = i + 1; }
+        kama (soko_kampuni != 0) { achilia soko_kampuni; }
+        soko_kampuni = b;
+        soko_kampuni_uwezo = mpya;
+    }
+    soko_kampuni[soko_kampuni_idadi] = c;
+    soko_kampuni_idadi = soko_kampuni_idadi + 1;
+    rudisha soko_kampuni_idadi - 1;
+}
+
+// Orodhesha kampuni i kwenye taifa lake (mwishoni mwa orodha).
+w0 soko_orodha_ongeza(n64 taifa, n64 i) {
+    n64 n = soko_kampuni_hesabu[taifa];
+    kama (n >= soko_kampuni_orodha_uwezo[taifa]) {
+        n64 mpya = soko_kampuni_orodha_uwezo[taifa] * 2;
+        kama (mpya < 16) { mpya = 16; }
+        n64* b = tenga(8 * mpya);
+        n64* zamani = soko_kampuni_orodha[taifa];
+        n64 k = 0;
+        wakati (k < n) { b[k] = zamani[k]; k = k + 1; }
+        kama (zamani != 0) { achilia zamani; }
+        soko_kampuni_orodha[taifa] = b;
+        soko_kampuni_orodha_uwezo[taifa] = mpya;
+    }
+    n64* o = soko_kampuni_orodha[taifa];
+    o[n] = i;
+    soko_kampuni_hesabu[taifa] = n + 1;
+}
+
+// Ondoa kampuni i kwenye orodha ya taifa lake (mpangilio wa wengine hubaki).
+w0 soko_orodha_ondoa(n64 taifa, n64 i) {
+    n64* o = soko_kampuni_orodha[taifa];
+    n64 n = soko_kampuni_hesabu[taifa];
+    n64 k = 0;
+    n64 j = 0;
+    wakati (k < n) {
+        kama (o[k] != i) { o[j] = o[k]; j = j + 1; }
+        k = k + 1;
+    }
+    soko_kampuni_hesabu[taifa] = j;
 }
 
 Tajiri* soko_tajiri_pata(n64 i) {
@@ -428,6 +501,26 @@ w0 soko_tika(n8* jina, n8* nje, n64 mbegu) {
 }
 
 // Tika isiyorudiwa ndani ya soko la taifa: herufi za mwisho hubadilishwa.
+// Tika isiyorudiwa kati ya makampuni hai ya taifa.
+w0 soko_tika_ya_kipekee_taifa(n8* tika, n64 taifa) {
+    n64 jaribio = 0;
+    n32 sawa = 1;
+    wakati (sawa && jaribio < 676) {
+        sawa = 0;
+        n64 k = 0;
+        wakati (k < soko_kampuni_hesabu[taifa]) {
+            Kampuni* c = soko_kampuni[soko_kampuni_ya(taifa, k)];
+            kama (linganisha_mfuatano(c->tika, tika) == 0) { sawa = 1; }
+            k = k + 1;
+        }
+        kama (sawa) {
+            jaribio = jaribio + 1;
+            tika[3] = 65 + (tika[3] - 65 + 1) % 26;
+            kama (jaribio % 26 == 0) { tika[2] = 65 + (tika[2] - 65 + 1) % 26; }
+        }
+    }
+}
+
 w0 soko_tika_ya_kipekee(n8* tika, n64 mwanzo, n64 mwisho) {
     n64 jaribio = 0;
     n32 sawa = 1;
@@ -484,7 +577,7 @@ w0 soko_zalisha_makampuni(Mchezo* g, n64 taifa, n64 idadi, n64 mwaka) {
     n64 pato = soko_kwa_sarafu(taifa, skrini_pato_la_taifa(tn));
     soko_kampuni_mwanzo[taifa] = soko_kampuni_idadi;
     n64 k = 0;
-    wakati (k < idadi && soko_kampuni_idadi < SOKO_KAMPUNI_JUU) {
+    wakati (k < idadi) {
         Kampuni* c = tenga(ukubwa(Kampuni));
         n64 m = taifa * 2003 + k * 37 + 11;
         c->taifa = taifa;
@@ -498,7 +591,7 @@ w0 soko_zalisha_makampuni(Mchezo* g, n64 taifa, n64 idadi, n64 mwaka) {
         soko_jina_la_kampuni(c->jina, m, s, tn->jina);
         c->tika = tenga(8);
         soko_tika(c->jina, c->tika, m);
-        soko_tika_ya_kipekee(c->tika, soko_kampuni_mwanzo[taifa], soko_kampuni_idadi);
+        soko_tika_ya_kipekee_taifa(c->tika, taifa);
         // mtaji: kampuni za mwanzo ni kubwa (sheria ya mamlaka)
         n64 sehemu = 1500 / (k + 2) + dola_nasibu(m, 3) % 60;         // kwa elfu kumi ya pato
         n64 mtaji = (pato / 10000) * sehemu;
@@ -517,11 +610,15 @@ w0 soko_zalisha_makampuni(Mchezo* g, n64 taifa, n64 idadi, n64 mwaka) {
         n64 w = 0;
         wakati (w < SOKO_WIKI) { c->historia[w] = c->bei; w = w + 1; }
         c->ujazo = 0;
-        soko_kampuni[soko_kampuni_idadi] = c;
-        soko_kampuni_idadi = soko_kampuni_idadi + 1;
+        c->hai = 1;
+        c->mbegu = m;
+        c->wiki_ya_kuanza = 0;
+        c->wiki_ya_mwisho = 0;
+        c->sababu = 0;
+        mkz_anzisha_fedha(c, dola_nasibu(m, 8));
+        soko_orodha_ongeza(taifa, soko_kampuni_hifadhi(c));
         k = k + 1;
     }
-    soko_kampuni_hesabu[taifa] = soko_kampuni_idadi - soko_kampuni_mwanzo[taifa];
 }
 
 // Kielezo cha soko: thamani ya mtaji wa soko ikilinganishwa na mwanzo.
@@ -531,7 +628,7 @@ n64 soko_mtaji_wa_soko(n64 taifa) {
     n64 s = 0;
     n64 k = 0;
     wakati (k < soko_kampuni_hesabu[taifa]) {
-        s = s + soko_mtaji_wa_kampuni(soko_kampuni[soko_kampuni_mwanzo[taifa] + k]);
+        s = s + soko_mtaji_wa_kampuni(soko_kampuni[soko_kampuni_ya(taifa, k)]);
         k = k + 1;
     }
     rudisha s;
@@ -581,14 +678,14 @@ w0 soko_wiki_moja(Mchezo* g, n64 zamu, n32 matukio) {
         soko_hisia_historia[t * SOKO_WIKI + j] = hisia;
         n64 k = 0;
         wakati (k < soko_kampuni_hesabu[t]) {
-            Kampuni* c = soko_kampuni[soko_kampuni_mwanzo[t] + k];
-            n64 kelele = dola_nasibu(soko_kampuni_mwanzo[t] + k, soko_wiki * 3 + 502) % 601 - 300;
-            n64 badiliko = hisia + soko_mshtuko_wa_sekta[c->sekta] + kelele;
+            Kampuni* c = soko_kampuni[soko_kampuni_ya(t, k)];
+            n64 kelele = dola_nasibu(soko_kampuni_ya(t, k), soko_wiki * 3 + 502) % 601 - 300;
+            n64 badiliko = hisia + soko_mshtuko_wa_sekta[c->sekta] + kelele + mkz_mvuto(g, c);
             c->bei_ya_wiki = c->bei;
             c->historia[j] = c->bei;
             c->bei = c->bei + (c->bei * badiliko) / 10000;
             kama (c->bei < 5) { c->bei = 5; }
-            c->ujazo = (c->hisa / 400) * (1 + dola_nasibu(soko_wiki, soko_kampuni_mwanzo[t] + k) % 9);
+            c->ujazo = (c->hisa / 400) * (1 + dola_nasibu(soko_wiki, soko_kampuni_ya(t, k)) % 9);
             kama (badiliko > 300 || badiliko < 0 - 300) { c->ujazo = c->ujazo * 3; }
             k = k + 1;
         }
@@ -629,6 +726,8 @@ w0 soko_wiki_moja(Mchezo* g, n64 zamu, n32 matukio) {
         }
         t = t + 1;
     }
+    // maisha ya makampuni: hesabu, wanahisa, viongozi, kuzaliwa na kufa
+    mkz_wiki(g, zamu, matukio);
 }
 
 n64 nguvu_bana_soko(n64 v, n64 chini, n64 juu) {
@@ -962,8 +1061,14 @@ w0 soko_anzisha(Mchezo* g, n64 mwaka) {
     soko_mataifa = n;
     soko_sarafu = tenga(8 * n);
     soko_kampuni = tenga(8 * SOKO_KAMPUNI_JUU);
+    soko_kampuni_uwezo = SOKO_KAMPUNI_JUU;
     soko_kampuni_mwanzo = tenga(8 * n);
     soko_kampuni_hesabu = tenga(8 * n);
+    soko_kampuni_orodha = tenga(8 * n);
+    soko_kampuni_orodha_uwezo = tenga(8 * n);
+    weka_sifuri(soko_kampuni_hesabu, 8 * n);
+    weka_sifuri(soko_kampuni_orodha, 8 * n);
+    weka_sifuri(soko_kampuni_orodha_uwezo, 8 * n);
     soko_matajiri = tenga(8 * SOKO_MATAJIRI_JUU);
     soko_matajiri_mwanzo = tenga(8 * n);
     soko_matajiri_hesabu = tenga(8 * n);
@@ -1016,6 +1121,7 @@ w0 soko_anzisha(Mchezo* g, n64 mwaka) {
         soko_kielezo[i] = 100000;
         i = i + 1;
     }
+    mkz_anzisha(g, mwaka);
     // mwaka mmoja wa historia kabla ya mchezo (bila matukio)
     n64 w = 0;
     wakati (w < SOKO_WIKI) { soko_wiki_moja(g, 0, 0); w = w + 1; }
@@ -1025,25 +1131,18 @@ w0 soko_anzisha(Mchezo* g, n64 mwaka) {
 // Thamani ya mali ya tajiri kwa sarafu ya taifa: sehemu yake ya makampuni
 // anayomiliki (asilimia 30 hadi 60 ya kila moja).
 n64 soko_utajiri(n64 tajiri) {
-    Tajiri* t = soko_tajiri_pata(tajiri);
-    kama (t == 0) { rudisha 0; }
-    n64 s = 0;
-    n64 k = 0;
-    wakati (k < soko_kampuni_hesabu[t->taifa]) {
-        Kampuni* c = soko_kampuni[soko_kampuni_mwanzo[t->taifa] + k];
-        kama (c->mmiliki == tajiri) { s = s + (soko_mtaji_wa_kampuni(c) * (30 + dola_nasibu(tajiri, k) % 31)) / 100; }
-        k = k + 1;
-    }
-    rudisha s;
+    kama (soko_tajiri_pata(tajiri) == 0) { rudisha 0; }
+    rudisha mkz_mali_ya_hisa(tajiri) + mkz_tajiri_fedha[tajiri];
 }
 
+// Makampuni anayoyadhibiti tajiri.
 n64 soko_kampuni_za_tajiri(n64 tajiri) {
     Tajiri* t = soko_tajiri_pata(tajiri);
     kama (t == 0) { rudisha 0; }
     n64 n = 0;
     n64 k = 0;
     wakati (k < soko_kampuni_hesabu[t->taifa]) {
-        Kampuni* c = soko_kampuni[soko_kampuni_mwanzo[t->taifa] + k];
+        Kampuni* c = soko_kampuni[soko_kampuni_ya(t->taifa, k)];
         kama (c->mmiliki == tajiri) { n = n + 1; }
         k = k + 1;
     }
@@ -1108,3 +1207,5 @@ MhusikaWaDola* soko_tajiri_kama_mhusika(n64 i, Dola* d, MhusikaWaDola* nje) {
     nje->msimamo = t->msimamo;
     rudisha nje;
 }
+
+husisha { moduli/soko/makampuni.swa }
