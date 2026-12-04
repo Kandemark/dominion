@@ -1,0 +1,420 @@
+// hatari.swa -- kichupo cha RISK AND RETURN cha ukurasa wa kampuni (mtindo wa
+// Kilele, kwa wiki): takwimu za hatari na mapato, kampuni dhidi ya sekta na
+// soko, kushuka kutoka kilele (drawdown), mgawanyo wa mapato ya wiki, kampuni
+// dhidi ya kielezo (beta), na msukosuko wa wiki 13 unaosonga.
+// Mapato yote ni alama za msingi (1% = 100).
+
+// Mapato ya wiki za mwisho n (za zamani kwanza) ya kampuni na ya kielezo cha taifa.
+n64 kh_mapato(n64 i, n64* r, n64* m) {
+    Kampuni* c = soko_kampuni_pata(i);
+    n64 z = sk_zilizopo();
+    n64 n = 0;
+    n64 nyuma = z - 1;
+    wakati (nyuma >= 0) {
+        n64 o = sk_kufungua(i, nyuma);
+        n64 cl = sk_kufunga(i, nyuma);
+        n64 ko = cs_kielezo_mwanzo(c->taifa, nyuma);
+        n64 kc = cs_kielezo_wiki(c->taifa, nyuma);
+        r[n] = 0;
+        m[n] = 0;
+        kama (o > 0) { r[n] = ((cl - o) * 10000) / o; }
+        kama (ko > 0) { m[n] = ((kc - ko) * 10000) / ko; }
+        n = n + 1;
+        nyuma = nyuma - 1;
+    }
+    rudisha n;
+}
+
+// Thamani x100 kama "1.23" au "-0.45".
+w0 kh_desimali(n8* nje, n64 v) {
+    n8* ishara = "";
+    kama (v < 0) { ishara = "-"; v = 0 - v; }
+    mfuatano_umbiza(nje, 48, "%s%d.%d%d", ishara, v / 100, (v % 100) / 10, v % 10, 0, 0);
+}
+
+n64 kh_wastani(n64* x, n64 n) {
+    kama (n <= 0) { rudisha 0; }
+    n64 s = 0;
+    n64 k = 0;
+    wakati (k < n) { s = s + x[k]; k = k + 1; }
+    rudisha s / n;
+}
+
+// Mkengeuko wa kawaida.
+n64 kh_mkengeuko(n64* x, n64 n) {
+    kama (n < 2) { rudisha 0; }
+    n64 w = kh_wastani(x, n);
+    n64 s = 0;
+    n64 k = 0;
+    wakati (k < n) { n64 d = x[k] - w; s = s + d * d; k = k + 1; }
+    rudisha cs_kipeuo(s / (n - 1));
+}
+
+// Ushirikiano (covariance).
+n64 kh_ushirikiano(n64* x, n64* y, n64 n) {
+    kama (n < 2) { rudisha 0; }
+    n64 wx = kh_wastani(x, n);
+    n64 wy = kh_wastani(y, n);
+    n64 s = 0;
+    n64 k = 0;
+    wakati (k < n) { s = s + (x[k] - wx) * (y[k] - wy); k = k + 1; }
+    rudisha s / (n - 1);
+}
+
+// Kushuka kukubwa zaidi kutoka kilele (alama za msingi, hasi).
+n64 kh_kushuka_kukubwa(n64 i) {
+    n64* cl = tenga(8 * (SOKO_WIKI + 1));
+    n64 z = cs_kufunga_zote(i, cl);
+    n64 kilele = 0;
+    n64 mbaya = 0;
+    n64 k = 0;
+    wakati (k < z) {
+        kama (cl[k] > kilele) { kilele = cl[k]; }
+        kama (kilele > 0) {
+            n64 d = ((cl[k] - kilele) * 10000) / kilele;
+            kama (d < mbaya) { mbaya = d; }
+        }
+        k = k + 1;
+    }
+    achilia cl;
+    rudisha mbaya;
+}
+
+w0 kh_safu(n8* lebo, n8* thamani, n64 rangi, n64 x, n64 y, n64 w) {
+    kt_maandishi(lebo, x, y, 11, SURA_HAFIFU);
+    kt_maandishi_kulia(thamani, x + w, y, 11, rangi);
+}
+
+// Takwimu za hatari na mapato.
+w0 kh_takwimu(Kampuni* c, n64 i, n64* r, n64* m, n64 n, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("RISK AND RETURN  ·  52 WEEKS"));
+    n8 a[48];
+    n64 sr = kh_mkengeuko(r, n);
+    n64 sm = kh_mkengeuko(m, n);
+    n64 cov = kh_ushirikiano(r, m, n);
+    n64 vol = (sr * 721) / 100;
+    n64 jumla = soko_badiliko(c, SOKO_WIKI - 1);
+    n64 beta = 0;
+    kama (sm > 0) { beta = (cov * 100) / (sm * sm); }
+    n64 uhusiano = 0;
+    kama (sr > 0 && sm > 0) { uhusiano = (cov * 100) / (sr * sm); }
+    n64 uwiano = 0;
+    kama (vol > 0) { uwiano = (jumla * 100) / vol; }
+    n64 bora = 0;
+    n64 mbaya = 0;
+    n64 juu = 0;
+    n64 k = 0;
+    wakati (k < n) {
+        kama (k == 0 || r[k] > bora) { bora = r[k]; }
+        kama (k == 0 || r[k] < mbaya) { mbaya = r[k]; }
+        kama (r[k] > 0) { juu = juu + 1; }
+        k = k + 1;
+    }
+    // hasara ya wiki ya 5% mbaya zaidi (VaR 95)
+    n64* p = tenga(8 * n + 8);
+    k = 0;
+    wakati (k < n) { p[k] = r[k]; k = k + 1; }
+    n64* f = tenga(8 * n + 8);
+    k = 0;
+    wakati (k < n) { f[k] = r[k]; k = k + 1; }
+    kt_panga_kwa_funguo(p, f, n, 1);
+    n64 var95 = 0;
+    kama (n > 0) { var95 = p[(n * 5) / 100]; }
+    achilia p; achilia f;
+    n64 yy = y + 40;
+    n64 lh = 22;
+    kt_asilimia(a, jumla);
+    kh_safu(ui("Total return"), a, kt_rangi_ya_badiliko(jumla), x + 16, yy, w - 32);
+    yy = yy + lh;
+    kt_asilimia(a, vol);
+    kh_safu(ui("Volatility, annualised"), a, SURA_MAANDISHI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    kh_desimali(a, uwiano);
+    kh_safu(ui("Return per unit of risk"), a, kt_rangi_ya_badiliko(uwiano), x + 16, yy, w - 32);
+    yy = yy + lh;
+    kh_desimali(a, beta);
+    kh_safu(ui("Beta to the index"), a, SURA_MAANDISHI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    kh_desimali(a, uhusiano);
+    kh_safu(ui("Correlation with the index"), a, SURA_MAANDISHI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    n64 dd = kh_kushuka_kukubwa(i);
+    kt_asilimia(a, dd);
+    kh_safu(ui("Deepest fall from a peak"), a, SURA_HASI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    kt_asilimia(a, bora);
+    kh_safu(ui("Best week"), a, SURA_CHANYA, x + 16, yy, w - 32);
+    yy = yy + lh;
+    kt_asilimia(a, mbaya);
+    kh_safu(ui("Worst week"), a, SURA_HASI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    n64 asilimia_juu = 0;
+    kama (n > 0) { asilimia_juu = (juu * 1000) / n; }
+    mfuatano_umbiza(a, 48, "%d.%d%%", asilimia_juu / 10, asilimia_juu % 10, 0, 0, 0, 0);
+    kh_safu(ui("Weeks up"), a, SURA_MAANDISHI, x + 16, yy, w - 32);
+    yy = yy + lh;
+    kt_asilimia(a, var95);
+    kh_safu(ui("Weekly loss exceeded 1 week in 20"), a, SURA_HASI, x + 16, yy, w - 32);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Weekly figures; the index is the nation's market."), x + 16, y + h - 24, 10);
+}
+
+// Kampuni dhidi ya sekta na kielezo: wiki 1, 4, 13, 26, 51.
+w0 kh_dhidi(Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("AGAINST THE SECTOR AND THE MARKET"));
+    n64 muda[5];
+    muda[0] = 1; muda[1] = 4; muda[2] = 13; muda[3] = 26; muda[4] = 51;
+    n64 z = sk_zilizopo();
+    n64 thamani[15];
+    n64 mx = 100;
+    n64 q = 0;
+    wakati (q < 5) {
+        n64 nyuma = muda[q];
+        kama (nyuma > z - 1) { nyuma = z - 1; }
+        thamani[q * 3] = sk_badiliko(i, nyuma);
+        kama (q == 4) { thamani[q * 3] = soko_badiliko(c, SOKO_WIKI - 1); }
+        thamani[q * 3 + 1] = cs_sekta_wiki(i, 0, nyuma) - 10000;
+        n64 ko = cs_kielezo_mwanzo(c->taifa, nyuma);
+        thamani[q * 3 + 2] = 0;
+        kama (ko > 0) { thamani[q * 3 + 2] = ((soko_kielezo[c->taifa] - ko) * 10000) / ko; }
+        n64 s = 0;
+        wakati (s < 3) {
+            n64 v = thamani[q * 3 + s];
+            kama (v < 0) { v = 0 - v; }
+            kama (v > mx) { mx = v; }
+            s = s + 1;
+        }
+        q = q + 1;
+    }
+    n64 gx = x + 16;
+    n64 gy = y + 64;
+    n64 gw = w - 32;
+    n64 gh = h - 64 - 44;
+    n64 kati = gy + gh / 2;
+    turubai_brashi(sura_t, 16777215, 30);
+    turubai_jaza(sura_t, gx, kati, gw, 1);
+    // ufunguo
+    kt_maandishi(c->tika, gx, y + 38, 10, SURA_LAFUDHI);
+    kt_maandishi(ui("sector"), gx + 60, y + 38, 10, 14329134);
+    kt_maandishi(ui("index"), gx + 130, y + 38, 10, SURA_BAHARI);
+    n64 kundi = gw / 5;
+    n64 bw = kundi / 5;
+    n8 m[32];
+    q = 0;
+    wakati (q < 5) {
+        n64 s = 0;
+        wakati (s < 3) {
+            n64 v = thamani[q * 3 + s];
+            n64 bh = (v * (gh / 2 - 6)) / mx;
+            n64 rangi = SURA_LAFUDHI;
+            kama (s == 1) { rangi = 14329134; }
+            kama (s == 2) { rangi = SURA_BAHARI; }
+            turubai_brashi(sura_t, rangi, 230);
+            n64 bx = gx + q * kundi + bw / 2 + s * bw;
+            kama (bh >= 0) { turubai_jaza(sura_t, bx, kati - bh, bw - 3, bh + 1); }
+            sivyo { turubai_jaza(sura_t, bx, kati, bw - 3, 0 - bh + 1); }
+            s = s + 1;
+        }
+        n8* lebo = "1W";
+        kama (q == 1) { lebo = "1M"; }
+        kama (q == 2) { lebo = "3M"; }
+        kama (q == 3) { lebo = "6M"; }
+        kama (q == 4) { lebo = "1Y"; }
+        kt_maandishi(lebo, gx + q * kundi + kundi / 2 - 8, gy + gh + 8, 10, SURA_HAFIFU);
+        kt_asilimia(m, thamani[q * 3]);
+        kt_maandishi(m, gx + q * kundi + kundi / 2 - maandishi_upana(sura_mono, m, 9) / 2, gy + gh + 22, 9, kt_rangi_ya_badiliko(thamani[q * 3]));
+        q = q + 1;
+    }
+}
+
+// Kushuka kutoka kilele kila wiki (eneo chini ya sifuri).
+w0 kh_drawdown(n64 i, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("FALL FROM THE LAST PEAK"));
+    n64* cl = tenga(8 * (SOKO_WIKI + 1));
+    n64 z = cs_kufunga_zote(i, cl);
+    kama (z < 2) { achilia cl; rudisha; }
+    n64* d = tenga(8 * z);
+    n64 kilele = 0;
+    n64 mbaya = 0 - 100;
+    n64 k = 0;
+    wakati (k < z) {
+        kama (cl[k] > kilele) { kilele = cl[k]; }
+        d[k] = 0;
+        kama (kilele > 0) { d[k] = ((cl[k] - kilele) * 10000) / kilele; }
+        kama (d[k] < mbaya) { mbaya = d[k]; }
+        k = k + 1;
+    }
+    n64 gx = x + 16;
+    n64 gy = y + 40;
+    n64 gw = w - 32 - 50;
+    n64 gh = h - 40 - 20;
+    n64 cw = gw / z;
+    kama (cw < 1) { cw = 1; }
+    k = 0;
+    wakati (k < z) {
+        n64 bh = (d[k] * gh) / mbaya;
+        turubai_brashi(sura_t, SURA_HASI, 130);
+        turubai_jaza(sura_t, gx + k * cw, gy, cw, bh + 1);
+        k = k + 1;
+    }
+    n8 m[32];
+    kt_maandishi("0%", gx + gw + 6, gy - 6, 10, SURA_HAFIFU);
+    kt_asilimia(m, mbaya);
+    kt_maandishi(m, gx + gw + 6, gy + gh - 8, 10, SURA_HASI);
+    achilia cl; achilia d;
+}
+
+// Mgawanyo wa mapato ya wiki (histogramu), wastani na mkengeuko mmoja.
+w0 kh_mgawanyo(n64* r, n64 n, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("SPREAD OF WEEKLY RETURNS"));
+    kama (n < 2) { rudisha; }
+    n64 chini = r[0];
+    n64 juu = r[0];
+    n64 k = 0;
+    wakati (k < n) { kama (r[k] < chini) { chini = r[k]; } kama (r[k] > juu) { juu = r[k]; } k = k + 1; }
+    kama (juu == chini) { juu = chini + 1; }
+    n64 VIKAPU = 13;
+    n64 hes[13];
+    k = 0;
+    wakati (k < VIKAPU) { hes[k] = 0; k = k + 1; }
+    n64 mx = 1;
+    k = 0;
+    wakati (k < n) {
+        n64 b = ((r[k] - chini) * (VIKAPU - 1)) / (juu - chini);
+        hes[b] = hes[b] + 1;
+        kama (hes[b] > mx) { mx = hes[b]; }
+        k = k + 1;
+    }
+    n64 gx = x + 16;
+    n64 gy = y + 40;
+    n64 gw = w - 32;
+    n64 gh = h - 40 - 40;
+    n64 bw = gw / VIKAPU;
+    k = 0;
+    wakati (k < VIKAPU) {
+        n64 bh = (hes[k] * gh) / mx;
+        n64 kati = chini + ((juu - chini) * k) / (VIKAPU - 1);
+        n64 rangi = SURA_CHANYA;
+        kama (kati < 0) { rangi = SURA_HASI; }
+        turubai_brashi(sura_t, rangi, 170);
+        turubai_jaza(sura_t, gx + k * bw + 1, gy + gh - bh, bw - 2, bh);
+        k = k + 1;
+    }
+    // wastani na +-1 mkengeuko
+    n64 w0_ = kh_wastani(r, n);
+    n64 sd = kh_mkengeuko(r, n);
+    n64 q = 0 - 1;
+    wakati (q <= 1) {
+        n64 v = w0_ + q * sd;
+        n64 lx = gx + ((v - chini) * gw) / (juu - chini);
+        kama (lx >= gx && lx <= gx + gw) {
+            turubai_brashi(sura_t, 16777215, 90);
+            turubai_jaza(sura_t, lx, gy, 1, gh);
+        }
+        q = q + 1;
+    }
+    n8 m[32];
+    kt_asilimia(m, chini);
+    kt_maandishi(m, gx, gy + gh + 6, 10, SURA_HAFIFU);
+    kt_asilimia(m, juu);
+    kt_maandishi_kulia(m, gx + gw, gy + gh + 6, 10, SURA_HAFIFU);
+    n8 s[64];
+    kt_asilimia(m, w0_);
+    mfuatano_umbiza(s, 64, ui("mean %s, lines one deviation apart"), m, 0, 0, 0, 0, 0);
+    kt_maandishi(s, gx + gw / 2 - maandishi_upana(sura_mono, s, 9) / 2, gy + gh + 6, 9, SURA_HAFIFU);
+}
+
+// Kampuni dhidi ya kielezo: kila wiki ni nukta; mstari wa beta.
+w0 kh_mtawanyiko(n64* r, n64* m, n64 n, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("WEEK BY WEEK AGAINST THE INDEX"));
+    kama (n < 2) { rudisha; }
+    n64 mx = 50;
+    n64 k = 0;
+    wakati (k < n) {
+        n64 a = r[k]; kama (a < 0) { a = 0 - a; }
+        n64 b = m[k]; kama (b < 0) { b = 0 - b; }
+        kama (a > mx) { mx = a; }
+        kama (b > mx) { mx = b; }
+        k = k + 1;
+    }
+    n64 gx = x + 16;
+    n64 gy = y + 40;
+    n64 gw = w - 32;
+    n64 gh = h - 40 - 30;
+    n64 cx = gx + gw / 2;
+    n64 cy = gy + gh / 2;
+    turubai_brashi(sura_t, 16777215, 24);
+    turubai_jaza(sura_t, gx, cy, gw, 1);
+    turubai_jaza(sura_t, cx, gy, 1, gh);
+    // mstari wa beta kupitia wastani
+    n64 sm = kh_mkengeuko(m, n);
+    n64 beta = 0;
+    kama (sm > 0) { beta = (kh_ushirikiano(r, m, n) * 100) / (sm * sm); }
+    n64 alfa = kh_wastani(r, n) - (beta * kh_wastani(m, n)) / 100;
+    n64 x1 = 0 - mx;
+    n64 x2 = mx;
+    n64 y1 = alfa + (beta * x1) / 100;
+    n64 y2 = alfa + (beta * x2) / 100;
+    turubai_brashi(sura_t, 14329134, 200);
+    turubai_mstari(sura_t, gx, cy - (y1 * (gh / 2)) / mx, gx + gw, cy - (y2 * (gh / 2)) / mx, 180);
+    k = 0;
+    wakati (k < n) {
+        n64 px = cx + (m[k] * (gw / 2)) / mx;
+        n64 py = cy - (r[k] * (gh / 2)) / mx;
+        turubai_brashi(sura_t, SURA_LAFUDHI, 210);
+        turubai_duara(sura_t, px, py, 3);
+        k = k + 1;
+    }
+    n8 s[96];
+    n8 bt[48];
+    kh_desimali(bt, beta);
+    mfuatano_umbiza(s, 96, ui("across: the index  ·  up: the company  ·  slope (beta) %s"), bt, 0, 0, 0, 0, 0);
+    kt_maandishi(s, gx, gy + gh + 10, 9, SURA_HAFIFU);
+}
+
+// Msukosuko wa wiki 13 unaosonga (kwa mwaka).
+w0 kh_msukosuko(n64* r, n64 n, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("VOLATILITY OVER THE LAST 13 WEEKS"));
+    kama (n < 14) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("Needs 14 weeks of history."), x + 16, y + 44, 11); rudisha; }
+    n64* v = tenga(8 * n);
+    n64 mx = 1;
+    n64 k = 0;
+    wakati (k < n) {
+        v[k] = 0 - 1;
+        kama (k >= 12) {
+            v[k] = (kh_mkengeuko(&r[k - 12], 13) * 721) / 100;
+            kama (v[k] > mx) { mx = v[k]; }
+        }
+        k = k + 1;
+    }
+    n64 gx = x + 16;
+    n64 gy = y + 40;
+    n64 gw = w - 32 - 50;
+    n64 gh = h - 40 - 24;
+    turubai_brashi(sura_t, 16777215, 18);
+    turubai_jaza(sura_t, gx, gy + gh, gw, 1);
+    cs_mstari_pengo(v, n, gx, gy, gw, gh, mx + mx / 10, 0, 11570408, 240);
+    n8 m[32];
+    kt_asilimia(m, mx);
+    kt_maandishi(m, gx + gw + 6, gy - 4, 10, SURA_HAFIFU);
+    kt_maandishi("0%", gx + gw + 6, gy + gh - 8, 10, SURA_HAFIFU);
+    achilia v;
+}
+
+w0 kh_kichupo(Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
+    n64* r = tenga(8 * (SOKO_WIKI + 1));
+    n64* m = tenga(8 * (SOKO_WIKI + 1));
+    n64 n = kh_mapato(i, r, m);
+    n64 p = 10;
+    n64 h1 = (h * 52) / 100;
+    n64 w1 = (w - 2 * p) / 3;
+    kh_takwimu(c, i, r, m, n, x, y, w1, h1);
+    kh_dhidi(c, i, x + w1 + p, y, w1, h1);
+    kh_drawdown(i, x + 2 * (w1 + p), y, w - 2 * (w1 + p), h1);
+    n64 y2 = y + h1 + p;
+    n64 h2 = h - h1 - p;
+    kh_mgawanyo(r, n, x, y2, w1, h2);
+    kh_mtawanyiko(r, m, n, x + w1 + p, y2, w1, h2);
+    kh_msukosuko(r, n, x + 2 * (w1 + p), y2, w - 2 * (w1 + p), h2);
+    achilia r; achilia m;
+}
