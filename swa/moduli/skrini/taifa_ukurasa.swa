@@ -1,4 +1,5 @@
 husisha { moduli/skrini/kampuni.swa }
+husisha { moduli/utamaduni/historia_ya_mataifa.swa }
 husisha { moduli/skrini/diplomasia.swa }
 
 // taifa_ukurasa.swa -- ukurasa wa taifa (skrini/kitu.swa, KITU_TAIFA): taifa
@@ -20,7 +21,13 @@ n64 NP_TAIFA = 171;             // hoja: taifa -- fungua ukurasa wake
 n64 NP_SKRINI = 172;            // hoja: skrini ya taifa hili
 n64 NP_KAMPUNI = 173;           // hoja: kampuni
 n64 NP_THIBITISHA = 174;        // hoja: aina -- thibitisha hatua kubwa (vita)
-n64 NP_MJUMBE = 100;            // tuma mjumbe (si uamuzi wa daftari)
+n64 NP_MJUMBE = 100;
+n64 NP_HISTORIA = 175;          // hoja: 1 fungua historia kamili, 0 funga
+n64 NP_HISTORIA_UKURASA = 176;  // hoja: tukio la kwanza la ukurasa
+n64 NP_HISTORIA_ENZI = 177;     // hoja: enzi -- ruka hadi mwanzo wake
+n64 np_historia_kamili = -1; // taifa ambalo historia yake kamili iko wazi
+n64 np_historia_mwanzo = 0;     // tukio la kwanza la ukurasa
+n64 np_historia_mwisho = 0;     // tukio la kwanza ambalo halikutoshea            // tuma mjumbe (si uamuzi wa daftari)
 
 n64 np_fungua_taifa = -1;       // maombi kwa programu/dominion.swa
 n64 np_fungua_skrini = -1;
@@ -621,6 +628,8 @@ w0 np_chora(Mchezo* g, Turubai* t_, n64 t, n64 x, n64 y, n64 w, n64 h) {
     n64 p = 10;
     np_kichwa(g, t, mimi, x, y, w);
     n64 y1 = y + 86 + p;
+    kama (np_historia_kamili != t) { np_historia_kamili = 0 - 1; }
+    kama (np_historia_kamili == t) { np_historia_kamili_chora(g, t, x, y1, w, h - (y1 - y)); rudisha; }
     np_vigae(g, t, x, y1, w);
     n64 y2 = y1 + 80 + p;
     n64 h2 = h - (y2 - y);
@@ -630,8 +639,209 @@ w0 np_chora(Mchezo* g, Turubai* t_, n64 t, n64 x, n64 y, n64 w, n64 h) {
     np_uhusiano(g, t, mimi, x, y2, w1, (h2 * 58) / 100);
     np_mwenendo(g, t, x, y2 + (h2 * 58) / 100 + p, w1, h2 - (h2 * 58) / 100 - p);
     np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, h2);
-    np_majirani(g, t, mimi, x + w1 + w2 + 2 * p, y2, w3, (h2 * 55) / 100);
-    np_makampuni(g, t, x + w1 + w2 + 2 * p, y2 + (h2 * 55) / 100 + p, w3, h2 - (h2 * 55) / 100 - p);
+    n64 h_maj = (h2 * 36) / 100;
+    n64 h_his = (h2 * 38) / 100;
+    np_majirani(g, t, mimi, x + w1 + w2 + 2 * p, y2, w3, h_maj);
+    np_historia(g, t, x + w1 + w2 + 2 * p, y2 + h_maj + p, w3, h_his);
+    np_makampuni(g, t, x + w1 + w2 + 2 * p, y2 + h_maj + h_his + 2 * p, w3, h2 - h_maj - h_his - 2 * p);
+}
+
+// Mwaka kwa maandishi ("1612", "340 BC").
+w0 np_mwaka(n64 y, n8* nje) {
+    kama (y < 0) { mfuatano_umbiza(nje, 24, ui("%d BC"), 0 - y, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, 24, "%d", y, 0, 0, 0, 0, 0);
+}
+
+// Rangi ya tukio: yaliyoandika katiba ya sasa kwa dhahabu, vita hafifu.
+n64 np_historia_rangi(n64 aina) {
+    kama (ht_ni_la_katiba(aina)) { rudisha KIKASHA_KAHAWIA; }
+    kama (ht_ni_vita(aina)) { rudisha SURA_HAFIFU; }
+    rudisha SURA_MAANDISHI;
+}
+
+// Historia (paneli): matukio ya karibuni yanayotosha, na kitufe cha historia kamili.
+w0 np_historia(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("HISTORY"));
+    ht_jenga(g, t);
+    n8 kb[64];
+    mfuatano_umbiza(kb, 64, ui("FULL HISTORY (%d) >"), ht_idadi, 0, 0, 0, 0, 0);
+    n64 kw = maandishi_upana(sura_mono_nene, kb, 11) + 18;
+    kt_kitufe(kb, x + w - kw - 10, y + 6, 0, NP_HISTORIA, 1);
+    n8 s[400];
+    // kutoka mwisho kurudi nyuma: ni mangapi yanatosha
+    n64 nafasi = h - 44;
+    n64 kwanza = ht_idadi;
+    n64 jumla = 0;
+    wakati (kwanza > 0) {
+        ht_tukio_maandishi(g, t, kwanza - 1, s, 400);
+        n64 k = skrini_mkutano_aya_kimo(s, w - 88, 11) + 2;
+        kama (jumla + k > nafasi) { kwanza = 0 - kwanza; }
+        sivyo { jumla = jumla + k; kwanza = kwanza - 1; }
+    }
+    kama (kwanza < 0) { kwanza = 0 - kwanza; }
+    n64 yy = y + 34;
+    n8 mw[24];
+    n64 i = kwanza;
+    wakati (i < ht_idadi) {
+        np_mwaka(ht_mwaka[i], mw);
+        kt_maandishi(mw, x + 14, yy + 1, 10, SURA_HAFIFU);
+        ht_tukio_maandishi(g, t, i, s, 400);
+        sura_rangi(np_historia_rangi(ht_aina[i]));
+        yy = skrini_mkutano_aya(s, x + 74, yy, w - 88, 11, y + h - 4) + 2;
+        i = i + 1;
+    }
+}
+
+// Je, tukio linaanza enzi mpya (kichwa kinene)?
+n32 np_ni_mwanzo_wa_enzi(n64 aina) {
+    kama (aina == HT_KUANZISHWA) { rudisha 1; }
+    kama (aina == HT_UTAWALA) { rudisha 1; }
+    kama (aina == HT_KATIBA) { rudisha 1; }
+    kama (aina == HT_UHURU) { rudisha 1; }
+    rudisha 0;
+}
+
+// "the 17th century"
+w0 np_karne(n64 y, n8* nje) {
+    kama (y < 0) { mfuatano_umbiza(nje, 64, ui("BEFORE THE COMMON ERA"), 0, 0, 0, 0, 0, 0); rudisha; }
+    n64 c = y / 100 + 1;
+    n8* kiambishi = "TH";
+    kama (c % 10 == 1 && c % 100 != 11) { kiambishi = "ST"; }
+    kama (c % 10 == 2 && c % 100 != 12) { kiambishi = "ND"; }
+    kama (c % 10 == 3 && c % 100 != 13) { kiambishi = "RD"; }
+    mfuatano_umbiza(nje, 64, ui("THE %d%s CENTURY"), c, ui(kiambishi), 0, 0, 0, 0);
+}
+
+// Historia kamili: enzi na takwimu kushoto, kumbukumbu kwa safu mbili kulia.
+w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
+    ht_jenga(g, t);
+    n64 p = 10;
+    n64 wk = 330;
+    // ---- kushoto: enzi na takwimu
+    sura_paneli(x, y, wk, h, ui("ERAS"));
+    n64 yy = y + 36;
+    n8 s[400];
+    n8 mw[24];
+    n8 mw2[24];
+    n64 e = 0;
+    wakati (e < ht_enzi_idadi && yy + 44 < y + h - 190) {
+        n8 jina[160];
+        mfuatano_umbiza(jina, 160, ui("The %s of %s"), ui(ht_enzi_jina(ht_enzi_aina[e])), ht_jina_la_taifa(g, t), 0, 0, 0, 0);
+        np_mwaka(ht_enzi_mwaka[e], mw);
+        kama (e + 1 < ht_enzi_idadi) { np_mwaka(ht_enzi_mwaka[e + 1], mw2); } sivyo { nakili_mfuatano(mw2, ui("today")); }
+        n8 miaka[64];
+        mfuatano_umbiza(miaka, 64, "%s - %s", mw, mw2, 0, 0, 0, 0);
+        n64 rangi = SURA_MAANDISHI;
+        kama (e + 1 == ht_enzi_idadi) { rangi = KIKASHA_KAHAWIA; }
+        baraza_maandishi(sura_serif_nene, jina, x + 16, yy, 13, rangi);
+        kt_maandishi(miaka, x + 16, yy + 19, 10, SURA_HAFIFU);
+        kt_maandishi(ui(dola_aina_jina(ht_enzi_aina[e])), x + 120, yy + 19, 10, SURA_HAFIFU);
+        bofya_ongeza(x + 8, yy - 4, wk - 16, 40, NP_HISTORIA_ENZI, e);
+        yy = yy + 44;
+        e = e + 1;
+    }
+    // takwimu
+    n64 vita = 0;
+    n64 ushindi = 0;
+    n64 kushindwa = 0;
+    n64 watawala = 0;
+    n64 maasi = 0;
+    n64 majanga = 0;
+    n64 i = 0;
+    wakati (i < ht_idadi) {
+        n64 a = ht_aina[i];
+        kama (a == HT_VITA) { vita = vita + 1; }
+        kama (a == HT_AMANI) {
+            n64 r = ht_vita_matokeo(ht_b[i], ht_c[i]);
+            kama (t != ht_b[i] / 1000 && r < 2) { r = 1 - r; }
+            kama (r == 0) { ushindi = ushindi + 1; }
+            kama (r == 1) { kushindwa = kushindwa + 1; }
+        }
+        kama (a == HT_MTAWALA || a == HT_KIONGOZI) { watawala = watawala + 1; }
+        kama (a == HT_UASI) { maasi = maasi + 1; }
+        kama (a == HT_NJAA || a == HT_TAUNI || a == HT_JANGA) { majanga = majanga + 1; }
+        i = i + 1;
+    }
+    n64 ys = y + h - 176;
+    turubai_brashi(sura_t, SURA_MPAKA, 255);
+    turubai_jaza(sura_t, x + 16, ys - 10, wk - 32, 1);
+    n64 mwanzo = hati_historia_mwanzo[t];
+    np_mwaka(mwanzo, mw);
+    mfuatano_umbiza(s, 400, ui("Founded %s, %d years ago"), mw, ht_mwaka_wa_mwanzo() - mwanzo, 0, 0, 0, 0);
+    kt_maandishi(s, x + 16, ys, 11, SURA_MAANDISHI);
+    mfuatano_umbiza(s, 400, ui("%d wars: %d won, %d lost, %d without a victor"), vita, ushindi, kushindwa, vita - ushindi - kushindwa, 0, 0);
+    kt_maandishi(s, x + 16, ys + 24, 11, SURA_MAANDISHI);
+    mfuatano_umbiza(s, 400, ui("%d rulers and leaders on record"), watawala, 0, 0, 0, 0, 0);
+    kt_maandishi(s, x + 16, ys + 48, 11, SURA_MAANDISHI);
+    mfuatano_umbiza(s, 400, ui("%d revolts, %d famines, plagues and disasters"), maasi, majanga, 0, 0, 0, 0);
+    kt_maandishi(s, x + 16, ys + 72, 11, SURA_MAANDISHI);
+    mfuatano_umbiza(s, 400, ui("%d entries in all"), ht_idadi, 0, 0, 0, 0, 0);
+    kt_maandishi(s, x + 16, ys + 96, 11, SURA_HAFIFU);
+    kt_kitufe(ui("< BACK TO THE NATION"), x + 16, y + h - 40, 0, NP_HISTORIA, 0);
+    // ---- kulia: kumbukumbu
+    n64 xm = x + wk + p;
+    n64 wm = w - wk - p;
+    n8 kichwa[160];
+    mfuatano_umbiza(kichwa, 160, ui("THE CHRONICLE OF %s"), ht_jina_la_taifa(g, t), 0, 0, 0, 0, 0);
+    n64 hk = 0;
+    wakati (kichwa[hk] != 0) { kama (kichwa[hk] >= 97 && kichwa[hk] <= 122) { kichwa[hk] = kichwa[hk] - 32; } hk = hk + 1; }
+    sura_paneli(xm, y, wm, h, kichwa);
+    kama (np_historia_mwanzo >= ht_idadi) { np_historia_mwanzo = 0; }
+    n64 safu_w = (wm - 60) / 2;
+    n64 chini = y + h - 52;
+    n64 safu = 0;
+    n64 cx = xm + 20;
+    yy = y + 40;
+    n64 karne = 0 - 1000000;
+    i = np_historia_mwanzo;
+    n32 imejaa = 0;
+    wakati (i < ht_idadi && imejaa == 0) {
+        n64 c = ht_mwaka[i] / 100;
+        kama (ht_mwaka[i] < 0) { c = 0 - 1; }
+        n32 kichwa_kipya = 0;
+        kama (c != karne) { kichwa_kipya = 1; }
+        ht_tukio_maandishi(g, t, i, s, 400);
+        n64 kimo = skrini_mkutano_aya_kimo(s, safu_w - 70, 13) + 10;
+        kama (kichwa_kipya) { kimo = kimo + 34; }
+        kama (yy + kimo > chini) {
+            kama (safu == 0) { safu = 1; cx = xm + 40 + safu_w; yy = y + 40; karne = 0 - 1000000; kichwa_kipya = 1; kimo = skrini_mkutano_aya_kimo(s, safu_w - 70, 13) + 44; }
+            sivyo { imejaa = 1; }
+        }
+        kama (imejaa == 0) {
+            kama (kichwa_kipya) {
+                n8 kr[64];
+                np_karne(ht_mwaka[i], kr);
+                baraza_maandishi(sura_serif_nene, kr, cx, yy + 6, 11, SURA_HAFIFU);
+                turubai_brashi(sura_t, SURA_MPAKA, 255);
+                turubai_jaza(sura_t, cx, yy + 26, safu_w, 1);
+                yy = yy + 34;
+                karne = c;
+            }
+            np_mwaka(ht_mwaka[i], mw);
+            kt_maandishi(mw, cx, yy + 2, 11, SURA_HAFIFU);
+            Fonti* fo = sura_serif_kawaida;
+            kama (np_ni_mwanzo_wa_enzi(ht_aina[i])) { fo = sura_serif_nene; }
+            yy = baraza_aya(fo, s, cx + 70, yy, safu_w - 70, 13, np_historia_rangi(ht_aina[i]), chini) + 10;
+            i = i + 1;
+        }
+    }
+    np_historia_mwisho = i;
+    // urambazaji
+    n64 by = y + h - 40;
+    n64 bx = xm + 20;
+    kama (np_historia_mwanzo > 0) { bx = bx + kt_kitufe(ui("< EARLIER"), bx, by, 0, NP_HISTORIA_UKURASA, 0 - 1) + 6; }
+    kama (np_historia_mwisho < ht_idadi) { kt_kitufe(ui("LATER >"), bx, by, 0, NP_HISTORIA_UKURASA, np_historia_mwisho); }
+    n8 ms[96];
+    mfuatano_umbiza(ms, 96, ui("entries %d to %d of %d"), np_historia_mwanzo + 1, np_historia_mwisho, ht_idadi, 0, 0, 0);
+    kt_maandishi_kulia(ms, xm + wm - 20, by + 4, 10, SURA_HAFIFU);
+}
+
+// Tembeza historia kamili (gurudumu): matukio n mbele au nyuma.
+w0 np_historia_tembeza(n64 n) {
+    np_historia_mwanzo = np_historia_mwanzo + n;
+    kama (np_historia_mwanzo < 0) { np_historia_mwanzo = 0; }
+    kama (np_historia_mwanzo >= ht_idadi) { np_historia_mwanzo = ht_idadi - 1; }
+    kama (np_historia_mwanzo < 0) { np_historia_mwanzo = 0; }
 }
 
 // Bofya: hurudisha 1 kwa kitendo.
@@ -644,5 +854,20 @@ n32 np_bofya(Mchezo* g, n64 t, n64 px, n64 py) {
     kama (k == NP_TAIFA) { np_inasubiri_thibitisho = 0; np_fungua_taifa = hoja; rudisha 1; }
     kama (k == NP_SKRINI) { np_fungua_skrini = hoja; rudisha 1; }
     kama (k == NP_KAMPUNI) { kt_fungua_kampuni = hoja; rudisha 1; }
+    kama (k == NP_HISTORIA) {
+        kama (hoja == 1) { np_historia_kamili = t; np_historia_mwanzo = 0; } sivyo { np_historia_kamili = 0 - 1; }
+        rudisha 1;
+    }
+    kama (k == NP_HISTORIA_UKURASA) {
+        kama (hoja < 0) { np_historia_tembeza(0 - (np_historia_mwisho - np_historia_mwanzo)); } sivyo { np_historia_mwanzo = hoja; }
+        rudisha 1;
+    }
+    kama (k == NP_HISTORIA_ENZI) {
+        ht_jenga(g, t);
+        n64 i = 0;
+        wakati (i < ht_idadi && ht_mwaka[i] < ht_enzi_mwaka[hoja]) { i = i + 1; }
+        np_historia_mwanzo = i;
+        rudisha 1;
+    }
     rudisha 0;
 }

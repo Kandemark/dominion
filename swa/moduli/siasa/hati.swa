@@ -1333,6 +1333,7 @@ w0 hati_zalisha(Dola* d, Wahusika* w, n64 taifa) {
     hati_zalisha_majedwali(d, w, taifa);
     hati_panga_ibara();
     hati_fuata_maandiko(d, taifa);
+    hati_fuata_historia(d, taifa);
     w->idadi = idadi_kweli;
     kama (taifa == hati_taifa_la_mchezaji) { hati_rudia_historia(); }
 }
@@ -1561,6 +1562,44 @@ n64* hati_fundisho = 0;
 n64* hati_fundisho_mahali = 0;
 n64* hati_imani_ya_taifa = 0;
 n64* hati_chanzo = 0;
+n64* hati_historia_kanisa = 0;          // [t] mwaka imani kuu ilipoasisiwa (0 hapana)
+n64* hati_historia_marufuku = 0;        // [t] imani iliyokatazwa kwa mateso, au -1
+n64* hati_historia_marufuku_mwaka = 0;
+n64* hati_historia_lugha = 0;           // [t] lugha rasmi tangu kuunganishwa, au -1
+n64* hati_historia_lugha_mwaka = 0;
+n64* hati_mwaka_wa_kifungu = 0;         // [kifungu] mwaka wa tukio la historia lililokizaa (0 hakuna)
+n64* hati_historia_imani = 0;           // [t] imani kuu mwanzoni mwa mchezo, au -1
+n64* hati_historia_aina = 0;            // [t] aina ya utawala mwanzoni mwa mchezo
+n64* hati_historia_mwanzo = 0;          // [t] mwaka wa kuanzishwa
+n64* hati_historia_katiba = 0;          // [t] mwaka wa katiba iliyokuwepo mwanzoni
+n32 hati_historia_ipo = 0;              // 1: msingi wa historia umepigwa chapa (au umesomwa)
+n64 HATI_HISTORIA_SAFU = 9;
+
+// Safu za historia ya mataifa (zinazohifadhiwa), kwa mpangilio wa hifadhi.
+n64* hati_historia_safu(n64 i) {
+    kama (i == 0) { rudisha hati_historia_kanisa; }
+    kama (i == 1) { rudisha hati_historia_marufuku; }
+    kama (i == 2) { rudisha hati_historia_marufuku_mwaka; }
+    kama (i == 3) { rudisha hati_historia_lugha; }
+    kama (i == 4) { rudisha hati_historia_lugha_mwaka; }
+    kama (i == 5) { rudisha hati_historia_imani; }
+    kama (i == 6) { rudisha hati_historia_aina; }
+    kama (i == 7) { rudisha hati_historia_mwanzo; }
+    rudisha hati_historia_katiba;
+}
+
+w0 hati_historia_tenga() {
+    kama (hati_historia_kanisa != 0) { rudisha; }
+    hati_historia_kanisa = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_marufuku = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_marufuku_mwaka = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_lugha = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_lugha_mwaka = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_imani = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_aina = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_mwanzo = tenga(8 * HATI_MATAIFA_JUU);
+    hati_historia_katiba = tenga(8 * HATI_MATAIFA_JUU);
+}
 n8** hati_imani_majina = 0;     // [f] jina la imani (utamaduni/vitabu.swa hujaza)
 n8** hati_lugha_majina = 0;     // [l] jina la lugha
 
@@ -1628,6 +1667,29 @@ w0 hati_fuata_maandiko(Dola* d, n64 taifa) {
             }
             o = o + 1;
         }
+    }
+}
+
+// Historia ya taifa (utamaduni/historia_ya_mataifa.swa) huandika katiba yake:
+// imani iliyoasisiwa, imani iliyokatazwa kwa mateso, na lugha ya kuunganishwa,
+// kila kifungu kikikumbuka mwaka wa tukio lake. Dola la kidini hupata hivi
+// kutoka maandiko yake badala yake.
+w0 hati_fuata_historia(Dola* d, n64 taifa) {
+    kama (hati_mwaka_wa_kifungu == 0) { hati_mwaka_wa_kifungu = tenga(8 * HATI_VIFUNGU_JUU); }
+    weka_sifuri(hati_mwaka_wa_kifungu, 8 * HATI_VIFUNGU_JUU);
+    kama (hati_historia_kanisa == 0 || taifa < 0 || taifa >= HATI_MATAIFA_JUU) { rudisha; }
+    kama (d->aina == DOLA_UTAWALA_WA_KIDINI) { rudisha; }
+    kama (hati_historia_kanisa[taifa] > 0 && hati_imani_ya_taifa != 0 && hati_imani_ya_taifa[taifa] >= 0) {
+        hati_ongeza_kifungu_kipya(K_DINI_YA_DOLA * 1000, hati_imani_ya_taifa[taifa] + 1);
+        hati_mwaka_wa_kifungu[hati_idadi - 1] = hati_historia_kanisa[taifa];
+    }
+    kama (hati_historia_marufuku[taifa] >= 0) {
+        hati_ongeza_kifungu_kipya(K_IMANI_MARUFUKU * 1000 + hati_historia_marufuku[taifa] + 1, 1);
+        hati_mwaka_wa_kifungu[hati_idadi - 1] = hati_historia_marufuku_mwaka[taifa];
+    }
+    kama (hati_historia_lugha[taifa] >= 0) {
+        hati_ongeza_kifungu_kipya(K_LUGHA_RASMI * 1000, hati_historia_lugha[taifa] + 1);
+        hati_mwaka_wa_kifungu[hati_idadi - 1] = hati_historia_lugha_mwaka[taifa];
     }
 }
 
