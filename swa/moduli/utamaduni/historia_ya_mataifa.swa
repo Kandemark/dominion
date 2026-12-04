@@ -701,6 +701,108 @@ n64 ht_idadi_ya_maeneo(n64 t, n64 aina) {
     rudisha n;
 }
 
+// Jina la jimbo lililobadilishwa mkono kwenye vita (ufunguo, namba).
+w0 ht_jimbo_jina(n64 ufunguo, n64 i, n8* nje) { ht_jina(ufunguo * 7 + i * 3 + 11, nje); }
+
+// Uzito wa kumbukumbu kwa umri wa tukio: kamili hadi miaka 30, hadi robo kwa 300+.
+n64 ht_uzito(n64 umri) {
+    kama (umri <= 30) { rudisha 100; }
+    n64 w = 100 - ((umri - 30) * 75) / 270;
+    kama (w < 25) { w = 25; }
+    rudisha w;
+}
+
+w0 ht_dai_ongeza(n64 mdai, n64 mshika, n64 mwaka, n64 jimbo) {
+    kama (dp_madai_idadi >= DP_MADAI_JUU) { rudisha; }
+    dp_dai_mdai[dp_madai_idadi] = mdai;
+    dp_dai_mshika[dp_madai_idadi] = mshika;
+    dp_dai_mwaka[dp_madai_idadi] = mwaka;
+    dp_dai_jimbo[dp_madai_idadi] = jimbo;
+    dp_madai_idadi = dp_madai_idadi + 1;
+}
+
+w0 ht_kumbuka(n64 o, n64 kiasi, n64 uzito) {
+    kama (o < 0 || o >= MATAIFA_UWEZO) { rudisha; }
+    dp_kumbukumbu[o] = dp_kumbukumbu[o] + (kiasi * uzito) / 100;
+}
+
+// Kumbukumbu na madai kati ya taifa la mchezaji p na kila taifa, kutoka
+// historia ya p (vita ni tukio moja kwa pande zote mbili, hivyo historia ya
+// p inatosha). Madai ya zaidi ya miaka 150 yamesahaulika.
+w0 ht_kumbukumbu_hesabu(Mchezo* g, n64 p) {
+    kama (dp_kumbukumbu == 0) {
+        dp_kumbukumbu = tenga(8 * MATAIFA_UWEZO);
+        dp_dai_mdai = tenga(8 * DP_MADAI_JUU);
+        dp_dai_mshika = tenga(8 * DP_MADAI_JUU);
+        dp_dai_mwaka = tenga(8 * DP_MADAI_JUU);
+        dp_dai_jimbo = tenga(8 * DP_MADAI_JUU);
+    }
+    weka_sifuri(dp_kumbukumbu, 8 * MATAIFA_UWEZO);
+    dp_madai_idadi = 0;
+    kama (p < 0) { rudisha; }
+    ht_taifa_la_orodha = 0 - 1;
+    ht_jenga(g, p);
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 i = 0;
+    wakati (i < ht_idadi) {
+        n64 aina = ht_aina[i];
+        n64 y = ht_mwaka[i];
+        n64 a = ht_a[i];
+        n64 b = ht_b[i];
+        n64 c = ht_c[i];
+        n64 w = ht_uzito(S - y);
+        n32 karibu = 0;
+        kama (S - y <= 150) { karibu = 1; }
+        kama (aina == HT_AMANI) {
+            n64 r = ht_vita_matokeo(b, c);
+            kama (p != b / 1000 && r < 2) { r = 1 - r; }
+            kama (r == 0) { ht_kumbuka(a, 0 - 20, w); kama (karibu) { ht_dai_ongeza(a, p, y, b * 64 + c); } }
+            kama (r == 1) { ht_kumbuka(a, 0 - 3, w); kama (karibu) { ht_dai_ongeza(p, a, y, b * 64 + c); } }
+            kama (r == 2) { ht_kumbuka(a, 0 - 6, w); }
+        }
+        kama (aina == HT_NDOA) { ht_kumbuka(a, 12, w); }
+        kama (aina == HT_MPAKA) { ht_kumbuka(a, 6, w); }
+        kama (aina == HT_CHINI_YA) { ht_kumbuka(a, 0 - 4, w); }
+        kama (aina == HT_UHURU) {
+            ht_kumbuka(a, 0 - 8, w);
+            kama (S - y <= 80) { ht_dai_ongeza(a, p, y, 0 - 1); }
+        }
+        // p ilitawala eneo ambalo sasa ni taifa b
+        kama (c == 0 && b >= 0 && aina >= HT_UGUNDUZI && aina <= HT_ENEO_HURU) {
+            kama (aina == HT_KOLONI || aina == HT_UTEKAJI) { ht_kumbuka(b, 0 - 12, w); }
+            kama (aina == HT_KAZI_LAZIMA) { ht_kumbuka(b, 0 - 15, w); }
+            kama (aina == HT_UPINZANI) { ht_kumbuka(b, 0 - 6, w); }
+            kama (aina == HT_VITA_UHURU) { ht_kumbuka(b, 0 - 6, w); }
+            kama (aina == HT_ENEO_HURU && S - y <= 80) { ht_dai_ongeza(p, b, y, 0 - 1); }
+        }
+        i = i + 1;
+    }
+    n64 o = 0;
+    wakati (o < MATAIFA_UWEZO) {
+        kama (dp_kumbukumbu[o] < 0 - 60) { dp_kumbukumbu[o] = 0 - 60; }
+        kama (dp_kumbukumbu[o] > 40) { dp_kumbukumbu[o] = 40; }
+        o = o + 1;
+    }
+    ht_taifa_la_orodha = 0 - 1;
+}
+
+// Maelezo ya dai k kwa mtazamo wa mchezaji `mimi`.
+w0 ht_dai_maandishi(Mchezo* g, n64 k, n64 mimi, n8* nje, n64 uwezo) {
+    n64 j = dp_dai_jimbo[k];
+    n64 y = dp_dai_mwaka[k];
+    n8 jimbo[32];
+    kama (j >= 0) { ht_jimbo_jina(j / 64, j % 64, jimbo); }
+    kama (dp_dai_mdai[k] == mimi) {
+        n8* yeye = ht_jina_la_taifa(g, dp_dai_mshika[k]);
+        kama (j < 0) { mfuatano_umbiza(nje, uwezo, ui("You claim the lands of %s, under your rule until %d"), yeye, y, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("You claim %s, lost to %s in %d"), jimbo, yeye, y, 0, 0, 0);
+        rudisha;
+    }
+    n8* mdai = ht_jina_la_taifa(g, dp_dai_mdai[k]);
+    kama (j < 0) { mfuatano_umbiza(nje, uwezo, ui("%s still claims your lands, under its rule until %d"), mdai, y, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("%s claims %s, lost to you in %d"), mdai, jimbo, y, 0, 0, 0);
+}
+
 // Jenga historia ya taifa t kwenye orodha (ht_*), imepangwa kwa mwaka.
 w0 ht_jenga(Mchezo* g, n64 t) {
     ht_tenga();
@@ -965,8 +1067,10 @@ w0 ht_tukio_maandishi(Mchezo* g, n64 t, n64 i, n8* nje, n64 uwezo) {
         kama (t != b / 1000 && r < 2) { r = 1 - r; }
         n8 mji[32];
         ht_jina(b * 7 + c, mji);
-        kama (r == 0) { mfuatano_umbiza(nje, uwezo, ui("%s ends in victory; by the Peace of %s, %s cedes a province."), vj, mji, adui, 0, 0, 0); rudisha; }
-        kama (r == 1) { mfuatano_umbiza(nje, uwezo, ui("%s ends in defeat; by the Peace of %s a province is lost to %s."), vj, mji, adui, 0, 0, 0); rudisha; }
+        n8 jm[32];
+        ht_jimbo_jina(b, c, jm);
+        kama (r == 0) { mfuatano_umbiza(nje, uwezo, ui("%s ends in victory; by the Peace of %s, %s cedes %s."), vj, mji, adui, jm, 0, 0); rudisha; }
+        kama (r == 1) { mfuatano_umbiza(nje, uwezo, ui("%s ends in defeat; by the Peace of %s, %s is lost to %s."), vj, mji, jm, adui, 0, 0); rudisha; }
         mfuatano_umbiza(nje, uwezo, ui("%s ends with no victor; the Treaty of %s restores the old border with %s."), vj, mji, adui, 0, 0, 0);
         rudisha;
     }

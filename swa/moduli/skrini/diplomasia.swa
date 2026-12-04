@@ -42,9 +42,45 @@ n32 diplomasia_mgogoro(n64 a, n64 b) {
     rudisha 0;
 }
 
+// Kumbukumbu ya historia (utamaduni/historia_ya_mataifa.swa huijaza): jinsi
+// kila taifa linavyolikumbuka taifa la mchezaji -- vita, majimbo yaliyopotea,
+// utawala wa kikoloni, ndoa za kifalme, mikataba ya mipaka. -60..40, haififii.
+n64* dp_kumbukumbu = 0;
+// Madai: jimbo lililopotea kwenye mkataba wa amani (au nchi nzima iliyowahi
+// kutawaliwa) ambalo taifa `mdai` bado linadai kutoka kwa `mshika`.
+n64 DP_MADAI_JUU = 160;
+n64* dp_dai_mdai = 0;
+n64* dp_dai_mshika = 0;
+n64* dp_dai_mwaka = 0;
+n64* dp_dai_jimbo = 0;          // mbegu ya jina la jimbo, au -1: nchi nzima
+n64 dp_madai_idadi = 0;
+
+n64 dp_kumbukumbu_ya(n64 b) {
+    kama (dp_kumbukumbu == 0 || b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
+    rudisha dp_kumbukumbu[b];
+}
+
+// Dai la karibuni la `mdai` dhidi ya `mshika`, au -1.
+n64 dp_dai_la(n64 mdai, n64 mshika) {
+    n64 bora = 0 - 1;
+    n64 i = 0;
+    wakati (i < dp_madai_idadi) {
+        kama (dp_dai_mdai[i] == mdai && dp_dai_mshika[i] == mshika) {
+            kama (bora < 0 || dp_dai_mwaka[i] > dp_dai_mwaka[bora]) { bora = i; }
+        }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+// Urafiki wa taifa b kwa mchezaji: matendo ya mchezo pamoja na kumbukumbu ya historia.
 n64 diplomasia_urafiki(n64 b) {
-    kama (uamuzi_urafiki == 0 || b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
-    rudisha uamuzi_urafiki[b];
+    kama (b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
+    n64 v = dp_kumbukumbu_ya(b);
+    kama (uamuzi_urafiki != 0) { v = v + uamuzi_urafiki[b]; }
+    kama (v > 100) { v = 100; }
+    kama (v < 0 - 100) { v = 0 - 100; }
+    rudisha v;
 }
 
 n64 diplomasia_biashara(n64 b) {

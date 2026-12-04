@@ -81,6 +81,8 @@ n64 np_nafasi(Mchezo* g, n64 mimi, n64 t, n64 aina, n8** sababu) {
     kama (urafiki > 30) { sababu[0] = ui("they think well of you"); }
     kama (urafiki < -30) { sababu[0] = ui("they distrust you"); }
     kama (diplomasia_mgogoro(mimi, t)) { n = n - 20; sababu[0] = ui("the disputed border stands between you"); }
+    kama (dp_kumbukumbu_ya(t) < 0 - 25) { sababu[0] = ui("old wounds between you have not healed"); }
+    kama (dp_dai_la(t, mimi) >= 0) { n = n - 10; sababu[0] = ui("they claim land you hold"); }
     kama (np_vitani(mimi, t)) {
         kama (aina != UAMUZI_AMANI) { sababu[0] = ui("you are at war"); rudisha 0; }
         n = 30 + urafiki / 4;
@@ -214,7 +216,26 @@ w0 np_tekeleza(Mchezo* g, n64 t, n64 aina) {
     kama (aina == UAMUZI_MKOPO) { u.mfuko = np_bana(kiasi / 2, 10, 100); u.urafiki = 1; }
     kama (aina == UAMUZI_MSAADA) { u.mfuko = 0 - np_bana(kiasi / 4, 5, 60); u.urafiki = 8; }
     kama (aina == UAMUZI_VIKWAZO) { u.kiasi = kiasi; u.urafiki = 0 - 15; u.wiki = 52; }
-    kama (aina == UAMUZI_VITA) { u.urafiki = 0 - 20; }
+    kama (aina == UAMUZI_VITA) {
+        u.urafiki = 0 - 20;
+        // dai la kihistoria huhalalisha vita nyumbani; vita visivyo na sababu hupunguza uhalali
+        n64 dai = dp_dai_la(mimi, t);
+        kama (d != 0) {
+            kama (dai >= 0) { d->uhalali = np_bana(d->uhalali + 3, 0, 100); }
+            sivyo { d->uhalali = np_bana(d->uhalali - 5, 0, 100); }
+        }
+        uamuzi_ongeza(&u, d);
+        np_weka_kusubiri(t, aina, zamu + 2);
+        kama (dai >= 0) {
+            n8 dm[160];
+            ht_dai_maandishi(g, dai, mimi, dm, 160);
+            mfuatano_umbiza(np_ujumbe, 400, ui("War on %s, pressing your claim (%s). Legitimacy rises by 3."), tn->jina, dm, 0, 0, 0, 0);
+        }
+        sivyo { mfuatano_umbiza(np_ujumbe, 400, ui("War on %s, an unprovoked war: legitimacy falls by 5."), tn->jina, 0, 0, 0, 0, 0); }
+        np_ujumbe_rangi = SURA_HASI;
+        np_taarifa(g, tn->jina, np_jina_la_hatua(aina), np_ujumbe);
+        rudisha;
+    }
     kama (aina == UAMUZI_AMANI) { u.urafiki = 10; }
     uamuzi_ongeza(&u, d);
     np_weka_kusubiri(t, aina, zamu + 2);
@@ -358,6 +379,27 @@ w0 np_uhusiano(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
     yy = yy + 22;
     n8* hs = diplomasia_historia(mimi, t);
     kama (hs != 0 && hs[0] != 0) { kt_thamani(ui("History"), hs, x + 16, yy, w - 32, SURA_MAANDISHI); yy = yy + 22; }
+    // kumbukumbu ya historia ya pamoja na madai
+    n64 km = dp_kumbukumbu_ya(t);
+    kama (km != 0) {
+        mfuatano_umbiza(m, 160, "%+d", km, 0, 0, 0, 0, 0);
+        kt_thamani(ui("Memory of the past"), m, x + 16, yy, w - 32, kt_rangi_ya_badiliko(km));
+        yy = yy + 22;
+    }
+    n64 di = 0;
+    wakati (di < dp_madai_idadi && yy + 18 < y + h - 70) {
+        n32 husika = 0;
+        kama (dp_dai_mdai[di] == t && dp_dai_mshika[di] == mimi) { husika = 1; }
+        kama (dp_dai_mdai[di] == mimi && dp_dai_mshika[di] == t) { husika = 1; }
+        kama (husika) {
+            ht_dai_maandishi(g, di, mimi, m, 160);
+            n64 rd = SURA_HASI;
+            kama (dp_dai_mdai[di] == mimi) { rd = KIKASHA_KAHAWIA; }
+            sura_rangi(rd);
+            yy = skrini_mkutano_aya(m, x + 16, yy, w - 32, 11, y + h - 60) + 4;
+        }
+        di = di + 1;
+    }
     // makubaliano yaliyopo
     yy = yy + 8;
     kt_maandishi(ui("AGREEMENTS AND MEASURES IN FORCE"), x + 16, yy, 10, SURA_LAFUDHI);
