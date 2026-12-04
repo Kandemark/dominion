@@ -107,6 +107,17 @@ w0 km_tukio_maandishi(Mchezo* g, n64* e, n32 na_kampuni, n8* nje, n64 uwezo) {
         kama (e1 < e0) { kiolezo = ui("%s cuts their stake from %d.%d%% to %d.%d%%"); }
         mfuatano_umbiza(s, 200, kiolezo, a, e0 / 10, e0 % 10, e1 / 10, e1 % 10, 0);
     }
+    kama (e[0] == MKZ_T_KUORODHESHWA) {
+        n8* sehemu = ui("main market");
+        kama (e[3] == MKZ_SEHEMU_MBADALA) { sehemu = ui("alternative market"); }
+        kama (e[3] == MKZ_SEHEMU_UKUAJI) { sehemu = ui("growth market"); }
+        mfuatano_umbiza(s, 200, ui("lists on the %s, selling %d.%d%% to the public"), sehemu, e[4] / 10, e[4] % 10, 0, 0, 0);
+    }
+    kama (e[0] == MKZ_T_KUTAIFISHWA) { nakili_mfuatano(s, ui("is nationalised: the state buys every share")); }
+    kama (e[0] == MKZ_T_UBINAFSISHAJI) {
+        kama (e[3] == 0) { mfuatano_umbiza(s, 200, ui("is privatised through the exchange; the state keeps %d.%d%%"), e[4] / 10, e[4] % 10, 0, 0, 0, 0); }
+        sivyo { km_jina_kwenye_rejista(g, c, e[3], a, 96); mfuatano_umbiza(s, 200, ui("is privatised: sold to %s; the state keeps %d.%d%%"), a, e[4] / 10, e[4] % 10, 0, 0, 0); }
+    }
     kama (e[0] == MKZ_T_OKOLEWA) {
         km_jina_kwenye_rejista(g, c, e[3], a, 96);
         mfuatano_umbiza(s, 200, ui("is rescued by %s, who now holds %d.%d%%"), a, e[4] / 10, e[4] % 10, 0, 0, 0);
@@ -137,4 +148,82 @@ w0 km_tukio_maandishi(Mchezo* g, n64* e, n32 na_kampuni, n8* nje, n64 uwezo) {
         nakili_mfuatano(nje, s);
         kama (nje[0] >= 97 && nje[0] <= 122) { nje[0] = nje[0] - 32; }
     }
+}
+
+// ---------- wasifu wa kampuni ----------
+
+// Kazi ya sekta kwa maneno (kipande cha sentensi baada ya jina).
+n8* km_kazi_ya_sekta(n64 s) {
+    kama (s == 0) { rudisha ui("takes deposits and lends to merchants, farmers and the state"); }
+    kama (s == 1) { rudisha ui("insures ships, cargo, property and lives"); }
+    kama (s == 2) { rudisha ui("runs cargo and passenger ships on coastal and ocean routes"); }
+    kama (s == 3) { rudisha ui("spins and weaves cotton and wool into cloth"); }
+    kama (s == 4) { rudisha ui("mines coal and metal ores"); }
+    kama (s == 5) { rudisha ui("grows and sells crops and livestock from large estates"); }
+    kama (s == 6) { rudisha ui("buys, ships and sells goods at home and abroad"); }
+    kama (s == 7) { rudisha ui("makes rifles, artillery and ammunition"); }
+    kama (s == 8) { rudisha ui("runs freight and passenger railways"); }
+    kama (s == 9) { rudisha ui("runs telegraph and telephone lines"); }
+    kama (s == 10) { rudisha ui("makes iron and steel for rails, ships and buildings"); }
+    kama (s == 11) { rudisha ui("makes dyes, fertilisers and explosives"); }
+    kama (s == 12) { rudisha ui("drills for, refines and sells petroleum"); }
+    kama (s == 13) { rudisha ui("generates and distributes electric power"); }
+    kama (s == 14) { rudisha ui("makes and sells medicines"); }
+    kama (s == 15) { rudisha ui("builds cars, lorries and buses"); }
+    kama (s == 16) { rudisha ui("builds aircraft and flies passengers and mail"); }
+    rudisha ui("runs radio stations");
+}
+
+// Makao makuu: mji mkuu wa mkoa uliochaguliwa kwa uzito wa watu (mbegu ya kampuni).
+n8* km_makao(Kampuni* c) {
+    kt_kusanya_mikoa(c->taifa);
+    kama (kt_mikoa_idadi == 0) { rudisha "-"; }
+    n64 jumla = kt_watu_wa_mikoa();
+    kama (jumla <= 0) { rudisha "-"; }
+    n64 r = dola_nasibu(c->mbegu, 9301) % jumla;
+    n64 k = 0;
+    n64 acc = 0;
+    wakati (k < kt_mikoa_idadi) {
+        acc = acc + kt_mkoa_watu[k];
+        kama (acc > r && kt_mkoa_jina[k] != 0) { rudisha kt_mkoa_jina[k]; }
+        k = k + 1;
+    }
+    rudisha "-";
+}
+
+// Wafanyakazi: mapato kwa tija (mara mbili ya pato kwa kila mtu wa taifa).
+n64 km_wafanyakazi(Mchezo* g, Kampuni* c) {
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), c->taifa);
+    kama (tn->idadi_ya_watu <= 0) { rudisha 0; }
+    n64 kwa_mtu = soko_kwa_sarafu(c->taifa, skrini_pato_la_taifa(tn)) / tn->idadi_ya_watu;
+    kama (kwa_mtu <= 0) { kwa_mtu = 1; }
+    n64 n = c->mapato / (kwa_mtu * 8);
+    kama (n < 12) { n = 12; }
+    rudisha n;
+}
+
+// Hali kwa maneno: imeorodheshwa (na sehemu), binafsi, shirika la dola.
+n8* km_hali_jina(Kampuni* c) {
+    kama (c->hai == 0) { rudisha ui("closed"); }
+    kama (c->soko_hali == MKZ_BINAFSI_HALI) { rudisha ui("private, not listed"); }
+    kama (c->soko_hali == MKZ_SHIRIKA_LA_DOLA) { rudisha ui("state enterprise, not listed"); }
+    kama (c->mmiliki == 0 - 1) { rudisha ui("listed state enterprise"); }
+    kama (c->sehemu == MKZ_SEHEMU_UKUAJI) { rudisha ui("listed, growth market"); }
+    kama (c->sehemu == MKZ_SEHEMU_MBADALA) { rudisha ui("listed, alternative market"); }
+    rudisha ui("listed, main market");
+}
+
+n8* km_hali_fupi(Kampuni* c) {
+    kama (c->hai == 0) { rudisha ui("CLOSED"); }
+    kama (c->soko_hali == MKZ_BINAFSI_HALI) { rudisha ui("PRIVATE"); }
+    kama (c->soko_hali == MKZ_SHIRIKA_LA_DOLA) { rudisha ui("STATE"); }
+    kama (c->mmiliki == 0 - 1) { rudisha ui("LISTED STATE"); }
+    rudisha ui("LISTED");
+}
+
+// Sentensi ya wasifu: jina, kazi, makao, wafanyakazi.
+w0 km_wasifu(Mchezo* g, Kampuni* c, n8* nje, n64 uwezo) {
+    n8 w[32];
+    sura_namba_fupi(w, km_wafanyakazi(g, c));
+    mfuatano_umbiza(nje, uwezo, ui("%s %s. Based in %s, about %s people work for it."), c->jina, km_kazi_ya_sekta(c->sekta), km_makao(c), w, 0, 0);
 }

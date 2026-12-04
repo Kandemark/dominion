@@ -28,7 +28,7 @@ husisha { moduli/soko/kina.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 8;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni
+n64 HIFADHI_TOLEO = 9;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -654,17 +654,21 @@ w0 hifadhi_rudisha_makampuni_ya_mwanzo() {
     kama (mkz_za_mwanzo <= 0) { rudisha; }
     soko_kampuni_idadi = mkz_za_mwanzo;
     n64 i = 0;
-    wakati (i < soko_kampuni_idadi) { Kampuni* c = soko_kampuni_pata(i); c->hai = 1; i = i + 1; }
+    wakati (i < soko_kampuni_idadi) { Kampuni* c = soko_kampuni_pata(i); c->hai = 1; c->soko_hali = MKZ_IMEORODHESHWA; i = i + 1; }
     hifadhi_jenga_orodha();
 }
 
 w0 hifadhi_jenga_orodha() {
     n64 t = 0;
-    wakati (t < soko_mataifa) { soko_kampuni_hesabu[t] = 0; t = t + 1; }
+    wakati (t < soko_mataifa) {
+        soko_kampuni_hesabu[t] = 0;
+        kama (mkz_nje_hesabu != 0) { mkz_nje_hesabu[t] = 0; }
+        t = t + 1;
+    }
     n64 i = 0;
     wakati (i < soko_kampuni_idadi) {
         Kampuni* c = soko_kampuni_pata(i);
-        kama (c->hai) { soko_orodha_ongeza(c->taifa, i); }
+        kama (c->hai) { mkz_weka_orodhani(c, i); }
         i = i + 1;
     }
 }
@@ -716,6 +720,7 @@ w0 hifadhi_andika_makampuni() {
         wakati (k < 3 * MKZ_NAFASI) { mk_n64(c->rejista[k]); k = k + 1; }
         k = 0;
         wakati (k < MKZ_MAJUKUMU) { mk_n64(c->viongozi[k]); k = k + 1; }
+        kama (HIFADHI_TOLEO >= 9) { mk_n64(c->soko_hali); mk_n64(c->sehemu); mk_n64(c->wiki_ya_kuorodheshwa); }
         i = i + 1;
     }
     mk_n64(soko_matajiri_idadi);
@@ -753,6 +758,7 @@ w0 hifadhi_soma_makampuni() {
         wakati (k < 3 * MKZ_NAFASI) { c->rejista[k] = mk_soma(); k = k + 1; }
         k = 0;
         wakati (k < MKZ_MAJUKUMU) { c->viongozi[k] = mk_soma(); k = k + 1; }
+        kama (hifadhi_toleo_linalosomwa >= 9) { c->soko_hali = mk_soma(); c->sehemu = mk_soma(); c->wiki_ya_kuorodheshwa = mk_soma(); }
         i = i + 1;
     }
     n = mk_soma();

@@ -48,6 +48,79 @@ n64 MKZ_T_UDHIBITI = 5;          // a: mdhibiti mpya, b: wa zamani
 n64 MKZ_T_HISA = 6;              // a: mwanahisa, b: kwa elfu zamani*10000 + sasa
 n64 MKZ_T_KIONGOZI = 7;          // a: aliyeondoka*100 + jukumu*10 + sababu, b: aliyeingia
 n64 MKZ_T_OKOLEWA = 8;           // a: mwokozi, b: kwa elfu aliyopata
+n64 MKZ_T_KUORODHESHWA = 9;      // a: sehemu ya soko, b: kwa elfu iliyouzwa kwa umma
+n64 MKZ_T_KUTAIFISHWA = 10;      // dola imenunua yote: sasa ni shirika la dola
+n64 MKZ_T_UBINAFSISHAJI = 11;    // a: mnunuzi (msimbo) au 0 kwa soko, b: kwa elfu ambayo dola imebaki nayo
+
+// hali ya kampuni sokoni
+n64 MKZ_IMEORODHESHWA = 0;
+n64 MKZ_BINAFSI_HALI = 1;        // kampuni binafsi isiyoorodheshwa
+n64 MKZ_SHIRIKA_LA_DOLA = 2;     // shirika la dola lisiloorodheshwa
+// sehemu za soko
+n64 MKZ_SEHEMU_KUU = 0;
+n64 MKZ_SEHEMU_MBADALA = 1;
+n64 MKZ_SEHEMU_UKUAJI = 2;
+
+// makampuni yasiyoorodheshwa ya kila taifa (orodha tofauti na ya soko)
+n64* mkz_nje_orodha = 0;
+n64* mkz_nje_uwezo = 0;
+n64* mkz_nje_hesabu = 0;
+
+n64 mkz_nje_ya(n64 taifa, n64 k) {
+    kama (mkz_nje_orodha == 0 || k < 0 || k >= mkz_nje_hesabu[taifa]) { rudisha 0 - 1; }
+    n64* o = mkz_nje_orodha[taifa];
+    rudisha o[k];
+}
+
+w0 mkz_nje_ongeza(n64 taifa, n64 i) {
+    n64 n = mkz_nje_hesabu[taifa];
+    kama (n >= mkz_nje_uwezo[taifa]) {
+        n64 mpya = mkz_nje_uwezo[taifa] * 2;
+        kama (mpya < 16) { mpya = 16; }
+        n64* b = tenga(8 * mpya);
+        n64* zamani = mkz_nje_orodha[taifa];
+        n64 k = 0;
+        wakati (k < n) { b[k] = zamani[k]; k = k + 1; }
+        kama (zamani != 0) { achilia zamani; }
+        mkz_nje_orodha[taifa] = b;
+        mkz_nje_uwezo[taifa] = mpya;
+    }
+    n64* o = mkz_nje_orodha[taifa];
+    o[n] = i;
+    mkz_nje_hesabu[taifa] = n + 1;
+}
+
+w0 mkz_nje_ondoa(n64 taifa, n64 i) {
+    n64* o = mkz_nje_orodha[taifa];
+    n64 n = mkz_nje_hesabu[taifa];
+    n64 k = 0;
+    n64 j = 0;
+    wakati (k < n) {
+        kama (o[k] != i) { o[j] = o[k]; j = j + 1; }
+        k = k + 1;
+    }
+    mkz_nje_hesabu[taifa] = j;
+}
+
+w0 mkz_nje_andaa(n64 mataifa) {
+    mkz_nje_orodha = tenga(8 * mataifa);
+    mkz_nje_uwezo = tenga(8 * mataifa);
+    mkz_nje_hesabu = tenga(8 * mataifa);
+    weka_sifuri(mkz_nje_orodha, 8 * mataifa);
+    weka_sifuri(mkz_nje_uwezo, 8 * mataifa);
+    weka_sifuri(mkz_nje_hesabu, 8 * mataifa);
+}
+
+// Ondoa kampuni kwenye orodha yake (ya soko au ya wasioorodheshwa).
+w0 mkz_ondoa_orodhani(Kampuni* c, n64 i) {
+    kama (c->soko_hali == MKZ_IMEORODHESHWA) { soko_orodha_ondoa(c->taifa, i); }
+    sivyo { mkz_nje_ondoa(c->taifa, i); }
+}
+
+w0 mkz_weka_orodhani(Kampuni* c, n64 i) {
+    kama (c->soko_hali == MKZ_IMEORODHESHWA) { soko_orodha_ongeza(c->taifa, i); }
+    sivyo { mkz_nje_ongeza(c->taifa, i); }
+}
 
 // sababu za kiongozi kuondoka
 n64 MKZ_K_KUSTAAFU = 1;
@@ -496,10 +569,10 @@ w0 mkz_kufa(n64 i, n64 sababu, n64 a) {
         k = k + 1;
     }
     kama (sababu == MKZ_FILISI) { c->bei = 1; }
+    mkz_ondoa_orodhani(c, i);
     c->hai = 0;
     c->sababu = sababu;
     c->wiki_ya_mwisho = soko_wiki;
-    soko_orodha_ondoa(c->taifa, i);
     kama (sababu == MKZ_FILISI) { mkz_rekodi(MKZ_T_FILISI, i, 0, 0); }
     kama (sababu == MKZ_UNGANISHWA) { mkz_rekodi(MKZ_T_UNGANISHWA, i, a, 0); }
     kama (sababu == MKZ_BINAFSI) { mkz_rekodi(MKZ_T_BINAFSI, i, a, 0); }
@@ -549,11 +622,16 @@ w0 mkz_anzisha(Mchezo* g, n64 mwaka) {
         sivyo { mkz_andaa_kampuni(i, MKZ_W_DOLA, c->taifa, 500 + dola_nasibu(c->mbegu, 9121) % 400); }
         i = i + 1;
     }
+    mkz_nje_andaa(soko_mataifa);
     i = 0;
     wakati (i < soko_matajiri_idadi) {
         mkz_tajiri_fedha[i] = mkz_mali_ya_hisa(i) / 10;
         i = i + 1;
     }
+    // makampuni binafsi na mashirika ya dola yasiyoorodheshwa
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    wakati (t < tm->idadi) { mkz_zalisha_wasioorodheshwa(g, t); t = t + 1; }
 }
 
 // Thamani ya hisa za tajiri (sarafu ya taifa).
@@ -568,14 +646,21 @@ n64 mkz_mali_ya_hisa(n64 tajiri) {
         s = s + (c->bei / 100) * mkz_hisa_za(c, msimbo);
         k = k + 1;
     }
+    k = 0;
+    wakati (mkz_nje_orodha != 0 && k < mkz_nje_hesabu[t->taifa]) {
+        Kampuni* c2 = soko_kampuni_pata(mkz_nje_ya(t->taifa, k));
+        s = s + (c2->bei / 100) * mkz_hisa_za(c2, msimbo);
+        k = k + 1;
+    }
     rudisha s;
 }
 
-// Anzisha kampuni mpya katika taifa t, sekta s; mwanzilishi tajiri au dola.
-n64 mkz_anzisha_kampuni(Mchezo* g, n64 t, n64 s, n64 aina, n64 nani) {
+// Unda kampuni katika taifa t, sekta s: hali (imeorodheshwa, binafsi, ya dola),
+// ukubwa kwa elfu kumi ya pato la taifa, mwanzilishi na sehemu yake (kwa elfu).
+n64 mkz_unda_kampuni(Mchezo* g, n64 t, n64 s, n64 hali_mpya, n64 m, n64 ukubwa, n64 aina, n64 nani, n64 sehemu_yake) {
     TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t);
     Kampuni* c = tenga(ukubwa(Kampuni));
-    n64 m = 900001 + soko_kampuni_idadi * 7919 + soko_wiki * 31 + t;
+    weka_sifuri(c, ukubwa(Kampuni));
     c->taifa = t;
     c->sekta = s;
     c->jina = tenga(64);
@@ -584,37 +669,254 @@ n64 mkz_anzisha_kampuni(Mchezo* g, n64 t, n64 s, n64 aina, n64 nani) {
     soko_tika(c->jina, c->tika, m);
     soko_tika_ya_kipekee_taifa(c->tika, t);
     n64 pato = soko_kwa_sarafu(t, skrini_pato_la_taifa(tn));
-    n64 mtaji = (pato / 10000) * (8 + dola_nasibu(m, 3) % 40);
+    n64 mtaji = (pato / 10000) * ukubwa;
     kama (mtaji < 1000) { mtaji = 1000; }
     c->bei = 500 + dola_nasibu(m, 4) % 5000;
     c->hisa = (mtaji * 100) / c->bei;
     kama (c->hisa < 1000) { c->hisa = 1000; }
     c->bei_ya_wiki = c->bei;
-    c->faida = (c->bei * (2 + dola_nasibu(m, 5) % 10)) / 100;
+    c->faida = (c->bei * (4 + dola_nasibu(m, 5) % 10)) / 100;
     c->gawio = 0;
     c->mmiliki = 0 - 2;
     c->historia = tenga(8 * SOKO_WIKI);
     n64 w = 0;
     wakati (w < SOKO_WIKI) { c->historia[w] = c->bei; w = w + 1; }
-    c->ujazo = 0;
     c->hai = 1;
     c->mbegu = m;
-    c->wiki_ya_kuanza = soko_wiki;
-    c->wiki_ya_mwisho = 0;
-    c->sababu = 0;
+    c->wiki_ya_kuanza = 0;
+    c->soko_hali = hali_mpya;
+    c->sehemu = MKZ_SEHEMU_KUU;
     mkz_anzisha_fedha(c, dola_nasibu(m, 8));
+    // isiyoorodheshwa huanza kwa thamani yake ya haki
+    kama (hali_mpya != MKZ_IMEORODHESHWA) {
+        // bei = thamani ya haki; hisa hupimwa upya ili thamani ya kampuni ibaki
+        // (fedha zake hazibadiliki); bei isiyopungua 1.00
+        n64 th = mkz_thamani_ya_hisa(g, c);
+        kama (th < 100) { th = 100; }
+        kama (th != c->bei) {
+            c->hisa = (c->hisa / th) * c->bei + ((c->hisa % th) * c->bei) / th + 1;
+            c->faida = (c->faida * th) / c->bei;
+            c->bei = th;
+            c->bei_ya_wiki = th;
+            w = 0;
+            wakati (w < SOKO_WIKI) { c->historia[w] = c->bei; w = w + 1; }
+        }
+    }
+    n64 i = soko_kampuni_hifadhi(c);
+    mkz_weka_orodhani(c, i);
+    mkz_andaa_kampuni(i, aina, nani, sehemu_yake);
+    rudisha i;
+}
+
+// Anzisha kampuni mpya (binafsi, au shirika la dola) katika taifa t, sekta s.
+n64 mkz_anzisha_kampuni(Mchezo* g, n64 t, n64 s, n64 aina, n64 nani) {
+    n64 m = 900001 + soko_kampuni_idadi * 7919 + soko_wiki * 31 + t;
+    n64 hali_mpya = MKZ_BINAFSI_HALI;
+    kama (aina == MKZ_W_DOLA) { hali_mpya = MKZ_SHIRIKA_LA_DOLA; }
+    n64 sehemu = 700 + dola_nasibu(m, 9) % 301;
+    kama (aina == MKZ_W_DOLA) { sehemu = 1000; }
+    n64 i = mkz_unda_kampuni(g, t, s, hali_mpya, m, 4 + dola_nasibu(m, 3) % 20, aina, nani, sehemu);
+    Kampuni* c = soko_kampuni_pata(i);
+    c->wiki_ya_kuanza = soko_wiki;
+    c->wiki_ya_udhibiti = soko_wiki;
+    // biashara changa: fedha kidogo, ukingo usiojulikana
     c->fedha = c->mapato / 25;
     c->ukingo = dola_nasibu(m, 10) % 2600 - 1200;
-    n64 i = soko_kampuni_hifadhi(c);
-    soko_orodha_ongeza(t, i);
-    mkz_andaa_kampuni(i, aina, nani, 400 + dola_nasibu(m, 9) % 300);
     kama (aina == MKZ_W_TAJIRI) {
-        // mwanzilishi hulipa sehemu yake
         mkz_tajiri_fedha[nani] = mkz_tajiri_fedha[nani] - (c->bei / 100) * mkz_hisa_za(c, mkz_msimbo(aina, nani));
         kama (mkz_tajiri_fedha[nani] < 0) { mkz_tajiri_fedha[nani] = 0; }
     }
     mkz_rekodi(MKZ_T_ANZISHWA, i, mkz_msimbo(aina, nani), 0);
     rudisha i;
+}
+
+// Makampuni yasiyoorodheshwa ya mwanzo: binafsi (ya matajiri) na mashirika ya
+// dola (idadi hufuata misimamo ya wanaotawala; sekta za miundombinu kwanza).
+w0 mkz_zalisha_wasioorodheshwa(Mchezo* g, n64 t) {
+    Dola* d = skrini_siasa_dola(g, t);
+    n64 usawa = 0;
+    kama (d != 0) { usawa = dola_msimamo(d, MHIMILI_USAWA, 1); }
+    n64 binafsi = 3 + soko_kampuni_hesabu[t];
+    n64 ya_dola = 2 + mkz_bana(usawa + 50, 0, 150) / 15;
+    n64 k = 0;
+    wakati (k < binafsi + ya_dola) {
+        n64 m = 700001 + t * 4099 + k * 53;
+        kama (k < binafsi) {
+            n64 s = dola_nasibu(m, 1) % SEKTA_IDADI;
+            n64 jaribio = 0;
+            wakati (sekta_mwaka(s) > mkz_mwaka && jaribio < 40) { s = dola_nasibu(m, 2 + jaribio) % SEKTA_IDADI; jaribio = jaribio + 1; }
+            kama (sekta_mwaka(s) > mkz_mwaka) { s = 6; }
+            kama (soko_matajiri_hesabu[t] > 0) {
+                n64 tj = soko_matajiri_mwanzo[t] + dola_nasibu(m, 5) % soko_matajiri_hesabu[t];
+                mkz_unda_kampuni(g, t, s, MKZ_BINAFSI_HALI, m, 3 + dola_nasibu(m, 3) % 30, MKZ_W_TAJIRI, tj, 550 + dola_nasibu(m, 6) % 450);
+            }
+        } sivyo {
+            // reli, umeme, telegrafu, meli, migodi, benki, mafuta
+            n64 chaguo = dola_nasibu(m, 7) % 7;
+            n64 sd = 8;
+            kama (chaguo == 1) { sd = 13; }
+            kama (chaguo == 2) { sd = 9; }
+            kama (chaguo == 3) { sd = 2; }
+            kama (chaguo == 4) { sd = 4; }
+            kama (chaguo == 5) { sd = 0; }
+            kama (chaguo == 6) { sd = 12; }
+            kama (sekta_mwaka(sd) > mkz_mwaka) { sd = 0; }
+            mkz_unda_kampuni(g, t, sd, MKZ_SHIRIKA_LA_DOLA, m, 20 + dola_nasibu(m, 3) % 120, MKZ_W_DOLA, t, 1000);
+        }
+        k = k + 1;
+    }
+}
+
+// Orodhesha kampuni isiyoorodheshwa: mwenye hisa mkubwa huuza sehemu kwa umma.
+w0 mkz_orodhesha(n64 i, n64 kwa_elfu) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0 || c->soko_hali == MKZ_IMEORODHESHWA) { rudisha; }
+    n64 m[3];
+    mkz_mkubwa(c, m);
+    n64 uza = (c->hisa * kwa_elfu) / 1000;
+    kama (uza > m[1]) { uza = m[1]; }
+    kama (m[0] != 0 && uza > 0) {
+        n64 aina = mkz_msimbo_aina(m[0]);
+        n64 nani = mkz_msimbo_nani(m[0]);
+        mkz_ongeza_hisa(c, aina, nani, 0 - uza);
+        kama (aina == MKZ_W_TAJIRI) { mkz_tajiri_fedha[nani] = mkz_tajiri_fedha[nani] + (c->bei / 100) * uza; }
+    }
+    mkz_nje_ondoa(c->taifa, i);
+    c->soko_hali = MKZ_IMEORODHESHWA;
+    c->wiki_ya_kuorodheshwa = soko_wiki;
+    // sehemu: kubwa kwenye soko kuu, changa kwenye ukuaji, nyingine mbadala
+    n64 jumla = soko_mtaji_wa_soko(c->taifa);
+    c->sehemu = MKZ_SEHEMU_MBADALA;
+    kama (jumla > 0 && soko_mtaji_wa_kampuni(c) * 100 > jumla * 2) { c->sehemu = MKZ_SEHEMU_KUU; }
+    kama (c->wiki_ya_kuanza > 0 && soko_wiki - c->wiki_ya_kuanza < 520 && c->sehemu != MKZ_SEHEMU_KUU) { c->sehemu = MKZ_SEHEMU_UKUAJI; }
+    soko_orodha_ongeza(c->taifa, i);
+    mkz_rekodi(MKZ_T_KUORODHESHWA, i, c->sehemu, mkz_kwa_elfu(c, uza));
+    mkz_sasisha_mdhibiti(i);
+}
+
+// Toa kampuni sokoni bila kuiua: mchezaji hulipwa kwa bei ya sasa.
+w0 mkz_toa_sokoni(n64 i, n64 hali_mpya, n64 msimbo) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0 || c->soko_hali != MKZ_IMEORODHESHWA) { rudisha; }
+    mkz_pochi_ondoa(i, 1);
+    soko_orodha_ondoa(c->taifa, i);
+    c->soko_hali = hali_mpya;
+    mkz_nje_ongeza(c->taifa, i);
+    kama (hali_mpya == MKZ_SHIRIKA_LA_DOLA) { mkz_rekodi(MKZ_T_KUTAIFISHWA, i, msimbo, 0); }
+    sivyo { mkz_rekodi(MKZ_T_BINAFSI, i, msimbo, 0); }
+}
+
+// Dola inataifisha kampuni iliyoorodheshwa: hununua hisa zote kwa bei ya sasa.
+w0 mkz_taifisha(n64 i) {
+    Kampuni* c = soko_kampuni_pata(i);
+    n64 k = 0;
+    wakati (k < MKZ_NAFASI) {
+        kama (c->rejista[k * 3] == MKZ_W_TAJIRI) {
+            n64 t = c->rejista[k * 3 + 1];
+            mkz_tajiri_fedha[t] = mkz_tajiri_fedha[t] + (c->bei / 100) * c->rejista[k * 3 + 2];
+        }
+        c->rejista[k * 3] = 0;
+        c->rejista[k * 3 + 1] = 0;
+        c->rejista[k * 3 + 2] = 0;
+        k = k + 1;
+    }
+    mkz_toa_sokoni(i, MKZ_SHIRIKA_LA_DOLA, mkz_msimbo(MKZ_W_DOLA, c->taifa));
+    mkz_ongeza_hisa(c, MKZ_W_DOLA, c->taifa, c->hisa);
+    mkz_sasisha_mdhibiti(i);
+}
+
+// Dola inabinafsisha shirika: kwa tajiri mwenye fedha, au kwa soko (dola
+// hubaki na sehemu; ikibaki na kubwa ni shirika la dola lililoorodheshwa).
+w0 mkz_binafsisha(n64 i, n64 mnunuzi) {
+    Kampuni* c = soko_kampuni_pata(i);
+    kama (c == 0 || c->soko_hali != MKZ_SHIRIKA_LA_DOLA) { rudisha; }
+    n64 msimbo = mkz_msimbo(MKZ_W_DOLA, c->taifa);
+    n64 nazo = mkz_hisa_za(c, msimbo);
+    kama (mnunuzi >= 0 && mkz_tajiri_fedha[mnunuzi] > (c->bei / 100) * ((nazo * 6) / 10)) {
+        n64 kiasi = (nazo * (60 + mkz_nasibu(i, 7801) % 41)) / 100;
+        mkz_tajiri_fedha[mnunuzi] = mkz_tajiri_fedha[mnunuzi] - (c->bei / 100) * kiasi;
+        mkz_ongeza_hisa(c, MKZ_W_DOLA, c->taifa, 0 - kiasi);
+        mkz_ongeza_hisa(c, MKZ_W_TAJIRI, mnunuzi, kiasi);
+        mkz_nje_ondoa(c->taifa, i);
+        c->soko_hali = MKZ_BINAFSI_HALI;
+        mkz_nje_ongeza(c->taifa, i);
+        mkz_rekodi(MKZ_T_UBINAFSISHAJI, i, mkz_msimbo(MKZ_W_TAJIRI, mnunuzi), mkz_kwa_elfu(c, mkz_hisa_za(c, msimbo)));
+        mkz_sasisha_mdhibiti(i);
+        rudisha;
+    }
+    n64 kwa_elfu = 300 + mkz_nasibu(i, 7802) % 401;
+    mkz_orodhesha(i, kwa_elfu);
+    mkz_rekodi(MKZ_T_UBINAFSISHAJI, i, 0, mkz_kwa_elfu(c, mkz_hisa_za(c, msimbo)));
+}
+
+// Makampuni yasiyoorodheshwa ya taifa t kwa wiki: thamani yao (hakuna soko)
+// hufuata thamani ya haki; binafsi zilizokua huorodheshwa; dola huamua
+// kutaifisha au kubinafsisha kufuatana na wanaotawala (si taifa la mchezaji).
+w0 mkz_nje_wiki(Mchezo* g, n64 t, n32 matukio) {
+    n64 j = soko_wiki % SOKO_WIKI;
+    n64 k = 0;
+    wakati (mkz_nje_orodha != 0 && k < mkz_nje_hesabu[t]) {
+        n64 i = mkz_nje_ya(t, k);
+        Kampuni* c = soko_kampuni_pata(i);
+        c->bei_ya_wiki = c->bei;
+        c->historia[j] = c->bei;
+        n64 th = mkz_thamani_ya_hisa(g, c);
+        kama (matukio) { c->bei = c->bei + (th - c->bei) / 8; } sivyo { c->bei = th; }
+        kama (c->bei < 5) { c->bei = 5; }
+        c->ujazo = 0;
+        k = k + 1;
+    }
+    kama (matukio == 0 || mkz_nje_orodha == 0) { rudisha; }
+    // kuorodheshwa: kampuni binafsi kubwa yenye faida, mmiliki akitaka fedha
+    n64 n = mkz_nje_hesabu[t];
+    kama (n > 0) {
+        n64 i = mkz_nje_ya(t, mkz_nasibu(t, 7901) % n);
+        Kampuni* c = soko_kampuni_pata(i);
+        n64 jumla = soko_mtaji_wa_soko(t);
+        n64 hesabu = soko_kampuni_hesabu[t] + 1;
+        n32 kubwa = soko_mtaji_wa_kampuni(c) * hesabu * 5 > jumla;
+        kama (c->soko_hali == MKZ_BINAFSI_HALI && kubwa && mkz_faida_ya_mwaka(g, c) > 0 && mkz_nasibu(t, 7902) % 100 < 15) {
+            mkz_orodhesha(i, 250 + mkz_nasibu(t, 7903) % 200);
+        }
+    }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    kama (t == tm->faharisi_ya_taifa_la_mchezaji) { rudisha; }
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d == 0 || mkz_nasibu(t, 7904) % 52 != 0) { rudisha; }
+    n64 mwelekeo = (dola_msimamo(d, MHIMILI_USAWA, 1) - dola_msimamo(d, MHIMILI_UHURU, 1)) / 2;
+    // kutaifisha: kampuni kubwa iliyoorodheshwa ambayo dola tayari ina sehemu
+    kama (mwelekeo > 40 && soko_kampuni_hesabu[t] > 3 && mkz_nasibu(t, 7905) % 100 < mwelekeo - 30) {
+        n64 bora = 0 - 1;
+        n64 q = 0;
+        wakati (q < soko_kampuni_hesabu[t]) {
+            n64 i = soko_kampuni_ya(t, q);
+            Kampuni* c = soko_kampuni_pata(i);
+            kama (bora < 0 || mkz_hisa_za(c, mkz_msimbo(MKZ_W_DOLA, t)) > mkz_hisa_za(soko_kampuni_pata(bora), mkz_msimbo(MKZ_W_DOLA, t))) { bora = i; }
+            q = q + 1;
+        }
+        kama (bora >= 0) { mkz_taifisha(bora); }
+    }
+    // kubinafsisha: shirika la dola kwa soko au kwa tajiri mwenye fedha
+    kama (mwelekeo < 0 - 30 && mkz_nasibu(t, 7906) % 100 < 0 - mwelekeo - 20) {
+        n64 q = 0;
+        n64 shirika = 0 - 1;
+        wakati (q < mkz_nje_hesabu[t]) {
+            n64 i = mkz_nje_ya(t, q);
+            kama (soko_kampuni_pata(i)->soko_hali == MKZ_SHIRIKA_LA_DOLA) { shirika = i; }
+            q = q + 1;
+        }
+        n64 mnunuzi = 0 - 1;
+        q = 0;
+        wakati (q < soko_matajiri_hesabu[t]) {
+            n64 tj = soko_matajiri_mwanzo[t] + q;
+            kama (mnunuzi < 0 || mkz_tajiri_fedha[tj] > mkz_tajiri_fedha[mnunuzi]) { mnunuzi = tj; }
+            q = q + 1;
+        }
+        kama (shirika >= 0) {
+            kama (mkz_nasibu(t, 7907) % 2 == 0) { mkz_binafsisha(shirika, mnunuzi); }
+            sivyo { mkz_binafsisha(shirika, 0 - 1); }
+        }
+    }
 }
 
 // Sekta inayokua zaidi katika wiki 12 zilizopita (kati ya zilizopo mwaka huu).
@@ -809,6 +1111,7 @@ w0 mkz_dhiki(Mchezo* g, n64 i) {
     // dola: kwa makampuni makubwa, kufuatana na wanaotawala (taifa la mchezaji: la)
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     Dola* d = skrini_siasa_dola(g, c->taifa);
+    kama (c->soko_hali == MKZ_SHIRIKA_LA_DOLA && d != 0 && d->hazina > 5) { mkz_okoa(i, MKZ_W_DOLA, c->taifa, hitaji); rudisha; }
     kama (d != 0 && c->taifa != tm->faharisi_ya_taifa_la_mchezaji && d->hazina > 25) {
         n64 sehemu = 0;
         n64 jumla = soko_mtaji_wa_soko(c->taifa);
@@ -852,7 +1155,9 @@ w0 mkz_muundo_wiki(Mchezo* g, n64 t) {
     n64 m[3];
     mkz_mkubwa(ca, m);
     kama (m[1] * 10 >= ca->hisa * 9) {
-        mkz_kufa(a, MKZ_BINAFSI, m[0]);
+        n64 hali_mpya = MKZ_BINAFSI_HALI;
+        kama (mkz_msimbo_aina(m[0]) == MKZ_W_DOLA) { hali_mpya = MKZ_SHIRIKA_LA_DOLA; }
+        mkz_toa_sokoni(a, hali_mpya, m[0]);
         rudisha;
     }
     kama (ca->mmiliki < 0) { rudisha; }
@@ -926,12 +1231,23 @@ w0 mkz_wiki(Mchezo* g, n64 zamu, n32 matukio) {
             kama (matukio) { mkz_viongozi_wiki(i); }
             k = k + 1;
         }
+        // yasiyoorodheshwa: hesabu na viongozi vilevile
+        k = 0;
+        wakati (mkz_nje_orodha != 0 && k < mkz_nje_hesabu[t]) {
+            n64 i2 = mkz_nje_ya(t, k);
+            mkz_fedha_wiki(g, i2, ukuaji, 2);
+            kama (matukio) { mkz_viongozi_wiki(i2); }
+            k = k + 1;
+        }
+        mkz_nje_wiki(g, t, matukio);
         kama (matukio) {
             mkz_matajiri_wiki(g, t);
             mkz_dola_wiki(g, t);
             // dhiki: orodha hubadilika kampuni ikifa, hivyo tembea kinyume
             k = soko_kampuni_hesabu[t] - 1;
             wakati (k >= 0) { mkz_dhiki(g, soko_kampuni_ya(t, k)); k = k - 1; }
+            k = mkz_nje_hesabu[t] - 1;
+            wakati (k >= 0) { mkz_dhiki(g, mkz_nje_ya(t, k)); k = k - 1; }
             mkz_muundo_wiki(g, t);
             mkz_kuzaliwa_wiki(g, t, ukuaji);
         }

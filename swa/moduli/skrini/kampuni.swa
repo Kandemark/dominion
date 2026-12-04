@@ -95,8 +95,8 @@ w0 kp_kichwa(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w) {
     n8 m[200];
     n8 d0[96];
     km_mdhibiti_jina(g, c->taifa, c->mmiliki, d0, 96);
-    kama (c->mmiliki == 0 - 2) { mfuatano_umbiza(m, 200, ui("%s  ·  %s  ·  widely held, no controlling owner"), sekta_jina(c->sekta), tn->jina, 0, 0, 0, 0); }
-    sivyo { mfuatano_umbiza(m, 200, ui("%s  ·  %s  ·  controlled by %s"), sekta_jina(c->sekta), tn->jina, d0, 0, 0, 0); }
+    kama (c->mmiliki == 0 - 2) { mfuatano_umbiza(m, 200, ui("%s  ·  %s  ·  %s  ·  widely held, no controlling owner"), sekta_jina(c->sekta), tn->jina, km_hali_jina(c), 0, 0, 0); }
+    sivyo { mfuatano_umbiza(m, 200, ui("%s  ·  %s  ·  %s  ·  controlled by %s"), sekta_jina(c->sekta), tn->jina, km_hali_jina(c), d0, 0, 0); }
     sura_rangi(SURA_HAFIFU);
     sura_lebo(m, x + 98, y + 46, 11);
     kama (c->hai == 0) {
@@ -130,6 +130,14 @@ w0 kp_kichwa(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w) {
     mfuatano_umbiza(m, 200, ui("%s  ·  %s this week"), b, a, 0, 0, 0, 0);
     sura_rangi(kt_rangi_ya_badiliko(bk));
     sura_lebo(m, rx, y + 48, 11);
+    // isiyoorodheshwa: hakuna biashara ya hisa
+    kama (c->soko_hali != MKZ_IMEORODHESHWA) {
+        n8* lebo = ui("NOT LISTED  ·  ESTIMATED VALUE");
+        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+        turubai_mviringo(sura_t, x + w - 330, y + 18, 300, 38, 6);
+        kt_nene(lebo, x + w - 180 - maandishi_upana(sura_mono_nene, lebo, 11) / 2, y + 30, 11, SURA_HAFIFU);
+        rudisha;
+    }
     // vitufe vya haraka
     n64 upeo = soko_hisa_zinazowezekana(i);
     n64 nafasi = soko_pochi_nafasi_ya(i);
@@ -159,7 +167,8 @@ w0 kp_vigae(Kampuni* c, n64 i, n64 x, n64 y, n64 w) {
     sura_namba_fupi(a, soko_mtaji_wa_kampuni(c));
     n64 sehemu = (soko_mtaji_wa_kampuni(c) * 1000) / kp_soko_lote(c->taifa);
     mfuatano_umbiza(m, 200, ui("%d of %d in %s  ·  %d.%d%% of the market"), kp_nafasi(c, i), soko_kampuni_hesabu[c->taifa], soko_sarafu_ya(c->taifa)->msimbo, sehemu / 10, sehemu % 10, 0);
-    kt_kigae_maneno(x, y, kw, h, ui("MARKET VALUE"), a, m, 0);
+    kama (c->soko_hali != MKZ_IMEORODHESHWA) { kt_kigae_maneno(x, y, kw, h, ui("ESTIMATED VALUE"), a, ui("not listed: valued on its earnings"), 0); }
+    sivyo { kt_kigae_maneno(x, y, kw, h, ui("MARKET VALUE"), a, m, 0); }
     n64 pe = sk_pe10(c);
     kama (pe > 0) { mfuatano_umbiza(a, 64, "%d.%d", pe / 10, pe % 10, 0, 0, 0, 0); } sivyo { nakili_mfuatano(a, "-"); }
     soko_bei_maandishi(b, c->faida);
@@ -194,7 +203,101 @@ w0 kp_vigae(Kampuni* c, n64 i, n64 x, n64 y, n64 w) {
     n64 asilimia = 0;
     kama (c->hisa > 0) { asilimia = (c->ujazo * 1000) / c->hisa; }
     mfuatano_umbiza(m, 200, ui("%d.%d%% of shares traded this week"), asilimia / 10, asilimia % 10, 0, 0, 0, 0);
-    kt_kigae_maneno(x + 4 * (kw + p), y, w - 4 * (kw + p), h, ui("VOLUME"), a, m, 0);
+    kama (c->soko_hali != MKZ_IMEORODHESHWA) {
+        sura_namba_fupi(a, c->mapato);
+        kt_asilimia(b, c->ukingo);
+        mfuatano_umbiza(m, 200, ui("a year  ·  margin %s"), b, 0, 0, 0, 0, 0);
+        kt_kigae_maneno(x + 4 * (kw + p), y, w - 4 * (kw + p), h, ui("REVENUE"), a, m, 0);
+    } sivyo { kt_kigae_maneno(x + 4 * (kw + p), y, w - 4 * (kw + p), h, ui("VOLUME"), a, m, 0); }
+}
+
+// ---------- data muhimu (kama Kilele) ----------
+
+w0 kp_data_safu(n8* lebo, n8* thamani, n64 x, n64 y, n64 w) {
+    kt_maandishi(lebo, x, y, 10, SURA_HAFIFU);
+    kt_maandishi_kulia(thamani, x + w, y, 11, SURA_MAANDISHI);
+}
+
+w0 kp_data_muhimu(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("KEY DATA AND PROFILE"));
+    n8 s[300];
+    km_wasifu(g, c, s, 300);
+    // wasifu: mistari miwili
+    sura_rangi(SURA_MAANDISHI);
+    n64 yy = kp_maandishi_yanayokunjika(s, x + 16, y + 36, w - 32, 12, 17, 3);
+    yy = yy + 8;
+    n64 cw = (w - 48) / 2;
+    n64 x0 = x + 16;
+    n64 x1 = x + 32 + cw;
+    n8 a[48];
+    n64 o[4];
+    sk_ohlc(i, 0, o);
+    n64 r = 0;
+    wakati (r < 16 && yy + 18 < y + h - 6) {
+        n8* lebo = "";
+        a[0] = 0;
+        kama (r == 0) { lebo = ui("Open"); soko_bei_maandishi(a, o[0]); }
+        kama (r == 1) { lebo = ui("Prev. close"); soko_bei_maandishi(a, sk_kufunga(i, 1)); }
+        kama (r == 2) { lebo = ui("High"); soko_bei_maandishi(a, o[1]); }
+        kama (r == 3) { lebo = ui("Low"); soko_bei_maandishi(a, o[2]); }
+        kama (r == 4) { lebo = ui("Volume"); sura_namba_fupi(a, c->ujazo); }
+        kama (r == 5) { lebo = ui("Turnover"); sura_namba_fupi(a, (c->bei / 100) * c->ujazo); }
+        kama (r == 6) { lebo = ui("Shares"); sura_namba_fupi(a, c->hisa); }
+        kama (r == 7) {
+            lebo = ui("Free float");
+            kama (c->soko_hali != MKZ_IMEORODHESHWA) { lebo = ui("Others"); }
+            n64 e = mkz_kwa_elfu(c, mkz_umma(i));
+            mfuatano_umbiza(a, 48, "%d.%d%%", e / 10, e % 10, 0, 0, 0, 0);
+        }
+        kama (r == 8) { lebo = ui("EPS"); soko_bei_maandishi(a, c->faida); }
+        kama (r == 9) { lebo = ui("DPS"); soko_bei_maandishi(a, (c->bei * c->gawio) / 10000); }
+        kama (r == 10) { lebo = ui("Revenue"); sura_namba_fupi(a, c->mapato); }
+        kama (r == 11) { lebo = ui("Margin"); kt_asilimia(a, c->ukingo); }
+        kama (r == 12) { lebo = ui("Cash"); sura_namba_fupi(a, c->fedha); }
+        kama (r == 13) { lebo = ui("Debt"); sura_namba_fupi(a, c->deni); }
+        kama (r == 14) { lebo = ui("Employees"); sura_namba_fupi(a, km_wafanyakazi(g, c)); }
+        kama (r == 15) { lebo = ui("Status"); nakili_mfuatano(a, km_hali_fupi(c)); }
+        n64 xx = x0;
+        kama (r % 2 == 1) { xx = x1; }
+        kp_data_safu(lebo, a, xx, yy, cw);
+        kama (r % 2 == 1) { yy = yy + 19; }
+        r = r + 1;
+    }
+}
+
+// Maandishi yanayokunjika kwa upana w (mistari isiyozidi `juu`); hurudisha y ya mwisho.
+n64 kp_maandishi_yanayokunjika(n8* s, n64 x, n64 y, n64 w, n64 px, n64 lh, n64 juu) {
+    n8 mstari[300];
+    n8 jaribio[300];
+    n64 l = 0;
+    n64 mistari = 0;
+    n64 i = 0;
+    mstari[0] = 0;
+    wakati (s[i] != 0 && mistari < juu) {
+        // neno linalofuata
+        n64 j = i;
+        wakati (s[j] != 0 && s[j] != 32) { j = j + 1; }
+        nakili_mfuatano(jaribio, mstari);
+        n64 lj = l;
+        kama (lj > 0) { jaribio[lj] = 32; lj = lj + 1; }
+        n64 k = i;
+        wakati (k < j && lj < 298) { jaribio[lj] = s[k]; lj = lj + 1; k = k + 1; }
+        jaribio[lj] = 0;
+        kama (l > 0 && maandishi_upana(sura_kawaida, jaribio, px) > w) {
+            sura_lebo(mstari, x, y, px);
+            y = y + lh;
+            mistari = mistari + 1;
+            l = 0;
+            mstari[0] = 0;
+        } sivyo {
+            nakili_mfuatano(mstari, jaribio);
+            l = lj;
+            i = j;
+            kama (s[i] == 32) { i = i + 1; }
+        }
+    }
+    kama (l > 0 && mistari < juu) { sura_lebo(mstari, x, y, px); y = y + lh; }
+    rudisha y;
 }
 
 // ---------- tiketi na nafasi ----------
@@ -203,6 +306,12 @@ w0 kp_nafasi_yako(Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
     sura_paneli(x, y, w, h, ui("YOUR POSITION"));
     Pochi* p = soko_pochi_pata();
     kama (p == 0) { rudisha; }
+    kama (c->soko_hali != MKZ_IMEORODHESHWA) {
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ui("Not listed: its shares are not traded on the exchange."), x + 16, y + 40, 11);
+        sura_lebo(ui("A listing, a privatisation or a sale can change that."), x + 16, y + 58, 11);
+        rudisha;
+    }
     n64 nafasi = soko_pochi_nafasi_ya(i);
     n8 m[64];
     n8* msimbo = soko_sarafu_ya(p->taifa)->msimbo;
@@ -260,7 +369,7 @@ w0 kp_wenzako(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
     n64 j = 0;
     wakati (j < soko_kampuni_idadi) {
         Kampuni* o = soko_kampuni_pata(j);
-        kama (o->hai && o->sekta == c->sekta) { orodha[n] = j; funguo[n] = kp_kwa_nyumbani(o, o->hisa) / 100; n = n + 1; }
+        kama (o->hai && o->soko_hali == MKZ_IMEORODHESHWA && o->sekta == c->sekta) { orodha[n] = j; funguo[n] = kp_kwa_nyumbani(o, o->hisa) / 100; n = n + 1; }
         j = j + 1;
     }
     kt_panga_kwa_funguo(orodha, funguo, n, 0);
@@ -385,7 +494,8 @@ w0 kp_wamiliki(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
     }
     kp_safu_ya_mmiliki(ui("You"), "", mkz_kwa_elfu(c, wewe), SURA_LAFUDHI, x, yy, w);
     yy = yy + 32;
-    kp_safu_ya_mmiliki(ui("Public float"), ui("traded on the exchange"), mkz_kwa_elfu(c, umma), SURA_BAHARI, x, yy, w);
+    kama (c->soko_hali == MKZ_IMEORODHESHWA) { kp_safu_ya_mmiliki(ui("Public float"), ui("traded on the exchange"), mkz_kwa_elfu(c, umma), SURA_BAHARI, x, yy, w); }
+    sivyo { kp_safu_ya_mmiliki(ui("Other shareholders"), ui("small private holdings"), mkz_kwa_elfu(c, umma), SURA_BAHARI, x, yy, w); }
     sura_rangi(SURA_HAFIFU);
     sura_lebo(ui("Click an investor to open their record."), x + 16, y + h - 24, 10);
 }
@@ -504,10 +614,14 @@ w0 kp_muhtasari(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
     cs_chati(i, x + 16, y2 + 36, wl - 32, h2 - 46);
     n64 xr = x + wl + p;
     n64 wr = w - wl - p;
-    n64 ht = (h2 * 56) / 100;
-    sura_paneli(xr, y2, wr, ht, ui("ORDER TICKET"));
-    kt_tiketi(g, i, xr + 6, y2 + 30, wr - 12);
-    kp_nafasi_yako(c, i, xr, y2 + ht + p, wr, h2 - ht - p);
+    n64 hd = (h2 * 58) / 100;
+    kp_data_muhimu(g, c, i, xr, y2, wr, hd);
+    n64 yt = y2 + hd + p;
+    n64 ht = h2 - hd - p;
+    kama (c->soko_hali == MKZ_IMEORODHESHWA && c->hai) {
+        sura_paneli(xr, yt, wr, ht, ui("ORDER TICKET"));
+        kt_tiketi(g, i, xr + 6, yt + 30, wr - 12);
+    } sivyo { kp_nafasi_yako(c, i, xr, yt, wr, ht); }
     n64 y3 = y2 + h2 + p;
     n64 h3 = baki - h2 - p;
     n64 w1 = (w * 42) / 100;
@@ -624,7 +738,11 @@ w0 kp_rejista(Mchezo* g, Kampuni* c, n64 i, n64 x, n64 y, n64 w, n64 h) {
         n8* aina = "";
         kama (r < n) { km_jina_kwenye_rejista(g, c, ms[r], m, 96); aina = km_aina_ya_mwanahisa(ms[r]); kiasi = hs[r]; }
         kama (r == n) { nakili_mfuatano(m, ui("You")); kiasi = mkz_hisa_za_mchezaji(i); }
-        kama (r == n + 1) { nakili_mfuatano(m, ui("Public float")); aina = ui("exchange"); kiasi = mkz_umma(i); }
+        kama (r == n + 1) {
+            kiasi = mkz_umma(i);
+            kama (c->soko_hali == MKZ_IMEORODHESHWA) { nakili_mfuatano(m, ui("Public float")); aina = ui("exchange"); }
+            sivyo { nakili_mfuatano(m, ui("Other shareholders")); aina = ui("private"); }
+        }
         kt_safu(x + 8, ry - 3, w - 16, rh - 1, r, 0);
         turubai_kata(sura_t, c0, ry - 3, c1 - c0 - 10, rh);
         kt_maandishi(m, c0, ry, 11, SURA_MAANDISHI);
