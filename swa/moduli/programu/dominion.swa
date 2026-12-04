@@ -50,6 +50,7 @@ husisha { moduli/onyesho/wayland/dirisha.swa }
 //   dominion [--fremu N] [--dampo njia] [--dirisha S]...
 //     --fremu N     toka baada ya fremu N (majaribio)
 //     --bofya X Y   bofya (X, Y) baada ya fremu inayofuata; hurudiwa, kwa mpangilio
+//     --hakikisho   mabadiliko ya ukuzaji huonyesha hakikisho la haraka (kupima)
 //     --dampo njia  andika fremu ya mwisho (BGRA) kwenye njia
 //     --skrini S    anza kwenye ukurasa S (SKRINI_*)
 //     --kichupo N   kichupo N (0..3) cha Profile, Constitution, Technology, Culture na kampuni (picha)
@@ -65,6 +66,7 @@ husisha { moduli/onyesho/wayland/dirisha.swa }
 
 n64 KITUFE_KUSHOTO = 272;
 n32 bila_dirisha_hali = 0;
+n32 jaribio_hakikisho = 0;       // --hakikisho: picha za majaribio huonyesha hakikisho la haraka
 n64* bofya_majaribio = 0;        // --bofya X Y (hurudiwa): mibofyo baada ya kila fremu
 n64 bofya_majaribio_idadi = 0;
 n64 pima = 0;                   // --pima: 1 ukurasa, 2 ramani yote kila fremu (vipimo vya muda)
@@ -238,7 +240,7 @@ w0 badili_kipimo(Hali* h, Dirisha* d, n64 kipimo_kipya, n64 px, n64 py) {
     h->kipimo = k;
     bana_mtazamo(h, d);
     // hakikisho la haraka sasa; ramani kamili ikitulia (angalia kitanzi kikuu)
-    kama (bila_dirisha_hali == 0) { h->kuza_saa = saa_us(); }
+    kama (bila_dirisha_hali == 0 || jaribio_hakikisho) { h->kuza_saa = saa_us(); }
     chafua_msingi(h);
 }
 
@@ -1517,6 +1519,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             }
             k = k + 2;
         }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--hakikisho") == 0) { jaribio_hakikisho = 1; }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--dampo") == 0 && k + 1 < idadi_ya_hoja) {
             dampo = hoja_za_mstari[k + 1];
             k = k + 1;
@@ -1739,6 +1742,9 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     n64 fremu = 0;
     wakati (d->imefungwa == 0) {
         dirisha_soma(d, 16);
+        kama (fremu_upeo > 0 && jaribio_hakikisho && skrini_dunia != 0) {
+            wakati (skrini_muhtasari_hatua(g, h->taifa_dunia)) { }
+        }
         kama (fremu_upeo > 0) {
             // majaribio: ingizo halisi la mtumiaji halihesabiwi, fremu ziwe zilezile
             wakati (dirisha_tukio(d)) {
@@ -1751,6 +1757,10 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             kazi_safisha();
             // kukuza kumetulia kwa 180 ms: chora ramani kamili
             kama (h->kuza_saa != 0 && saa_us() - h->kuza_saa > 180000) { h->kuza_saa = 0; chafua_msingi(h); }
+            // ramani imetulia na hakuna cha kuchora: jenga kipande cha muhtasari wa dunia
+            kama (h->haja == 0 && h->haja_msingi == 0 && h->inavutwa == 0 && h->kuza_saa == 0 && skrini_dunia != 0) {
+                skrini_muhtasari_hatua(g, h->taifa_dunia);
+            }
         }
         n32 inahitajika = h->haja != 0 || h->haja_msingi != 0;
         kama (fremu_upeo > 0) { inahitajika = 1; }      // majaribio huchora kila fremu hadi N
