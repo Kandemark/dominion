@@ -1,0 +1,68 @@
+husisha { moduli/skrini/maktaba.swa }
+husisha { moduli/skrini/kitu.swa }
+
+// jaribio_mawazo.swa -- vuguvugu za mawazo:
+//   1 itikadi ambazo enzi yake imepita zimezaliwa mwanzoni, zenye mahali pa kuzaliwa
+//   2 itikadi za baadaye huzaliwa wakati wa mchezo (si kwa tarehe iliyoandikwa)
+//   3 itikadi yenye nguvu huunda chama kipya pale isipokuwa na chama
+//   4 vuguvugu huvuta mtazamo wa wananchi
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    ut_anza(g);
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    ht_tangaza_kwa_katiba(g);
+    mw_anza(g);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 S = TAREHE_MWAKA_WA_MWANZO;
+    // 1
+    kama (mw_imezaliwa(ITIKADI_ULIBERALI) == 0 || mw_mzaliwa[ITIKADI_ULIBERALI] < 0) { andika("SHINDWA: uliberali haujazaliwa kabla ya %d\n", S, 0, 0, 0, 0, 0); rudisha 1; }
+    kama (mw_imezaliwa(ITIKADI_KIJANI) && mw_kuzaliwa[ITIKADI_KIJANI] < 1900) { andika("SHINDWA: itikadi ya kijani imezaliwa mapema mno\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("uliberali: ulizaliwa %s mwaka %d\n", dunia_taifa_mfumo_pata_kwa_faharisi(tm, mw_mzaliwa[ITIKADI_ULIBERALI])->jina, mw_kuzaliwa[ITIKADI_ULIBERALI], 0, 0, 0, 0);
+    // 2: itikadi isiyozaliwa: weka utayari juu kwa kupandisha mlango; ifanye izaliwe
+    n64 lengo = 0 - 1;
+    n64 i = 0;
+    wakati (i < MW_I && lengo < 0) { kama (mw_imezaliwa(i) == 0) { lengo = i; } i = i + 1; }
+    kama (lengo >= 0) {
+        n64 zamu = (itikadi_mwaka(lengo) + 60 - S) * 52;
+        kama (zamu < 0) { zamu = 0; }
+        mw_wiki(g, zamu - zamu % 4);
+        // dunia ya mtihani inaweza isiwe tayari; kizingiti hushuka hadi sifuri miaka 190 baada ya mlango
+        n64 z2 = (itikadi_mwaka(lengo) + 160 - S) * 52;
+        kama (mw_imezaliwa(lengo) == 0) { mw_wiki(g, z2 - z2 % 4); }
+        kama (mw_imezaliwa(lengo) == 0) { andika("SHINDWA: itikadi %d haikuzaliwa hata kizingiti kiliposhuka\n", lengo, 0, 0, 0, 0, 0); rudisha 1; }
+        andika("itikadi %d ilizaliwa %d (mlango %d)\n", lengo, mw_kuzaliwa[lengo], itikadi_mwaka(lengo) - 40, 0, 0, 0);
+    }
+    // 3: chama kipya
+    n64 t = 0;
+    n64 lengwa = 0 - 1;
+    wakati (t < tm->idadi && lengwa < 0) {
+        Dola* d = skrini_siasa_dola(g, t);
+        kama (d != 0 && d->vyama > 0 && d->vyama < DOLA_VYAMA_JUU && d->tawala == 0) {
+            n32 ina = 0;
+            n64 c = 0;
+            wakati (c < d->vyama) { kama (d->chama_itikadi[c] == ITIKADI_ULIBERALI) { ina = 1; } c = c + 1; }
+            kama (ina == 0) { lengwa = t; }
+        }
+        t = t + 1;
+    }
+    kama (lengwa < 0) { andika("SHINDWA: hakuna taifa la kujaribu chama kipya\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    Dola* d = skrini_siasa_dola(g, lengwa);
+    n64 kabla = d->vyama;
+    kama (mw_unda_chama(g, lengwa, ITIKADI_ULIBERALI, 0, 0 - 1) == 0 || d->vyama != kabla + 1 || d->chama_itikadi[d->vyama - 1] != ITIKADI_ULIBERALI) { andika("SHINDWA: chama kipya hakikuundwa\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    kama (mw_unda_chama(g, lengwa, ITIKADI_ULIBERALI, 0, 0 - 1)) { andika("SHINDWA: chama cha itikadi moja kimeundwa mara mbili\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // 4: mtazamo huvutwa
+    mw_nguvu[lengwa * MW_I + ITIKADI_ULIBERALI] = 1000;
+    n64 m = 0;
+    wakati (m < MW_I) { kama (m != ITIKADI_ULIBERALI) { mw_nguvu[lengwa * MW_I + m] = 0; } m = m + 1; }
+    mw_wiki(g, 5001);
+    n64 lengo_m = tm_mawazo_lengo[lengwa * TM_MIHIMILI + MHIMILI_UHURU];
+    kama (lengo_m < 5000) { andika("SHINDWA: lengo la uhuru %d si la kiliberali\n", lengo_m, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("mawazo: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}

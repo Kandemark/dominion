@@ -1,0 +1,297 @@
+husisha { moduli/utamaduni/historia_ya_mataifa.swa }
+husisha { moduli/skrini/dunia.swa }
+
+// mawazo.swa -- vuguvugu za mawazo: itikadi huzaliwa, huenea na hubadilisha siasa.
+//
+// Kila itikadi ya kisasa (uliberali, utaifa, ujamaa, ukomunisti, ...) huzaliwa
+// katika taifa la kwanza lililo tayari kwake -- si kwa tarehe iliyoandikwa.
+// itikadi_mwaka(i) ni mlango wa enzi tu: kuanzia miaka 40 kabla yake itikadi
+// inaweza kuzaliwa, na kizingiti cha utayari hushuka kadiri miaka inavyopita,
+// hivyo dunia yenye maandishi na falsafa nyingi huizaa mapema, na dunia
+// iliyolala huichelewesha.
+//
+// Utayari wa taifa (0..2000) hutokana na utafiti wake (maandishi, falsafa,
+// uhandisi, biashara, nadharia ya utawala ukilinganisha na wastani wa dunia),
+// mitazamo ya wananchi wake (tamaduni.swa) na hali ya dola (utulivu, uhalali).
+// Ikishazaliwa, nguvu yake (0..1000) katika kila taifa hukua kuelekea utayari
+// wa taifa hilo, huvutwa na majirani wenye nguvu zaidi, na hukandamizwa na
+// serikali zinazobana uhuru.
+//
+// Athari:
+//   mtazamo wa wananchi huelekea misimamo ya itikadi kwa uzito wa nguvu zake
+//     (tm_mawazo_lengo, ambayo tamaduni.swa huisoma) -- hivyo kura hubadilika;
+//   itikadi ikifika 300 katika taifa lenye vyama na isiyo na chama chake,
+//     chama kipya huundwa (hadi vyama 8);
+//   utaifa ndani ya milki huharakisha vuguvugu za uhuru (harakati.swa);
+//   itikadi zilizo mbali na serikali na zenye nguvu hupunguza utulivu.
+//
+// Itikadi za zamani (ufalme, mila, ukleru, ...) zimezaliwa tangu zamani.
+
+n64 MW_I = 22;                  // ITIKADI_IDADI
+n64 MW_MATAIFA_JUU = 512;
+n64* mw_nguvu = 0;              // [t * MW_I + i] 0..1000
+n64* mw_kuzaliwa = 0;           // [i] mwaka ilipozaliwa katika dunia hii, 0 bado
+n64* mw_mzaliwa = 0;            // [i] taifa ilipozaliwa, -1 tangu zamani
+n32 mw_ipo = 0;
+
+n64 mw_bana(n64 v, n64 a, n64 b) { kama (v < a) { rudisha a; } kama (v > b) { rudisha b; } rudisha v; }
+
+w0 mw_tenga() {
+    kama (mw_nguvu != 0) { rudisha; }
+    mw_nguvu = tenga(8 * MW_MATAIFA_JUU * MW_I);
+    mw_kuzaliwa = tenga(8 * MW_I);
+    mw_mzaliwa = tenga(8 * MW_I);
+    weka_sifuri(mw_nguvu, 8 * MW_MATAIFA_JUU * MW_I);
+    weka_sifuri(mw_kuzaliwa, 8 * MW_I);
+    itikadi_kuzaliwa_duniani = mw_kuzaliwa;
+    tm_mawazo_lengo = tenga(8 * MW_MATAIFA_JUU * 5);
+    tm_mawazo_uzito = tenga(8 * MW_MATAIFA_JUU);
+    weka_sifuri(tm_mawazo_lengo, 8 * MW_MATAIFA_JUU * 5);
+    weka_sifuri(tm_mawazo_uzito, 8 * MW_MATAIFA_JUU);
+    n64 i = 0;
+    wakati (i < MW_I) { mw_mzaliwa[i] = 0 - 1; i = i + 1; }
+}
+
+// Itikadi ambazo hazishindani kuzaliwa (zipo tangu zamani, au si vuguvugu).
+n32 mw_ni_ya_zamani(n64 i) {
+    kama (i == ITIKADI_HURU || i == ITIKADI_KATI) { rudisha 1; }
+    kama (itikadi_mwaka(i) == 0) { rudisha 1; }
+    rudisha 0;
+}
+
+n32 mw_imezaliwa(n64 i) {
+    kama (mw_ni_ya_zamani(i)) { rudisha 1; }
+    kama (mw_kuzaliwa == 0) { rudisha 0; }
+    kama (mw_kuzaliwa[i] != 0) { rudisha 1; }
+    rudisha 0;
+}
+
+n64 mw_ya(n64 t, n64 i) {
+    kama (mw_nguvu == 0 || t < 0 || t >= MW_MATAIFA_JUU || i < 0 || i >= MW_I) { rudisha 0; }
+    rudisha mw_nguvu[t * MW_I + i];
+}
+
+n64 mw_mwaka(n64 zamu) { rudisha TAREHE_MWAKA_WA_MWANZO + zamu / 52; }
+
+// Mtazamo wa wananchi (-100..100) juu ya mhimili m.
+n64 mw_mtazamo(n64 t, n64 m) {
+    kama (tm_mtazamo == 0 || t >= tm_mataifa) { rudisha 0; }
+    rudisha tm_mtazamo[t * TM_MIHIMILI + m] / 100;
+}
+
+// Utayari wa taifa t kwa itikadi i (0..2000).
+n64 mw_utayari(Mchezo* g, n64 t, n64 i) {
+    // mawazo yanahitaji maandishi na falsafa
+    n64 akili = (ut_uwiano(t, TEKNOLOJIA_UANDISHI) + ut_uwiano(t, TEKNOLOJIA_FALSAFA)) / 2;
+    n64 viwanda = (ut_uwiano(t, TEKNOLOJIA_UHANDISI) + ut_uwiano(t, TEKNOLOJIA_UYEYUSHAJI_VYUMA)) / 2;
+    n64 biashara = ut_uwiano(t, TEKNOLOJIA_BIASHARA);
+    n64 utawala = ut_uwiano(t, TEKNOLOJIA_NADHARIA_YA_UTAWALA);
+    Dola* d = skrini_siasa_dola(g, t);
+    n64 utulivu = 60;
+    n64 uhalali = 60;
+    kama (d != 0) { utulivu = d->utulivu; uhalali = d->uhalali; }
+    n64 v = akili;
+    // ukaribu wa mtazamo wa wananchi na itikadi: hadi +-400
+    n64 karibu = 0;
+    n64 m = 0;
+    wakati (m < MIHIMILI) { karibu = karibu + mw_mtazamo(t, m) * itikadi_msimamo(i, m); m = m + 1; }
+    v = v + karibu / 100;
+    kama (i == ITIKADI_ULIBERALI) { v = v + (biashara - 1000) / 2; }
+    kama (i == ITIKADI_UJAMAA || i == ITIKADI_UKOMUNISTI || i == ITIKADI_VYAMA_VYA_WAFANYAKAZI || i == ITIKADI_DEMOKRASIA_YA_KIJAMII || i == ITIKADI_UANAKI) { v = v + (viwanda - 1000) / 2; }
+    kama (i == ITIKADI_UTAIFA) { v = v + tm_mvutano(g, t) / 2; }
+    kama (i == ITIKADI_UFASHISTI) { v = v + mw_ya(t, ITIKADI_UTAIFA) / 2 + (50 - utulivu) * 6; }
+    kama (i == ITIKADI_KIJANI) { v = v + (viwanda - 1200); }
+    kama (i == ITIKADI_UTAALAMU) { v = v + (utawala - 1000) / 2 + (viwanda - 1000) / 4; }
+    kama (i == ITIKADI_UMAARUFU) { v = v + (50 - utulivu) * 4 + (50 - uhalali) * 4; }
+    kama (i == ITIKADI_DEMOKRASIA_YA_KIDINI) { v = v + mw_mtazamo(t, MHIMILI_MILA) * 3; }
+    rudisha mw_bana(v, 0, 2000);
+}
+
+// Tukio la kuzaliwa: habari ya dunia.
+w0 mw_tangaza_kuzaliwa(Mchezo* g, n64 i, n64 t, n64 zamu) {
+    n8* k = tenga(200);
+    n8* m = tenga(400);
+    n8* taifa = ht_jina_la_taifa(g, t);
+    mfuatano_umbiza(k, 200, ui("%s is born in %s"), ui(itikadi_jina(i)), taifa, 0, 0, 0, 0);
+    mfuatano_umbiza(m, 400, ui("A new idea takes hold in %s: %s. Pamphlets, clubs and newspapers carry it across the borders."), taifa, ui(itikadi_jina(i)), 0, 0, 0, 0);
+    habari_ongeza(t, HABARI_DUNIA, zamu, 3, k, m);
+    achilia k;
+    achilia m;
+}
+
+// Anza (mara moja kwa dunia): itikadi ambazo enzi yake imepita kabla ya
+// mwanzo zimeshazaliwa -- katika taifa lililo tayari zaidi -- na itikadi za
+// zamani zina nguvu pale zilipo na vyama.
+w0 mw_anza(Mchezo* g) {
+    mw_tenga();
+    kama (mw_ipo) { rudisha; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 S = TAREHE_MWAKA_WA_MWANZO;
+    n64 i = 0;
+    wakati (i < MW_I) {
+        kama (mw_ni_ya_zamani(i) == 0 && itikadi_mwaka(i) < S) {
+            n64 bora = 0;
+            n64 alama = 0 - 1;
+            n64 t = 0;
+            wakati (t < tm->idadi && t < MW_MATAIFA_JUU) { n64 u = mw_utayari(g, t, i); kama (u > alama) { alama = u; bora = t; } t = t + 1; }
+            mw_kuzaliwa[i] = itikadi_mwaka(i) + dola_nasibu(tm_mbegu_ya_dunia() + i, 9800) % 15 - 7;
+            mw_mzaliwa[i] = bora;
+        }
+        i = i + 1;
+    }
+    // nguvu ya mwanzo: vyama vilivyopo, na utayari kwa zilizozaliwa
+    n64 t = 0;
+    wakati (t < tm->idadi && t < MW_MATAIFA_JUU) {
+        Dola* d = skrini_siasa_dola(g, t);
+        i = 0;
+        wakati (i < MW_I) {
+            n64 v = 0;
+            kama (mw_imezaliwa(i)) { v = mw_utayari(g, t, i) / 6; }
+            kama (d != 0) {
+                n64 c = 0;
+                wakati (c < d->vyama) { kama (d->chama_itikadi[c] == i) { v = v + 300; } c = c + 1; }
+            }
+            mw_nguvu[t * MW_I + i] = mw_bana(v, 0, 1000);
+            i = i + 1;
+        }
+        t = t + 1;
+    }
+    mw_ipo = 1;
+}
+
+// Chama kipya cha itikadi i katika taifa t (ikiwa hakuna na kuna nafasi).
+n32 mw_unda_chama(Mchezo* g, n64 t, n64 i, n64 zamu, n64 mchezaji) {
+    Dola* d = skrini_siasa_dola(g, t);
+    kama (d == 0 || d->vyama == 0 || d->vyama >= DOLA_VYAMA_JUU) { rudisha 0; }
+    kama (d->tawala != 0) { rudisha 0; }                     // dola la chama kimoja / kinachotawala kwa nguvu
+    n64 c = 0;
+    wakati (c < d->vyama) { kama (d->chama_itikadi[c] == i) { rudisha 0; } c = c + 1; }
+    n64 zama = dola_mwaka_wa_zama;
+    dola_mwaka_wa_zama = 0;                                   // itikadi hii imezaliwa: hakuna kurudi nyuma kwa enzi
+    dola_ongeza_chama(d, i, tm_mbegu_ya_dunia() * 7 + t * 131 + i);
+    dola_mwaka_wa_zama = zama;
+    n8* k = tenga(200);
+    n8* m = tenga(400);
+    mfuatano_umbiza(k, 200, ui("A new party: %s"), d->chama_jina[d->vyama - 1], 0, 0, 0, 0, 0);
+    mfuatano_umbiza(m, 400, ui("Carried by the rise of %s, %s is founded and will stand at the next election."), ui(itikadi_jina(i)), d->chama_jina[d->vyama - 1], 0, 0, 0, 0);
+    n64 aina = HABARI_SIASA;
+    kama (t == mchezaji) { aina = HABARI_YAKO; }
+    habari_ongeza(t, aina, zamu, 2, k, m);
+    achilia k;
+    achilia m;
+    rudisha 1;
+}
+
+// Wiki moja: kuzaliwa, kuenea, vyama vipya, na lengo la mtazamo kwa tamaduni.
+w0 mw_wiki(Mchezo* g, n64 zamu) {
+    kama (mw_ipo == 0) { mw_anza(g); }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    kama (N > MW_MATAIFA_JUU) { N = MW_MATAIFA_JUU; }
+    n64 mwaka = mw_mwaka(zamu);
+    n64 mchezaji = tm->faharisi_ya_taifa_la_mchezaji;
+    // kuzaliwa (mara moja kwa mwezi ili kuokoa hesabu)
+    kama (zamu % 4 == 0) {
+        n64 i = 0;
+        wakati (i < MW_I) {
+            n64 mlango = itikadi_mwaka(i) - 40;
+            kama (mw_imezaliwa(i) == 0 && mwaka >= mlango) {
+                n64 kizingiti = 1500 - (mwaka - mlango) * 8;
+                n64 bora = 0 - 1;
+                n64 alama = 0;
+                n64 t = 0;
+                wakati (t < N) { n64 u = mw_utayari(g, t, i); kama (u > alama) { alama = u; bora = t; } t = t + 1; }
+                kama (bora >= 0 && alama >= kizingiti) {
+                    mw_kuzaliwa[i] = mwaka;
+                    mw_mzaliwa[i] = bora;
+                    mw_nguvu[bora * MW_I + i] = mw_bana(mw_nguvu[bora * MW_I + i] + 150, 0, 1000);
+                    mw_tangaza_kuzaliwa(g, i, bora, zamu);
+                }
+            }
+            i = i + 1;
+        }
+    }
+    // kuenea
+    n64 t = 0;
+    wakati (t < N) {
+        Dola* d = skrini_siasa_dola(g, t);
+        n64 kubana = 0;
+        kama (d != 0 && dola_msimamo(d, MHIMILI_UHURU, 1) < 0 - 30) { kubana = 1; }
+        n64 i = 0;
+        wakati (i < MW_I) {
+            kama (mw_imezaliwa(i)) {
+                n64 v = mw_nguvu[t * MW_I + i];
+                n64 lengo = mw_utayari(g, t, i) / 2;
+                n64 badiliko = (lengo - v) / 150;
+                // majirani wenye nguvu zaidi huvuta
+                kama (ut_jirani != 0) {
+                    n64 j = 0;
+                    wakati (j < UT_JIRANI) {
+                        n64 o = ut_jirani[t * UT_JIRANI + j];
+                        kama (o >= 0 && o < N && mw_nguvu[o * MW_I + i] > v) { badiliko = badiliko + (mw_nguvu[o * MW_I + i] - v) / 600; }
+                        j = j + 1;
+                    }
+                }
+                kama (kubana && badiliko > 0) { badiliko = badiliko / 2; }
+                mw_nguvu[t * MW_I + i] = mw_bana(v + badiliko, 0, 1000);
+                kama (zamu % 13 == 0 && mw_nguvu[t * MW_I + i] >= 300 && mw_ni_ya_zamani(i) == 0) { mw_unda_chama(g, t, i, zamu, mchezaji); }
+            }
+            i = i + 1;
+        }
+        // mtazamo: lengo la itikadi zote kwa uzito wa nguvu zao
+        kama (tm_mawazo_lengo != 0 && t < tm_mataifa) {
+            n64 jumla = 0;
+            i = 0;
+            wakati (i < MW_I) { kama (mw_ni_ya_zamani(i) == 0) { jumla = jumla + mw_nguvu[t * MW_I + i]; } i = i + 1; }
+            tm_mawazo_uzito[t] = mw_bana(jumla, 0, 1000);
+            n64 m = 0;
+            wakati (m < MIHIMILI) {
+                n64 s = 0;
+                kama (jumla > 0) {
+                    i = 0;
+                    wakati (i < MW_I) { kama (mw_ni_ya_zamani(i) == 0) { s = s + mw_nguvu[t * MW_I + i] * itikadi_msimamo(i, m); } i = i + 1; }
+                    s = (s / jumla) * 100;
+                }
+                tm_mawazo_lengo[t * TM_MIHIMILI + m] = s;
+                m = m + 1;
+            }
+        }
+        // mawazo yenye nguvu yaliyo mbali na serikali hupunguza utulivu
+        kama (d != 0 && zamu % 8 == 0) {
+            n64 shinikizo = 0;
+            i = 0;
+            wakati (i < MW_I) {
+                kama (mw_ni_ya_zamani(i) == 0 && mw_nguvu[t * MW_I + i] > 400) {
+                    n64 umbali = 0;
+                    n64 m2 = 0;
+                    wakati (m2 < MIHIMILI) { n64 x = itikadi_msimamo(i, m2) - dola_msimamo(d, m2, 1); kama (x < 0) { x = 0 - x; } umbali = umbali + x; m2 = m2 + 1; }
+                    kama (umbali > 250) { shinikizo = shinikizo + 1; }
+                }
+                i = i + 1;
+            }
+            kama (shinikizo > 0) { d->utulivu = mw_bana(d->utulivu - 1, 0, 100); }
+        }
+        t = t + 1;
+    }
+}
+
+// Mataifa yenye nguvu zaidi ya itikadi i (kwa skrini); hurudisha idadi.
+n64 mw_wenye_nguvu(Mchezo* g, n64 i, n64* nje, n64 juu) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 n = 0;
+    n64 t = 0;
+    wakati (t < tm->idadi && t < MW_MATAIFA_JUU) {
+        n64 v = mw_ya(t, i);
+        kama (v > 0) {
+            n64 k = n;
+            kama (k >= juu) { k = juu - 1; }
+            kama (n < juu || v > mw_ya(nje[juu - 1], i)) {
+                wakati (k > 0 && mw_ya(nje[k - 1], i) < v) { nje[k] = nje[k - 1]; k = k - 1; }
+                nje[k] = t;
+                kama (n < juu) { n = n + 1; }
+            }
+        }
+        t = t + 1;
+    }
+    rudisha n;
+}
