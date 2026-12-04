@@ -1,0 +1,145 @@
+husisha { moduli/hifadhi/hifadhi.swa }
+
+// jaribio_makampuni.swa -- maisha ya makampuni kwa miaka kadhaa: makampuni
+// huzaliwa na kufa, wanahisa hubadilika, viongozi hubadilika, rejista
+// haizidi hisa zilizotolewa, orodha za mataifa zina makampuni hai tu, na
+// kila kitu hurudi baada ya kuhifadhi na kupakia.
+//   jaribio_makampuni [miaka]   (chaguo-msingi 3; huchapisha takwimu za kila mwaka)
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+Mchezo* mchezo_mpya() {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { rudisha 0; }
+    hifadhi_anzisha_dominion(g, 1900);
+    rudisha g;
+}
+
+n64 hai_wote() {
+    n64 n = 0;
+    n64 i = 0;
+    wakati (i < soko_kampuni_idadi) { kama (soko_kampuni_pata(i)->hai) { n = n + 1; } i = i + 1; }
+    rudisha n;
+}
+
+// Takwimu za matukio tangu tukio `tangu` (jumla ya matukio).
+w0 hesabu_matukio(n64 tangu, n64* nje) {
+    n64 k = 0;
+    wakati (k < 16) { nje[k] = 0; k = k + 1; }
+    n64 e[5];
+    n64 r = 0;
+    wakati (r < mkz_tukio_yote - tangu && mkz_tukio_la(r, e)) {
+        nje[e[0]] = nje[e[0]] + 1;
+        kama (e[0] == MKZ_T_KIONGOZI) { nje[8 + e[3] % 10] = nje[8 + e[3] % 10] + 1; }
+        r = r + 1;
+    }
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    n64 miaka = 3;
+    kama (idadi_ya_hoja > 1) { miaka = mfuatano_hadi_n64(hoja_za_mstari[1]); }
+    tarehe_weka_mwaka_wa_mwanzo(1900);
+    Mchezo* g = mchezo_mpya();
+    thibitisha("mchezo", g != 0);
+    n64 mwanzo = hai_wote();
+    andika("makampuni %d, viongozi %d\n", mwanzo, mkz_viongozi_idadi, 0, 0, 0, 0);
+    n64 s[16];
+    n64 y = 0;
+    wakati (y < miaka) {
+        n64 tangu = mkz_tukio_yote;
+        n64 w = 0;
+        wakati (w < 52) {
+            mchezo_sasisha(g);
+            mchezo_maliza_zamu(g);
+            soko_wiki_moja(g, g->zamu_ya_sasa, 1);
+            soko_pochi_wiki();
+            w = w + 1;
+        }
+        hesabu_matukio(tangu, s);
+        // wasio na mdhibiti na ukingo wa wastani
+        n64 wazi = 0;
+        n64 sakafu = 0;
+        n64 ukingo = 0;
+        n64 hai = 0;
+        n64 i = 0;
+        wakati (i < soko_kampuni_idadi) {
+            Kampuni* c = soko_kampuni_pata(i);
+            kama (c->hai) { hai = hai + 1; ukingo = ukingo + c->ukingo; kama (c->mmiliki == 0 - 2) { wazi = wazi + 1; } kama (c->bei < 50) { sakafu = sakafu + 1; } }
+            i = i + 1;
+        }
+        andika("mwaka %d: hai %d  mpya %d  filisi %d  unganishwa %d  binafsi %d\n", y + 1, hai, s[MKZ_T_ANZISHWA], s[MKZ_T_FILISI], s[MKZ_T_UNGANISHWA], s[MKZ_T_BINAFSI]);
+        andika("   okolewa %d  udhibiti %d  hisa %d  wazi %d  ukingo %d  chini_ya_0.50 %d\n", s[MKZ_T_OKOLEWA], s[MKZ_T_UDHIBITI], s[MKZ_T_HISA], wazi, ukingo / (hai + 1), sakafu);
+        andika("   viongozi: kustaafu %d  kufukuzwa %d  kuchukuliwa %d  kashfa %d  mdhibiti %d  kupandishwa %d\n", s[8 + MKZ_K_KUSTAAFU], s[8 + MKZ_K_KUFUKUZWA], s[8 + MKZ_K_KUCHUKULIWA], s[8 + MKZ_K_KASHFA], s[8 + MKZ_K_MDHIBITI], s[8 + MKZ_K_KUPANDISHWA]);
+        y = y + 1;
+    }
+    // kanuni: orodha za mataifa ni za makampuni hai tu, rejista <= hisa, viongozi wanne
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 vibaya = 0;
+    n64 orodheshwa = 0;
+    n64 t = 0;
+    wakati (t < tm->idadi) {
+        n64 k = 0;
+        wakati (k < soko_kampuni_hesabu[t]) {
+            n64 i = soko_kampuni_ya(t, k);
+            Kampuni* c = soko_kampuni_pata(i);
+            kama (c->hai == 0 || c->taifa != t) { vibaya = vibaya + 1; }
+            kama (mkz_umma(i) < 0) { vibaya = vibaya + 1; }
+            n64 j = 0;
+            wakati (j < MKZ_MAJUKUMU) {
+                Kiongozi* kz = mkz_kiongozi(c->viongozi[j]);
+                kama (kz == 0 || kz->kampuni != i || kz->jukumu != j) { vibaya = vibaya + 1; }
+                j = j + 1;
+            }
+            orodheshwa = orodheshwa + 1;
+            k = k + 1;
+        }
+        t = t + 1;
+    }
+    thibitisha("orodha, rejista na viongozi ni sahihi", vibaya == 0);
+    thibitisha("orodha zina makampuni hai yote", orodheshwa == hai_wote());
+    // bei hazianguki hadi sakafu kwa sababu ya biashara za wanahisa
+    n64 sakafu = 0;
+    n64 q = 0;
+    wakati (q < soko_kampuni_idadi) { Kampuni* cq = soko_kampuni_pata(q); kama (cq->hai && cq->bei < 50) { sakafu = sakafu + 1; } q = q + 1; }
+    thibitisha("hakuna bei zilizoporomoka hadi sakafu", sakafu * 50 < hai_wote());
+    kama (miaka >= 3) {
+        hesabu_matukio(0, s);
+        thibitisha("makampuni mapya yamezaliwa", s[MKZ_T_ANZISHWA] > 0);
+        thibitisha("makampuni yamekufa", s[MKZ_T_FILISI] + s[MKZ_T_UNGANISHWA] + s[MKZ_T_BINAFSI] > 0);
+        thibitisha("udhibiti umebadilika", s[MKZ_T_UDHIBITI] > 0);
+        thibitisha("viongozi wamebadilika", s[MKZ_T_KIONGOZI] > 0);
+    }
+    // hifadhi na pakia
+    n64 n0 = soko_kampuni_idadi;
+    n64 v0 = mkz_viongozi_idadi;
+    n64 e0 = mkz_tukio_yote;
+    n64 a = soko_kampuni_idadi - 1;
+    Kampuni* ca = soko_kampuni_pata(a);
+    n64 hai0 = ca->hai;
+    n64 mapato0 = ca->mapato;
+    n64 mmiliki0 = ca->mmiliki;
+    n8 tika0[8];
+    nakili_mfuatano(tika0, ca->tika);
+    n64 ceo0 = ca->viongozi[MKZ_MKURUGENZI];
+    n64 hesabu0 = soko_kampuni_hesabu[tm->faharisi_ya_taifa_la_mchezaji];
+    thibitisha("hifadhi", hifadhi_andika(g, 94) == HIFADHI_SAWA);
+    Mchezo* g2 = mchezo_mpya();
+    thibitisha("pakia", hifadhi_pakia(g2, 94) == HIFADHI_SAWA);
+    Kampuni* cb = soko_kampuni_pata(a);
+    thibitisha("idadi ya makampuni", soko_kampuni_idadi == n0);
+    thibitisha("idadi ya viongozi", mkz_viongozi_idadi == v0);
+    thibitisha("matukio", mkz_tukio_yote == e0);
+    thibitisha("kampuni ya mwisho: hali", cb != 0 && cb->hai == hai0 && cb->mapato == mapato0 && cb->mmiliki == mmiliki0);
+    thibitisha("kampuni ya mwisho: tika", cb != 0 && linganisha_mfuatano(cb->tika, tika0) == 0);
+    thibitisha("kampuni ya mwisho: mkurugenzi", cb != 0 && cb->viongozi[MKZ_MKURUGENZI] == ceo0);
+    thibitisha("orodha ya taifa", soko_kampuni_hesabu[tm->faharisi_ya_taifa_la_mchezaji] == hesabu0);
+    kama (makosa == 0) { andika("makampuni: sawa\n", 0, 0, 0, 0, 0, 0); }
+    rudisha makosa != 0;
+}

@@ -1,0 +1,140 @@
+// kampuni_matukio.swa -- maandishi ya maisha ya makampuni (soko/makampuni.swa)
+// kwa skrini: majina ya wanahisa, majukumu ya viongozi, na sentensi ya kila
+// tukio. Hutumiwa na ukurasa wa kampuni na habari za kituo cha Economy.
+
+// Jina la mwanahisa kutoka msimbo wake.
+w0 km_mwanahisa_jina(Mchezo* g, n64 msimbo, n8* nje, n64 uwezo) {
+    n64 aina = mkz_msimbo_aina(msimbo);
+    n64 nani = mkz_msimbo_nani(msimbo);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    kama (aina == MKZ_W_TAJIRI) {
+        Tajiri* tj = soko_tajiri_pata(nani);
+        kama (tj != 0) { nakili_mfuatano(nje, tj->jina); rudisha; }
+    }
+    kama (aina == MKZ_W_DOLA) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, nani);
+        mfuatano_umbiza(nje, uwezo, ui("The state of %s"), tn->jina, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (aina == MKZ_W_KAMPUNI) {
+        Kampuni* c = soko_kampuni_pata(nani);
+        kama (c != 0) { nakili_mfuatano(nje, c->jina); rudisha; }
+    }
+    nakili_mfuatano(nje, "-");
+}
+
+// Jina la mfuko wa taifa (mifuko mitatu kwa kila taifa).
+w0 km_mfuko_jina(Mchezo* g, n64 taifa, n64 nani, n8* nje, n64 uwezo) {
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), taifa);
+    n8* kiolezo = ui("%s Pension Fund");
+    kama (nani == 1) { kiolezo = ui("%s Mutual Trust"); }
+    kama (nani == 2) { kiolezo = ui("%s Insurance Fund"); }
+    mfuatano_umbiza(nje, uwezo, kiolezo, tn->jina, 0, 0, 0, 0, 0);
+}
+
+// Jina la mwanahisa katika rejista ya kampuni c (mifuko hupata jina la taifa la kampuni).
+w0 km_jina_kwenye_rejista(Mchezo* g, Kampuni* c, n64 msimbo, n8* nje, n64 uwezo) {
+    kama (mkz_msimbo_aina(msimbo) == MKZ_W_MFUKO) { km_mfuko_jina(g, c->taifa, mkz_msimbo_nani(msimbo), nje, uwezo); rudisha; }
+    km_mwanahisa_jina(g, msimbo, nje, uwezo);
+}
+
+n8* km_aina_ya_mwanahisa(n64 msimbo) {
+    n64 aina = mkz_msimbo_aina(msimbo);
+    kama (aina == MKZ_W_TAJIRI) { rudisha ui("investor"); }
+    kama (aina == MKZ_W_DOLA) { rudisha ui("state"); }
+    kama (aina == MKZ_W_MFUKO) { rudisha ui("fund"); }
+    kama (aina == MKZ_W_KAMPUNI) { rudisha ui("company"); }
+    rudisha "";
+}
+
+n8* km_jukumu_jina(n64 j) {
+    kama (j == MKZ_MKURUGENZI) { rudisha ui("chief executive"); }
+    kama (j == MKZ_FEDHA) { rudisha ui("finance chief"); }
+    kama (j == MKZ_TEKNOLOJIA) { rudisha ui("technology chief"); }
+    rudisha ui("chair");
+}
+
+n8* km_jukumu_kichwa(n64 j) {
+    kama (j == MKZ_MKURUGENZI) { rudisha ui("CHIEF EXECUTIVE"); }
+    kama (j == MKZ_FEDHA) { rudisha ui("FINANCE"); }
+    kama (j == MKZ_TEKNOLOJIA) { rudisha ui("TECHNOLOGY"); }
+    rudisha ui("CHAIR");
+}
+
+// Mdhibiti (mtindo wa Kampuni.mmiliki) kama maneno.
+w0 km_mdhibiti_jina(Mchezo* g, n64 taifa, n64 mdhibiti, n8* nje, n64 uwezo) {
+    kama (mdhibiti >= 0) { km_mwanahisa_jina(g, mkz_msimbo(MKZ_W_TAJIRI, mdhibiti), nje, uwezo); rudisha; }
+    kama (mdhibiti == 0 - 1) { km_mwanahisa_jina(g, mkz_msimbo(MKZ_W_DOLA, taifa), nje, uwezo); rudisha; }
+    nakili_mfuatano(nje, ui("no one"));
+}
+
+// Je, tukio linafaa habari za jumla (si kila badiliko la hisa)?
+n32 km_tukio_kubwa(n64* e) {
+    kama (e[0] == MKZ_T_HISA) { rudisha 0; }
+    kama (e[0] == MKZ_T_KIONGOZI) {
+        n64 jukumu = (e[3] % 100) / 10;
+        n64 sababu = e[3] % 10;
+        rudisha jukumu == MKZ_MKURUGENZI && sababu != MKZ_K_KAMPUNI_IMEKUFA && sababu != MKZ_K_KUPANDISHWA;
+    }
+    rudisha 1;
+}
+
+// Sentensi ya tukio e (kutoka mkz_tukio_la). `na_kampuni` huanza kwa jina la kampuni.
+w0 km_tukio_maandishi(Mchezo* g, n64* e, n32 na_kampuni, n8* nje, n64 uwezo) {
+    Kampuni* c = soko_kampuni_pata(e[1]);
+    n8 a[96];
+    n8 b[96];
+    n8 s[200];
+    s[0] = 0;
+    kama (e[0] == MKZ_T_ANZISHWA) { km_jina_kwenye_rejista(g, c, e[3], a, 96); mfuatano_umbiza(s, 200, ui("founded by %s"), a, 0, 0, 0, 0, 0); }
+    kama (e[0] == MKZ_T_FILISI) { nakili_mfuatano(s, ui("collapses: out of cash and credit, the shares are worthless")); }
+    kama (e[0] == MKZ_T_UNGANISHWA) {
+        Kampuni* k2 = soko_kampuni_pata(e[3]);
+        n8* jina = "-";
+        kama (k2 != 0) { jina = k2->jina; }
+        mfuatano_umbiza(s, 200, ui("is merged into %s"), jina, 0, 0, 0, 0, 0);
+    }
+    kama (e[0] == MKZ_T_BINAFSI) { km_jina_kwenye_rejista(g, c, e[3], a, 96); mfuatano_umbiza(s, 200, ui("is taken private by %s"), a, 0, 0, 0, 0, 0); }
+    kama (e[0] == MKZ_T_UDHIBITI) {
+        kama (e[3] == 0 - 2) { nakili_mfuatano(s, ui("no longer has a controlling owner")); }
+        sivyo { km_mdhibiti_jina(g, c->taifa, e[3], a, 96); mfuatano_umbiza(s, 200, ui("%s takes control"), a, 0, 0, 0, 0, 0); }
+    }
+    kama (e[0] == MKZ_T_HISA) {
+        km_jina_kwenye_rejista(g, c, e[3], a, 96);
+        n64 e0 = e[4] / 10000;
+        n64 e1 = e[4] % 10000;
+        n8* kiolezo = ui("%s raises their stake from %d.%d%% to %d.%d%%");
+        kama (e1 < e0) { kiolezo = ui("%s cuts their stake from %d.%d%% to %d.%d%%"); }
+        mfuatano_umbiza(s, 200, kiolezo, a, e0 / 10, e0 % 10, e1 / 10, e1 % 10, 0);
+    }
+    kama (e[0] == MKZ_T_OKOLEWA) {
+        km_jina_kwenye_rejista(g, c, e[3], a, 96);
+        mfuatano_umbiza(s, 200, ui("is rescued by %s, who now holds %d.%d%%"), a, e[4] / 10, e[4] % 10, 0, 0, 0);
+    }
+    kama (e[0] == MKZ_T_KIONGOZI) {
+        n64 aliyeondoka = e[3] / 100;
+        n64 jukumu = (e[3] % 100) / 10;
+        n64 sababu = e[3] % 10;
+        nakili_mfuatano(a, mkz_kiongozi_jina(aliyeondoka));
+        n8* r = km_jukumu_jina(jukumu);
+        n8* kiolezo = ui("%s leaves as %s");
+        kama (sababu == MKZ_K_KUSTAAFU) { kiolezo = ui("%s retires as %s"); }
+        kama (sababu == MKZ_K_KUFUKUZWA) { kiolezo = ui("%s is dismissed as %s"); }
+        kama (sababu == MKZ_K_KUCHUKULIWA) { kiolezo = ui("%s leaves the post of %s for a rival"); }
+        kama (sababu == MKZ_K_KASHFA) { kiolezo = ui("%s resigns as %s after a scandal"); }
+        kama (sababu == MKZ_K_MDHIBITI) { kiolezo = ui("the new owner replaces %s as %s"); }
+        kama (sababu == MKZ_K_KUPANDISHWA) { kiolezo = ui("%s is promoted from %s"); }
+        mfuatano_umbiza(s, 200, kiolezo, a, r, 0, 0, 0, 0);
+        kama (e[4] >= 0) {
+            n64 l = urefu_wa_mfuatano(s);
+            nakili_mfuatano(b, mkz_kiongozi_jina(e[4]));
+            mfuatano_umbiza(&s[l], 200 - l, ui("; %s takes over"), b, 0, 0, 0, 0, 0);
+        }
+    }
+    kama (na_kampuni && c != 0) { mfuatano_umbiza(nje, uwezo, "%s %s", c->jina, s, 0, 0, 0, 0); }
+    sivyo {
+        // herufi ya kwanza kubwa
+        nakili_mfuatano(nje, s);
+        kama (nje[0] >= 97 && nje[0] <= 122) { nje[0] = nje[0] - 32; }
+    }
+}
