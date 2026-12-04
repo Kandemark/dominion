@@ -1,0 +1,55 @@
+husisha { moduli/utamaduni/vitabu.swa }
+
+// jaribio_imani_na_mtazamo.swa -- maandiko yanalingana na watu wao:
+//   1 misimamo ya imani hutokana na mitazamo ya mataifa yanayoifuata
+//   2 mtazamo wa taifa lenye waumini huelekea misimamo ya imani yao
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    ut_anza(g);
+    tm_anza(g);
+    vt_tangaza_kwa_katiba(g);
+    kama (tm_imani_mihimili_ipo == 0) { andika("SHINDWA: misimamo ya imani haikuhesabiwa\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // taifa lenye imani kuu: weka mtazamo mbali na misimamo yake, kisha wiki 104
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 lengo = 0 - 1;
+    n64 t = 0;
+    wakati (t < tm->idadi && lengo < 0) { kama (vt_imani_kuu(t) >= 0 && tm_imani[t * TM_IMANI + TM_BILA_IMANI] < 30000) { lengo = t; } t = t + 1; }
+    kama (lengo < 0) { andika("SHINDWA: hakuna taifa la waumini\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 f = vt_imani_kuu(lengo);
+    n64 m = MHIMILI_MILA;
+    n64 msimamo = tm_imani_mihimili[f * TM_MIHIMILI + m] * 100;
+    tm_mtazamo[lengo * TM_MIHIMILI + m] = msimamo - 6000;
+    n64 pengo_kabla = 6000;
+    n64 z = 0;
+    wakati (z < 104) { tm_wiki(g, 200 + z); z = z + 1; }
+    n64 pengo_baada = msimamo - tm_mtazamo[lengo * TM_MIHIMILI + m];
+    kama (pengo_baada < 0) { pengo_baada = 0 - pengo_baada; }
+    andika("pengo la mtazamo na imani: %d -> %d\n", pengo_kabla, pengo_baada, 0, 0, 0, 0);
+    kama (pengo_baada >= pengo_kabla) { andika("SHINDWA: imani haikuvuta mtazamo\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    // sheria za imani kwa jamii: zipo, na kulinda wageni hupunguza mvutano
+    n64 riba = 0;
+    n64 sikukuu = 0;
+    t = 0;
+    wakati (t < tm->idadi) {
+        kama (dola_imani_soma(dola_imani_riba, t) > 0) { riba = riba + 1; }
+        kama (dola_imani_soma(dola_imani_sikukuu, t) > 0) { sikukuu = sikukuu + 1; }
+        t = t + 1;
+    }
+    kama (sikukuu == 0) { andika("SHINDWA: hakuna taifa lenye siku takatifu za imani\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 kabla = dola_imani_mgeni[lengo];
+    dola_imani_mgeni[lengo] = 0;
+    dola_imani_zaka[lengo] = 0;
+    n64 bila = tm_mvutano(g, lengo);
+    dola_imani_mgeni[lengo] = 1000;
+    n64 na = tm_mvutano(g, lengo);
+    dola_imani_mgeni[lengo] = kabla;
+    kama (bila > 30 && na >= bila) { andika("SHINDWA: kulinda wageni hakupunguzi mvutano (%d -> %d)\n", bila, na, 0, 0, 0, 0); rudisha 1; }
+    andika("sheria za jamii: riba marufuku kwa mataifa %d, siku takatifu kwa %d; mvutano %d -> %d kwa kulinda wageni\n", riba, sikukuu, bila, na, 0, 0);
+    andika("imani_na_mtazamo: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}
