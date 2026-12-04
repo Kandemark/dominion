@@ -153,12 +153,16 @@ n64 K_KAZI_BUNGE = 80;
 n64 K_KAZI_MAHAKAMA = 81;
 n64 K_KAZI_JESHI = 82;
 n64 K_KAZI_MIKOA = 83;
-n64 K_AINA_IDADI = 84;
+n64 K_DINI_YA_DOLA = 84;      // p0: imani ya dola + 1 (0 hakuna)
+n64 K_IMANI_MARUFUKU = 85;    // mada imani; p0 1 imekatazwa
+n64 K_LUGHA_RASMI = 86;       // p0: lugha rasmi + 1 (0 hakuna)
+n64 K_AINA_IDADI = 87;
 
 n64 hati_sehemu_ya_aina(n64 k) {
     kama (k == K_WILAYA) { rudisha 13; }
     kama (k == K_WILAYA_MAMLAKA || k == K_KAZI_MIKOA) { rudisha 7; }
     kama (k == K_WAJIBU) { rudisha 1; }
+    kama (k == K_DINI_YA_DOLA || k == K_IMANI_MARUFUKU || k == K_LUGHA_RASMI) { rudisha 0; }
     kama (k == K_KAZI_UTENDAJI) { rudisha 3; }
     kama (k == K_KAZI_BUNGE) { rudisha 4; }
     kama (k == K_KAZI_MAHAKAMA) { rudisha 5; }
@@ -1367,6 +1371,7 @@ w0 hati_rudia_historia() {
         n64 thamani = hati_historia[b + 2];
         Kifungu* k = 0;
         kama (kigezo == HATI_UNDA) { hati_unda_wizara_vifungu(hati_historia[b], thamani); }
+        sivyo kama (kigezo == HATI_ONGEZA) { hati_ongeza_kifungu_kipya(hati_historia[b], thamani); }
         sivyo { k = hati_pata(hati_historia[b]); }
         kama (k != 0) {
             kama (kigezo < 0) { k->hai = 0; }
@@ -1556,6 +1561,18 @@ n64* hati_fundisho = 0;
 n64* hati_fundisho_mahali = 0;
 n64* hati_imani_ya_taifa = 0;
 n64* hati_chanzo = 0;
+n8** hati_imani_majina = 0;     // [f] jina la imani (utamaduni/vitabu.swa hujaza)
+n8** hati_lugha_majina = 0;     // [l] jina la lugha
+
+n8* hati_jina_la_imani(n64 f) {
+    kama (hati_imani_majina == 0 || f < 0 || f > 8) { rudisha ui("the faith"); }
+    rudisha hati_imani_majina[f];
+}
+
+n8* hati_jina_la_lugha(n64 l) {
+    kama (hati_lugha_majina == 0 || l < 0 || l >= 40) { rudisha ui("the language"); }
+    rudisha hati_lugha_majina[l];
+}
 
 // Kigezo cha fundisho la imani kuu ya taifa, au -1.
 n64 hati_fundisho_la(n64 taifa, n64 aina, n64* chanzo) {
@@ -1595,6 +1612,54 @@ w0 hati_fuata_maandiko(Dola* d, n64 taifa) {
         kama (p >= 0) { hati_chanzo[i] = chanzo; }
         i = i + 1;
     }
+    // dini ya dola, na imani nyingine zikikatazwa na maandiko
+    kama (hati_imani_ya_taifa == 0 || taifa < 0 || taifa >= HATI_MATAIFA_JUU) { rudisha; }
+    n64 f = hati_imani_ya_taifa[taifa];
+    kama (f < 0) { rudisha; }
+    hati_ongeza_kifungu_kipya(K_DINI_YA_DOLA * 1000, f + 1);
+    n64 chanzo = 0;
+    n64 vumilia = hati_fundisho_la(taifa, FUNDISHO_IMANI, &chanzo);
+    kama (vumilia == 0) {
+        n64 o = 0;
+        wakati (o < 8) {
+            kama (o != f) {
+                hati_ongeza_kifungu_kipya(K_IMANI_MARUFUKU * 1000 + o + 1, 1);
+                kama (hati_idadi > 0 && hati_idadi - 1 < HATI_VIFUNGU_JUU) { hati_chanzo[hati_idadi - 1] = chanzo; }
+            }
+            o = o + 1;
+        }
+    }
+}
+
+// Sera ya dola kwa imani na lugha (kwa taifa ambalo katiba yake imezalishwa):
+// imani ya dola (-1), je imani f imekatazwa, lugha rasmi (-1).
+n64 hati_dini_ya_dola() {
+    n64 i = 0;
+    n64 r = 0 - 1;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->aina == K_DINI_YA_DOLA && k->hai) { r = k->p0 - 1; } i = i + 1; }
+    rudisha r;
+}
+
+n32 hati_imani_imekatazwa(n64 f) {
+    n64 i = 0;
+    n32 r = 0;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->aina == K_IMANI_MARUFUKU && k->mada == f && k->hai) { r = k->p0 != 0; } i = i + 1; }
+    rudisha r;
+}
+
+n64 hati_lugha_rasmi() {
+    n64 i = 0;
+    n64 r = 0 - 1;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->aina == K_LUGHA_RASMI && k->hai) { r = k->p0 - 1; } i = i + 1; }
+    rudisha r;
+}
+
+// Kifungu hai cha aina na mada, kwa marekebisho (faharisi), au -1.
+n64 hati_faharisi_ya(n64 aina, n64 mada) {
+    n64 i = 0;
+    n64 r = 0 - 1;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->aina == aina && k->hai && (mada < 0 || k->mada == mada)) { r = i; } i = i + 1; }
+    rudisha r;
 }
 
 // ---------- marekebisho ----------
@@ -1608,6 +1673,7 @@ n64 hati_historia_idadi = 0;
 // vipya (K_WIZARA, K_WIZARA_KAZI) huwa na mada hasi (-1000 - faharisi) hadi
 // ofisi yake iundwe kwenye mti (skrini/wizara.swa, wahusika_fuata_katiba).
 n64 HATI_UNDA = -2;
+n64 HATI_ONGEZA = -3;           // ongeza kifungu: kifungu = aina * 1000 + (mada + 1), thamani = p0
 n64 HATI_VYEO_JUU = 32;
 n8** hati_vyeo_vipya = 0;
 n64 hati_vyeo_vipya_idadi = 0;
@@ -1643,6 +1709,18 @@ w0 hati_unda_wizara_vifungu(n64 cheo, n64 maeneo) {
     kama (kb != 0) { kb->ibara = juu + 1; kb->namba = 2; kb->marekebisho = 1; }
 }
 
+// Kifungu kipya kwa marekebisho, kwenye ibara mpya mwishoni.
+w0 hati_ongeza_kifungu_kipya(n64 msimbo, n64 thamani) {
+    n64 aina = msimbo / 1000;
+    n64 mada = msimbo % 1000 - 1;
+    n64 juu = 0;
+    n64 i = 0;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->ibara > juu) { juu = k->ibara; } i = i + 1; }
+    n64 a = hati_ongeza(aina, mada, thamani, 0, 0, 0);
+    Kifungu* ka = hati_pata(a);
+    kama (ka != 0) { ka->ibara = juu + 1; ka->namba = 1; ka->marekebisho = 1; }
+}
+
 w0 hati_historia_ongeza(n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     kama (hati_historia == 0) { hati_historia = tenga(8 * 4 * HATI_HISTORIA_JUU); }
     kama (hati_historia_idadi < HATI_HISTORIA_JUU) {
@@ -1662,6 +1740,12 @@ n64 hati_utawala_umebadilika = 0;
 w0 hati_tumia(Dola* d, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     kama (kigezo == HATI_UNDA) {
         hati_unda_wizara_vifungu(kifungu, thamani);
+        d->umri_wa_katiba = 0;
+        hati_historia_ongeza(kifungu, kigezo, thamani, zamu);
+        rudisha;
+    }
+    kama (kigezo == HATI_ONGEZA) {
+        hati_ongeza_kifungu_kipya(kifungu, thamani);
         d->umri_wa_katiba = 0;
         hati_historia_ongeza(kifungu, kigezo, thamani, zamu);
         rudisha;
@@ -1755,8 +1839,8 @@ n64 GHARAMA_MAREKEBISHO = 20;
 n64 hati_pendekeza(Dola* d, Wahusika* w, n64 ofisi, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     MhusikaWaDola* mimi = wahusika_pata(w, ofisi);
     Kifungu* k = hati_pata(kifungu);
-    kama (kigezo == HATI_UNDA) { k = 0; }
-    kama (mimi == 0 || (k == 0 && kigezo != HATI_UNDA)) { rudisha HATI_HAKUNA_MAMLAKA; }
+    kama (kigezo == HATI_UNDA || kigezo == HATI_ONGEZA) { k = 0; }
+    kama (mimi == 0 || (k == 0 && kigezo != HATI_UNDA && kigezo != HATI_ONGEZA)) { rudisha HATI_HAKUNA_MAMLAKA; }
     Kifungu* linda = hati_tafuta(K_ZISIZOGUSWA, 0 - 1);
     kama (linda != 0 && linda->p0 && k != 0 && k->aina == K_HAKI && (kigezo < 0 || (kigezo == 0 && thamani > k->p0))) { rudisha HATI_IMELINDWA; }
     kama (nguvu_mtaji < GHARAMA_MAREKEBISHO) { rudisha HATI_HAKUNA_MTAJI; }
@@ -1821,6 +1905,7 @@ w0 hati_zamu(Dola* d, Wahusika* w, n64 zamu) {
             n8* mwili = tenga(320);
             n8 jina[160];
             kama (h->kigezo == HATI_UNDA) { mfuatano_umbiza(jina, 160, ui("the establishment of the office of %s"), hati_cheo_kipya_jina(h->kifungu), 0, 0, 0, 0, 0); }
+            sivyo kama (h->kigezo == HATI_ONGEZA) { nakili_mfuatano(jina, ui("a new provision")); }
             sivyo { hati_kichwa_cha_kifungu(h->kifungu, jina, 160); }
             kama (kubali) {
                 hati_tumia(d, h->kifungu, h->kigezo, h->thamani, zamu);
@@ -2247,6 +2332,12 @@ w0 hati_andika_kina(Kifungu* k, n64 i, Dola* d, Wahusika* w, n8* taifa, n8* nje,
         mfuatano_umbiza(nje, uwezo, ui("The council of %s District is responsible within the district for %s, and may levy rates for these purposes as the law allows."), jina, a, 0, 0, 0, 0);
     }
     kama (t == K_WAJIBU) { mfuatano_umbiza(nje, uwezo, "%s", hati_wajibu_maandishi(k->mada), 0, 0, 0, 0, 0); }
+    kama (t == K_DINI_YA_DOLA && k->p0 > 0) { mfuatano_umbiza(nje, uwezo, ui("%s is the religion of the State. The State shall honour and support it."), hati_jina_la_imani(k->p0 - 1), 0, 0, 0, 0, 0); }
+    kama (t == K_DINI_YA_DOLA && k->p0 <= 0) { mfuatano_umbiza(nje, uwezo, "%s", ui("The State has no established religion."), 0, 0, 0, 0, 0); }
+    kama (t == K_IMANI_MARUFUKU && k->p0 != 0) { mfuatano_umbiza(nje, uwezo, ui("The practice and teaching of %s are forbidden within the State."), hati_jina_la_imani(k->mada), 0, 0, 0, 0, 0); }
+    kama (t == K_IMANI_MARUFUKU && k->p0 == 0) { mfuatano_umbiza(nje, uwezo, ui("The followers of %s may worship freely."), hati_jina_la_imani(k->mada), 0, 0, 0, 0, 0); }
+    kama (t == K_LUGHA_RASMI && k->p0 > 0) { mfuatano_umbiza(nje, uwezo, ui("%s is the official language of the State, used in its laws, courts and schools."), hati_jina_la_lugha(k->p0 - 1), 0, 0, 0, 0, 0); }
+    kama (t == K_LUGHA_RASMI && k->p0 <= 0) { mfuatano_umbiza(nje, uwezo, "%s", ui("The State has no official language."), 0, 0, 0, 0, 0); }
     kama (t >= K_KAZI_UTENDAJI && t <= K_KAZI_MIKOA && m != 0) {
         MhusikaWaDola* bosi = wahusika_pata(w, m->bosi);
         n8* juu = hati_mkuu(d);
@@ -2432,6 +2523,9 @@ w0 hati_kichwa_cha_ibara(n64 i, Dola* d, Wahusika* w, n8* nje, n64 uwezo) {
     kama (t == K_KIAPO && m != 0) { jina = m->cheo; }
     kama (t >= K_KAZI_UTENDAJI && t <= K_KAZI_MIKOA && m != 0) { jina = m->cheo; }
     kama (t == K_WAJIBU) { jina = ui("Duties of the State"); }
+    kama (t == K_DINI_YA_DOLA) { jina = ui("Religion of the State"); }
+    kama (t == K_IMANI_MARUFUKU) { jina = ui("Forbidden Faiths"); }
+    kama (t == K_LUGHA_RASMI) { jina = ui("Official Language"); }
     n8 wilaya[160];
     kama (t == K_WILAYA_MAMLAKA && k->mada >= 0 && k->mada < hati_wilaya_idadi) {
         mfuatano_umbiza(wilaya, 160, ui("District Councils of %s"), hati_jina_la_mkoa(hati_wilaya_mkoa[k->mada]), 0, 0, 0, 0, 0);

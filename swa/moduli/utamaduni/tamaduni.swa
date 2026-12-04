@@ -254,6 +254,19 @@ w0 tm_jamii_na_lugha(Mchezo* g, n64 t, n64* utajiri, n64* jamii_kabla, n64* lugh
     kama (haki_wachache) { kj = kj / 2; }
     tm_fyonza(j, TM_JAMII, kj);
     tm_fyonza(l, TM_JAMII, kl);
+    // lugha rasmi ya katiba: shule, mahakama na ofisi huvuta wasemaji kwake
+    kama (t == hati_taifa && hati_idadi > 0) {
+        n64 rasmi = hati_lugha_rasmi();
+        kama (rasmi >= 0 && rasmi < TM_JAMII) {
+            n64 kasi = 900;
+            kama (haki_lugha) { kasi = kasi / 3; }
+            n64 i = 0;
+            wakati (i < TM_JAMII) {
+                kama (i != rasmi) { n64 h = (l[i] * kasi) / 1000000; l[i] = l[i] - h; l[rasmi] = l[rasmi] + h; }
+                i = i + 1;
+            }
+        }
+    }
     // wahamiaji kutoka majirani maskini zaidi
     n64 q = 0;
     wakati (q < UT_JIRANI) {
@@ -290,6 +303,32 @@ w0 tm_imani_wiki(Mchezo* g, n64 t, n64* utajiri, n64* imani_kabla) {
     Dola* d = skrini_siasa_dola(g, t);
     n32 dhamiri = tm_haki(g, t, 10);
     n64 b = tm_kubwa(f, TM_BILA_IMANI);          // imani kuu (bila "bila imani")
+    // katiba ya taifa hili ikiwa imezalishwa: dini ya dola na imani zilizokatazwa
+    kama (t == hati_taifa && hati_idadi > 0) {
+        n64 dini = hati_dini_ya_dola();
+        n64 i = 0;
+        wakati (i < TM_IMANI) {
+            kama (i != dini && hati_imani_imekatazwa(i)) {
+                // imani iliyokatazwa hufifia: ~15% kwa mwaka, kwa dini ya dola au "bila imani"
+                n64 lengwa = dini;
+                kama (lengwa < 0) { lengwa = TM_BILA_IMANI; }
+                n64 h = (f[i] * 3200) / 1000000;
+                f[i] = f[i] - h;
+                f[lengwa] = f[lengwa] + h;
+            }
+            i = i + 1;
+        }
+        kama (dini >= 0 && dini < TM_IMANI && (d == 0 || d->aina != DOLA_UTAWALA_WA_KIDINI)) {
+            // dini ya dola huvuta polepole kuliko dola la kidini; uhuru wa dhamiri hupunguza
+            n64 kiasi = 400;
+            kama (dhamiri) { kiasi = kiasi / 2; }
+            i = 0;
+            wakati (i < TM_IMANI) {
+                kama (i != dini) { n64 h = (f[i] * kiasi) / 1000000; f[i] = f[i] - h; f[dini] = f[dini] + h; }
+                i = i + 1;
+            }
+        }
+    }
     // dola la kidini huvuta kuelekea imani kuu
     kama (d != 0 && d->aina == DOLA_UTAWALA_WA_KIDINI) {
         n64 kiasi = 800;
@@ -416,6 +455,11 @@ n64 tm_mvutano(Mchezo* g, n64 t) {
     Dola* d = skrini_siasa_dola(g, t);
     kama (d != 0 && d->aina == DOLA_UTAWALA_WA_KIDINI) { m = m + mgawanyiko; } sivyo { m = m + mgawanyiko / 4; }
     kama (tm_haki(g, t, 10)) { m = m - mgawanyiko / 8; }
+    // waumini wa imani zilizokatazwa hukasirika
+    kama (t == hati_taifa && hati_idadi > 0) {
+        n64 i = 0;
+        wakati (i < TM_IMANI) { kama (hati_imani_imekatazwa(i)) { m = m + tm_imani[t * TM_IMANI + i] / 100; } i = i + 1; }
+    }
     rudisha tm_kati(m, 0, 1000);
 }
 

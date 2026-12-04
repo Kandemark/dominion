@@ -16,6 +16,9 @@ n64 MK_VT_TABO = 340;           // hoja: 0 maandiko, 1 itikadi, 2 katiba
 n64 MK_VT_KITABU = 341;         // hoja: kitabu
 n64 MK_VT_SURA = 342;           // hoja: -1 / +1
 n64 MK_VT_MSHAURI = 343;
+n64 MK_VT_DINI = 344;           // pendekeza iwe dini ya dola
+n64 MK_VT_KATAZA = 345;         // pendekeza ikatazwe (hoja 1) au marufuku iondolewe (hoja 0)
+n8* maktaba_ujumbe = 0;
 
 n64 maktaba_tabo = 0;
 n64 maktaba_kitabu = 0;
@@ -441,9 +444,11 @@ w0 maktaba_ilipo_sheria(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 x, n64 
     n8* jina_langu = dunia_taifa_mfumo_pata_kwa_faharisi(tm, mimi)->jina;
     kama (vt_ni_imani(k)) {
         n64 hisa = 0;
-        kama (tm_imani != 0 && mimi < tm_mataifa) { hisa = tm_imani[mimi * TM_IMANI + k] / 1000; }
-        kama (d->aina == DOLA_UTAWALA_WA_KIDINI && vt_imani_kuu(mimi) == k) { mfuatano_umbiza(s, 400, ui("%d%% of %s follow it, and your constitution is built on it."), hisa, jina_langu, 0, 0, 0, 0); }
-        sivyo { mfuatano_umbiza(s, 400, ui("%d%% of %s follow it. Your constitution does not follow this book; its clergy will press you to adopt its rules."), hisa, jina_langu, 0, 0, 0, 0); }
+        kama (tm_imani != 0 && mimi < tm_mataifa) { hisa = tm_imani[mimi * TM_IMANI + k] / 100; }
+        n8 hs[24];
+        mfuatano_umbiza(hs, 24, "%d.%d%%", hisa / 10, hisa % 10, 0, 0, 0, 0);
+        kama (d->aina == DOLA_UTAWALA_WA_KIDINI && vt_imani_kuu(mimi) == k) { mfuatano_umbiza(s, 400, ui("%s of %s follow it, and your constitution is built on it."), hs, jina_langu, 0, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(s, 400, ui("%s of %s follow it. Your constitution does not follow this book; its clergy will press you to adopt its rules."), hs, jina_langu, 0, 0, 0, 0); }
     } sivyo {
         n64 viti = 0;
         n64 c = 0;
@@ -451,7 +456,24 @@ w0 maktaba_ilipo_sheria(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 x, n64 
         mfuatano_umbiza(s, 400, ui("Parties of this creed hold %d seats in your first chamber."), viti, 0, 0, 0, 0, 0);
     }
     sura_rangi(SURA_MAANDISHI);
-    yy = skrini_mkutano_aya(s, x + 18, yy, wk - 36, 12, yy + 80) + 12;
+    yy = skrini_mkutano_aya(s, x + 18, yy, wk - 36, 12, yy + 80) + 6;
+    // sera ya katiba yako kwa imani hii, na marekebisho yanayowezekana
+    kama (vt_ni_imani(k)) {
+        hati_rudisha_ya_mchezaji(d, w);
+        n64 dini = hati_dini_ya_dola();
+        n32 marufuku = hati_imani_imekatazwa(k);
+        kama (dini == k) { kt_maandishi(ui("YOUR STATE RELIGION"), x + 18, yy, 10, KIKASHA_KAHAWIA); yy = yy + 18; }
+        kama (marufuku) { kt_maandishi(ui("FORBIDDEN BY YOUR CONSTITUTION"), x + 18, yy, 10, SURA_HASI); yy = yy + 18; }
+        n64 bx = x + 18;
+        kama (dini != k && marufuku == 0) { bx = bx + kt_kitufe(ui("PROPOSE: STATE RELIGION"), bx, yy, 0, MK_VT_DINI, 0) + 6; }
+        kama (marufuku == 0 && dini != k) { kt_kitufe(ui("PROPOSE: FORBID IT"), bx, yy, 0, MK_VT_KATAZA, 1); }
+        kama (marufuku) { kt_kitufe(ui("PROPOSE: LIFT THE BAN"), bx, yy, 0, MK_VT_KATAZA, 0); }
+        yy = yy + 28;
+        kama (maktaba_ujumbe != 0 && maktaba_ujumbe[0] != 0) {
+            sura_rangi(SURA_LAFUDHI);
+            yy = skrini_mkutano_aya(maktaba_ujumbe, x + 18, yy, wk - 36, 11, yy + 40) + 4;
+        }
+    }
     // Mshauri
     n64 ay = y + h - 210;
     turubai_brashi(t, SURA_BAHARI, 26);
@@ -540,6 +562,34 @@ n32 skrini_maktaba_bofya(Mchezo* g, n64 px, n64 py) {
     kama (k == MK_VT_KITABU) { maktaba_kitabu = hoja; maktaba_sura = 0; rudisha 1; }
     kama (k == MK_VT_SURA) { maktaba_sura = maktaba_sura + hoja; kama (maktaba_sura < 0) { maktaba_sura = 0; } rudisha 1; }
     kama (k == MK_VT_MSHAURI) { maktaba_mshauri_anza(g); rudisha 1; }
+    kama (k == MK_VT_DINI || k == MK_VT_KATAZA) {
+        TaifaMfumo* tm = mchezo_pata_taifa(g);
+        n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+        Dola* d = skrini_siasa_dola(g, mimi);
+        Wahusika* w = skrini_mkutano_watu(g, mimi);
+        kama (d == 0 || w == 0) { rudisha 0; }
+        hati_rudisha_ya_mchezaji(d, w);
+        n64 f = maktaba_kitabu;
+        n64 r = HATI_HAKUNA_MAMLAKA;
+        kama (k == MK_VT_DINI) {
+            n64 kf = hati_faharisi_ya(K_DINI_YA_DOLA, 0 - 1);
+            kama (kf >= 0) { r = hati_pendekeza(d, w, mkutano_ofisi, kf, 0, f + 1, g->zamu_ya_sasa); }
+            sivyo { r = hati_pendekeza(d, w, mkutano_ofisi, K_DINI_YA_DOLA * 1000, HATI_ONGEZA, f + 1, g->zamu_ya_sasa); }
+        } sivyo {
+            n64 kf = hati_faharisi_ya(K_IMANI_MARUFUKU, f);
+            kama (kf >= 0) { r = hati_pendekeza(d, w, mkutano_ofisi, kf, 0, hoja, g->zamu_ya_sasa); }
+            sivyo kama (hoja == 1) { r = hati_pendekeza(d, w, mkutano_ofisi, K_IMANI_MARUFUKU * 1000 + f + 1, HATI_ONGEZA, 1, g->zamu_ya_sasa); }
+        }
+        kama (maktaba_ujumbe == 0) { maktaba_ujumbe = tenga(300); }
+        n8 jina[96];
+        tm_jina_la_imani(f, jina, 96);
+        kama (r == HATI_IMEPITISHWA) { mfuatano_umbiza(maktaba_ujumbe, 300, ui("Adopted: the constitution now provides for %s."), jina, 0, 0, 0, 0, 0); }
+        kama (r == HATI_KWA_BUNGE) { mfuatano_umbiza(maktaba_ujumbe, 300, ui("Sent to the chamber: the amendment on %s needs the votes the constitution requires."), jina, 0, 0, 0, 0, 0); }
+        kama (r == HATI_IMEKATALIWA) { mfuatano_umbiza(maktaba_ujumbe, 300, ui("Rejected: the amendment on %s failed."), jina, 0, 0, 0, 0, 0); }
+        kama (r == HATI_HAKUNA_MAMLAKA) { nakili_mfuatano(maktaba_ujumbe, ui("Your office cannot propose amendments.")); }
+        kama (r == HATI_HAKUNA_MTAJI) { nakili_mfuatano(maktaba_ujumbe, ui("Not enough political capital to propose an amendment.")); }
+        rudisha 1;
+    }
     kama (k == JOPO_FUNGUA) { np_fungua_taifa = hoja; rudisha 1; }
     rudisha 0;
 }
