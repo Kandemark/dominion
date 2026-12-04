@@ -62,10 +62,74 @@ n64 wz_kumb = 100;
 
 // Wizara zote za katiba ya mchezaji: cheo (mada) cha kila kifungu hai cha
 // K_WIZARA chenye mtu kwenye mti. Hurudisha idadi.
+// Mti wa dola hufuata katiba:
+//   - kifungu cha K_WIZARA cha wizara iliyoundwa kwa marekebisho (mada hasi)
+//     hupata ofisi mpya mwishoni mwa mti (iliundwa = 1), na mada yake huwa
+//     faharisi ya ofisi hiyo
+//   - waziri ambaye kifungu chake cha K_WIZARA kimefutwa hupoteza ofisi
+//     (imefutwa = 1): hayumo serikalini, haombi mikutano, hana wizara
+w0 wahusika_fuata_katiba(Wahusika* w, Dola* d) {
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* k = hati_pata(i);
+        kama (k != 0 && k->aina == K_WIZARA && k->mada <= 0 - 1000) {
+            n64 kipya = 0 - 1000 - k->mada;
+            n8* cheo = hati_cheo_kipya_jina(kipya);
+            n64 j = 0 - 1;
+            n64 q = 0;
+            wakati (q < w->idadi) {
+                MhusikaWaDola* m = wahusika_pata(w, q);
+                kama (m != 0 && m->iliundwa && linganisha_mfuatano(m->cheo, cheo) == 0) { j = q; }
+                q = q + 1;
+            }
+            kama (j < 0) {
+                // bosi: kama mawaziri wengine
+                n64 bosi = 0 - 1;
+                q = 0;
+                wakati (q < w->idadi && bosi < 0) {
+                    MhusikaWaDola* m = wahusika_pata(w, q);
+                    kama (m != 0 && hati_ni_waziri(m)) { bosi = m->bosi; }
+                    q = q + 1;
+                }
+                j = wahusika_ongeza(w, d, cheo, TAWI_UTENDAJI, 7, bosi, UJAZAJI_KUTEULIWA, bosi, 0 - 1, 0 - 1);
+                kama (j >= 0) { MhusikaWaDola* mj = wahusika_pata(w, j); mj->iliundwa = 1; }
+            }
+            kama (j >= 0) {
+                n64 mada_ya_zamani = k->mada;
+                n64 r = 0;
+                wakati (r < hati_idadi) {
+                    Kifungu* kr = hati_pata(r);
+                    kama (kr != 0 && kr->mada == mada_ya_zamani && (kr->aina == K_WIZARA || kr->aina == K_WIZARA_KAZI)) { kr->mada = j; }
+                    r = r + 1;
+                }
+            }
+        }
+        i = i + 1;
+    }
+    // ofisi za mawaziri zilizofutwa
+    i = 0;
+    wakati (i < w->idadi) {
+        MhusikaWaDola* m = wahusika_pata(w, i);
+        kama (m != 0) {
+            n32 ina_kifungu = 0;
+            n32 hai = 0;
+            n64 r = 0;
+            wakati (r < hati_idadi) {
+                Kifungu* kr = hati_pata(r);
+                kama (kr != 0 && kr->aina == K_WIZARA && kr->mada == i) { ina_kifungu = 1; kama (kr->hai) { hai = 1; } }
+                r = r + 1;
+            }
+            m->imefutwa = ina_kifungu && hai == 0;
+        }
+        i = i + 1;
+    }
+}
+
 n64 wizara_taifa = -1;          // taifa la mchezaji (huwekwa na wizara_wiki / baraza)
 n64 wizara_orodha(Dola* d, Wahusika* w, n64* nje) {
     kama (hati_taifa_la_mchezaji < 0 && wizara_taifa >= 0) { hati_taifa_la_mchezaji = wizara_taifa; }
     kama (hati_taifa_la_mchezaji >= 0) { hati_hakikisha(d, w, hati_taifa_la_mchezaji); }
+    wahusika_fuata_katiba(w, d);
     n64 n = 0;
     n64 i = 0;
     wakati (i < hati_idadi && n < WZ_ORODHA_JUU) {
@@ -88,6 +152,17 @@ Kifungu* wizara_kifungu(n64 aina, n64 mada) {
 }
 
 n32 wizara_ipo_katibani(n64 mada) { rudisha wizara_kifungu(K_WIZARA, mada) != 0; }
+
+// Faharisi ya kifungu (kwa marekebisho), au -1.
+n64 wizara_kifungu_faharisi(n64 aina, n64 mada) {
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* k = hati_pata(i);
+        kama (k != 0 && k->aina == aina && k->mada == mada && k->hai) { rudisha i; }
+        i = i + 1;
+    }
+    rudisha 0 - 1;
+}
 
 // Maeneo ya sera (biti) ambayo katiba imeipa wizara.
 n64 wizara_maeneo(n64 mada) {
