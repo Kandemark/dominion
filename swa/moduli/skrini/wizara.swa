@@ -1,0 +1,557 @@
+husisha { moduli/skrini/taifa_ukurasa.swa }
+husisha { moduli/skrini/kikasha.swa }
+
+// wizara.swa -- wizara zinazofanya kazi zenyewe, kama katiba inavyoziunda.
+//
+// Katiba ndiyo uti wa mgongo: wizara zipo kwa sababu kifungu K_WIZARA
+// kinaziunda (mada = cheo cha waziri kwenye mti), kazi zake ni maeneo ya sera
+// ya kifungu K_WIZARA_KAZI, na mamlaka yake ni kigezo cha K_WIZARA (0: huleta
+// karatasi kwa mkuu wa dola; 1: hutenda yenyewe ndani ya maeneo yake).
+// Marekebisho yakifuta kifungu, wizara hutoweka na kazi zake zinazoendelea
+// hukoma; yakibadilisha maeneo au mamlaka, wizara hufanya kazi hivyo.
+//
+// Kila wizara huendesha programu:
+// misheni za nje, mikataba ya biashara, kodi, mikopo, miradi, mageuzi,
+// ukandamizaji au msamaha. Wizara huchagua programu yenyewe kutoka:
+//   - tabia ya waziri: kila waziri ana uzito wake kwa kila aina ya programu
+//     (hutokana na mbegu ya itikadi na tabia zake; hakuna aina iliyo "nzuri")
+//   - hali ya taifa: hazina, utulivu, uhalali, migogoro na urafiki
+//   - uwezo: bajeti ya hazina na ufanisi (uhusiano wa waziri na mchezaji)
+// Programu husonga kila wiki. Ikifika hatua ya uamuzi, wizara huleta KARATASI
+// kwa mchezaji (kikashani na kwenye ukurasa wa Baraza): Kubali na saini, au
+// Kataa. Isipojibiwa kufikia tarehe ya jibu, hupitwa. Baada ya kukubaliwa,
+// programu humalizika: mapendekezo kwa mataifa mengine huamuliwa na serikali
+// zao (np_tekeleza), ya ndani huwa uamuzi (uamuzi_ongeza).
+
+n64 WZ_JUU = 160;               // programu zote zinazokumbukwa
+n64 WZ_ORODHA_JUU = 64;         // wizara nyingi zaidi katika katiba
+
+n64 WZ_INAENDELEA = 0;
+n64 WZ_INASUBIRI = 1;           // karatasi kwa mchezaji
+n64 WZ_IMEKUBALIWA = 2;         // imesainiwa (au wizara ina mamlaka yake): inamalizika
+n64 WZ_IMEKATALIWA = 3;
+n64 WZ_IMEPITWA = 4;
+n64 WZ_IMEKAMILIKA = 5;
+n64 WZ_IMESHINDWA = 6;
+
+muundo Programu {
+    n64 wizara;
+    n64 aina;               // UAMUZI_*
+    n64 lengwa;             // taifa, au -1
+    n64 maendeleo;          // 0..100
+    n64 kasi;               // alama kwa wiki
+    n64 kizingiti;          // maendeleo ambapo karatasi huletwa
+    n64 hali_y;
+    n64 zamu_anza;
+    n64 zamu_jibu;          // karatasi hupitwa baada ya zamu hii
+    n64 kumb;               // namba ya kumbukumbu (MFA/1751/214)
+    n64 mfuko;
+    n64 kodi;
+    n64 uungwaji;
+    n64 wiki;
+    n64 eneo;               // 0..4: kaskazini, kusini, mashariki, magharibi, kati
+    n8* matokeo;            // maandishi ya matokeo (au 0)
+    n64 zamu_matokeo;
+}
+
+Programu** wz = 0;
+n64 wz_idadi = 0;
+n64 wz_kumb = 100;
+
+// ---------- wizara kutoka katiba ----------
+
+// Wizara zote za katiba ya mchezaji: cheo (mada) cha kila kifungu hai cha
+// K_WIZARA chenye mtu kwenye mti. Hurudisha idadi.
+n64 wizara_taifa = -1;          // taifa la mchezaji (huwekwa na wizara_wiki / baraza)
+n64 wizara_orodha(Dola* d, Wahusika* w, n64* nje) {
+    kama (hati_taifa_la_mchezaji < 0 && wizara_taifa >= 0) { hati_taifa_la_mchezaji = wizara_taifa; }
+    kama (hati_taifa_la_mchezaji >= 0) { hati_hakikisha(d, w, hati_taifa_la_mchezaji); }
+    n64 n = 0;
+    n64 i = 0;
+    wakati (i < hati_idadi && n < WZ_ORODHA_JUU) {
+        Kifungu* k = hati_pata(i);
+        kama (k != 0 && k->aina == K_WIZARA && k->hai && wahusika_pata(w, k->mada) != 0) { nje[n] = k->mada; n = n + 1; }
+        i = i + 1;
+    }
+    rudisha n;
+}
+
+// Kifungu cha aina `aina` chenye mada `mada`, au 0.
+Kifungu* wizara_kifungu(n64 aina, n64 mada) {
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* k = hati_pata(i);
+        kama (k != 0 && k->aina == aina && k->mada == mada && k->hai) { rudisha k; }
+        i = i + 1;
+    }
+    rudisha 0;
+}
+
+n32 wizara_ipo_katibani(n64 mada) { rudisha wizara_kifungu(K_WIZARA, mada) != 0; }
+
+// Maeneo ya sera (biti) ambayo katiba imeipa wizara.
+n64 wizara_maeneo(n64 mada) {
+    Kifungu* k = wizara_kifungu(K_WIZARA_KAZI, mada);
+    kama (k == 0) { rudisha 0; }
+    rudisha k->p0;
+}
+
+// 1: wizara hutenda yenyewe bila sahihi ya mkuu wa dola.
+n64 wizara_mamlaka(n64 mada) {
+    Kifungu* k = wizara_kifungu(K_WIZARA, mada);
+    kama (k == 0) { rudisha 0; }
+    rudisha k->p0;
+}
+
+// Ibara ya kifungu kinachoiunda wizara (kwa maandishi), au 0.
+n64 wizara_ibara(n64 mada) {
+    Kifungu* k = wizara_kifungu(K_WIZARA, mada);
+    kama (k == 0) { rudisha 0; }
+    rudisha k->ibara;
+}
+
+// Jina la wizara kutoka cheo cha waziri: "Minister of Finance" -> "Finance".
+n8* wizara_jina_w(Wahusika* w, n64 mada) {
+    MhusikaWaDola* m = wahusika_pata(w, mada);
+    kama (m == 0 || m->cheo == 0) { rudisha ui("(abolished)"); }
+    n8* s = m->cheo;
+    n8* kiambishi = ui("Minister of ");
+    n64 n = urefu_wa_mfuatano(kiambishi);
+    kama (anza_kwa_mfuatano(s, kiambishi)) { s = &s[n]; }
+    sivyo kama (anza_kwa_mfuatano(s, "Minister of ")) { s = &s[12]; }
+    kama (anza_kwa_mfuatano(s, "the ")) { s = &s[4]; }
+    rudisha s;
+}
+
+// Kifupi cha kumbukumbu: "M" na herufi za mwanzo za maneno makubwa ("MFA").
+w0 wizara_kifupi_w(Wahusika* w, n64 mada, n8* nje) {
+    n8* s = wizara_jina_w(w, mada);
+    n64 j = 0;
+    nje[j] = 77;
+    j = j + 1;
+    n64 i = 0;
+    n32 mwanzo = 1;
+    wakati (s[i] != 0 && j < 5) {
+        kama (mwanzo && s[i] >= 65 && s[i] <= 90) { nje[j] = s[i]; j = j + 1; }
+        mwanzo = s[i] == 32;
+        i = i + 1;
+    }
+    nje[j] = 0;
+}
+
+// Aina za programu ambazo eneo la sera e huruhusu. Hurudisha idadi.
+n64 wizara_aina_za_eneo(n64 e, n64* nje) {
+    kama (e == 0) { nje[0] = UAMUZI_BIASHARA; nje[1] = UAMUZI_MKATABA; nje[2] = UAMUZI_MUUNGANO; nje[3] = UAMUZI_MSAADA; nje[4] = UAMUZI_VIKWAZO; rudisha 5; }
+    kama (e == 1) { nje[0] = UAMUZI_BAJETI; nje[1] = UAMUZI_MRADI; rudisha 2; }
+    kama (e == 2) { nje[0] = UAMUZI_KODI; nje[1] = UAMUZI_BAJETI; nje[2] = UAMUZI_MAGEUZI; rudisha 3; }
+    kama (e == 3) { nje[0] = UAMUZI_BIASHARA; rudisha 1; }
+    kama (e == 4 || e == 6 || e == 18) { nje[0] = UAMUZI_SHERIA; nje[1] = UAMUZI_MAGEUZI; rudisha 2; }
+    kama (e == 5) { nje[0] = UAMUZI_SHERIA; nje[1] = UAMUZI_MSAMAHA; rudisha 2; }
+    kama (e == 7) { nje[0] = UAMUZI_UKANDAMIZAJI; nje[1] = UAMUZI_MSAMAHA; nje[2] = UAMUZI_MAGEUZI; rudisha 3; }
+    kama (e == 8) { nje[0] = UAMUZI_MSAMAHA; nje[1] = UAMUZI_MAGEUZI; rudisha 2; }
+    kama (e == 19) { nje[0] = UAMUZI_KODI; rudisha 1; }
+    kama (e == 20) { nje[0] = UAMUZI_SHERIA; nje[1] = UAMUZI_MAGEUZI; rudisha 2; }
+    nje[0] = UAMUZI_MRADI; nje[1] = UAMUZI_MAGEUZI;
+    rudisha 2;
+}
+
+// Je, maeneo ya wizara huruhusu aina hii ya programu?
+n32 wizara_inaruhusu(n64 maeneo, n64 aina) {
+    n64 e = 0;
+    wakati (e < 22) {
+        kama ((maeneo & (1 << e)) != 0) {
+            n64 a[8];
+            n64 n = wizara_aina_za_eneo(e, a);
+            n64 k = 0;
+            wakati (k < n) { kama (a[k] == aina) { rudisha 1; } k = k + 1; }
+        }
+        e = e + 1;
+    }
+    rudisha 0;
+}
+
+// Ufanisi 10..95: hazina, uhusiano wa waziri na mchezaji, na tabia zake.
+n64 wizara_ufanisi(Dola* d, MhusikaWaDola* m) {
+    kama (m == 0) { rudisha 0; }
+    n64 f = 30 + d->hazina / 4 + (m->msimamo + 100) / 8;
+    // kila tabia huathiri kwa kiasi chake (kutoka mbegu, si orodha ya "nzuri")
+    f = f + dola_nasibu(m->tabia_1 * 7 + 3, 7710) % 15 - 7;
+    f = f + dola_nasibu(m->tabia_2 * 11 + 5, 7711) % 11 - 5;
+    kama (f < 10) { f = 10; }
+    kama (f > 95) { f = 95; }
+    rudisha f;
+}
+
+// Uzito wa waziri kwa aina fulani ya programu (0..100), kutoka itikadi na tabia.
+n64 wizara_uzito(MhusikaWaDola* m, n64 aina) {
+    rudisha 20 + (dola_nasibu(m->itikadi * 101 + aina * 13 + 7, 7720) % 50) + (dola_nasibu(m->tabia_1 * 37 + aina * 5 + 1, 7721) % 30);
+}
+
+n64 wizara_zinazoendelea(n64 i) {
+    n64 n = 0;
+    n64 k = 0;
+    wakati (k < wz_idadi) {
+        Programu* p = wz[k];
+        kama (p->wizara == i && (p->hali_y == WZ_INAENDELEA || p->hali_y == WZ_INASUBIRI || p->hali_y == WZ_IMEKUBALIWA)) { n = n + 1; }
+        k = k + 1;
+    }
+    rudisha n;
+}
+
+n64 wizara_karatasi(n64 i) {
+    n64 n = 0;
+    n64 k = 0;
+    wakati (k < wz_idadi) { Programu* p = wz[k]; kama ((i < 0 || p->wizara == i) && p->hali_y == WZ_INASUBIRI) { n = n + 1; } k = k + 1; }
+    rudisha n;
+}
+
+// Programu inayofanana (wizara, aina na lengwa) bado iko hai?
+n32 wizara_ipo(n64 i, n64 aina, n64 lengwa) {
+    n64 k = 0;
+    wakati (k < wz_idadi) {
+        Programu* p = wz[k];
+        kama (p->wizara == i && p->aina == aina && p->lengwa == lengwa && (p->hali_y <= WZ_IMEKUBALIWA)) { rudisha 1; }
+        k = k + 1;
+    }
+    rudisha 0;
+}
+
+Programu* wizara_mpya(n64 i, n64 aina, n64 lengwa, n64 zamu, n64 ufanisi) {
+    kama (wz == 0) { wz = tenga(8 * WZ_JUU); }
+    kama (wz_idadi >= WZ_JUU) {
+        // ondoa ya zamani kabisa iliyokwisha
+        n64 k = 0;
+        n32 hai = 1;
+        wakati (k < wz_idadi && hai) { Programu* pk = wz[k]; kama (pk->hali_y <= WZ_IMEKUBALIWA) { k = k + 1; } sivyo { hai = 0; } }
+        kama (k >= wz_idadi) { rudisha 0; }
+        Programu* pf = wz[k];
+        kama (pf->matokeo != 0) { achilia pf->matokeo; }
+        achilia wz[k];
+        wakati (k + 1 < wz_idadi) { wz[k] = wz[k + 1]; k = k + 1; }
+        wz_idadi = wz_idadi - 1;
+    }
+    Programu* p = tenga(ukubwa(Programu));
+    weka_sifuri(p, ukubwa(Programu));
+    p->wizara = i;
+    p->aina = aina;
+    p->lengwa = lengwa;
+    p->kasi = 3 + ufanisi / 10 + dola_nasibu(zamu * 7 + i, 7730) % 4;
+    p->kizingiti = 25;
+    kama (uamuzi_ni_wa_nje(aina)) { p->kizingiti = 60; }
+    p->hali_y = WZ_INAENDELEA;
+    p->zamu_anza = zamu;
+    wz_kumb = wz_kumb + 1;
+    p->kumb = wz_kumb;
+    p->eneo = dola_nasibu(zamu * 3 + i * 17, 7731) % 5;
+    wz[wz_idadi] = p;
+    wz_idadi = wz_idadi + 1;
+    rudisha p;
+}
+
+// ---------- uteuzi wa programu ----------
+
+// Wizara ya mambo ya nje (au biashara): taifa na aina yenye alama bora.
+w0 wizara_chagua_nje(Mchezo* g, n64 i, n64 maeneo, MhusikaWaDola* m, n64 zamu, n64* aina_nje, n64* lengwa_nje, n64* alama_nje) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    n64 aina_za[6];
+    n64 na = 0;
+    n64 zote[5];
+    zote[0] = UAMUZI_BIASHARA; zote[1] = UAMUZI_MKATABA; zote[2] = UAMUZI_MUUNGANO; zote[3] = UAMUZI_MSAADA; zote[4] = UAMUZI_VIKWAZO;
+    n64 z = 0;
+    wakati (z < 5) { kama (wizara_inaruhusu(maeneo, zote[z])) { aina_za[na] = zote[z]; na = na + 1; } z = z + 1; }
+    *alama_nje = 0 - 1000;
+    kama (na == 0) { rudisha; }
+    n64 t = 0;
+    wakati (t < tm->idadi) {
+        kama (t != mimi && np_vitani(mimi, t) == 0) {
+            n64 urafiki = diplomasia_urafiki(t);
+            n32 mgogoro = diplomasia_mgogoro(mimi, t);
+            n64 k = 0;
+            wakati (k < na) {
+                n64 a = aina_za[k];
+                n8* sababu = "";
+                n64 al = np_nafasi(g, mimi, t, a, &sababu) + wizara_uzito(m, a) / 2;
+                // vikwazo hulenga mataifa yenye mgogoro au uadui; msaada, marafiki
+                kama (a == UAMUZI_VIKWAZO) { al = 20 - urafiki / 2 + wizara_uzito(m, a) / 2; kama (mgogoro) { al = al + 25; } }
+                kama (a == UAMUZI_MSAADA && urafiki < 10) { al = al - 30; }
+                kama (a == UAMUZI_MUUNGANO && urafiki < 30) { al = al - 40; }
+                al = al + dola_nasibu(zamu * 41 + t * 7 + a, 7740) % 20;
+                kama (zamu < np_kusubiri_ya(t, a) || wizara_ipo(i, a, t)) { al = 0 - 1000; }
+                kama (al > *alama_nje) { *alama_nje = al; *aina_nje = a; *lengwa_nje = t; }
+                k = k + 1;
+            }
+        }
+        t = t + 1;
+    }
+}
+
+// Programu ya ndani: aina inayoruhusiwa na maeneo yake, kwa hali ya taifa na
+// tabia ya waziri. Hurudisha aina, au -1; alama huandikwa kwenye *alama_nje.
+n64 wizara_chagua_ndani(Dola* d, n64 i, n64 maeneo, MhusikaWaDola* m, n64 zamu, n64* alama_nje) {
+    n64 bora = 0 - 1;
+    n64 alama_bora = 0 - 1000;
+    n64 a = UAMUZI_KODI;
+    wakati (a <= UAMUZI_MSAMAHA) {
+        kama (a != UAMUZI_UCHAGUZI && wizara_inaruhusu(maeneo, a) && wizara_ipo(i, a, 0 - 1) == 0) {
+            n64 al = wizara_uzito(m, a);
+            // shinikizo la hali: kila kipimo kikiwa chini huongeza hamu ya kukirekebisha
+            kama (a == UAMUZI_KODI) { al = al + (50 - d->hazina) / 2; }
+            kama (a == UAMUZI_UKANDAMIZAJI || a == UAMUZI_MSAMAHA) { al = al + (50 - d->utulivu) / 2; }
+            kama (a == UAMUZI_MAGEUZI || a == UAMUZI_SHERIA) { al = al + (50 - d->uhalali) / 3; }
+            kama (a == UAMUZI_MRADI || a == UAMUZI_BAJETI) { al = al + (d->hazina - 50) / 3; }
+            al = al + dola_nasibu(zamu * 29 + i * 3 + a, 7741) % 25;
+            kama (al > alama_bora) { alama_bora = al; bora = a; }
+        }
+        a = a + 1;
+    }
+    *alama_nje = alama_bora;
+    rudisha bora;
+}
+
+// Masharti ya programu ya ndani (hazina, kodi, uungwaji, muda).
+w0 wizara_masharti(Programu* p, Dola* d, n64 zamu) {
+    n64 r = dola_nasibu(p->kumb * 13 + zamu, 7750);
+    kama (p->aina == UAMUZI_KODI) {
+        p->kodi = 1 + r % 3;
+        kama (d->hazina > 60) { p->kodi = 0 - p->kodi; }
+        p->uungwaji = 0 - p->kodi;
+        p->wiki = 52;
+    }
+    kama (p->aina == UAMUZI_BAJETI) { p->mfuko = 0 - (10 + r % 30); p->uungwaji = 1 + r % 3; p->wiki = 52; }
+    kama (p->aina == UAMUZI_MRADI) { p->mfuko = 0 - (8 + r % 40); p->uungwaji = 1 + r % 3; p->wiki = 26 + r % 80; }
+    kama (p->aina == UAMUZI_MAGEUZI) { p->mfuko = 0 - (2 + r % 10); p->uungwaji = r % 5 - 1; p->wiki = 52; }
+    kama (p->aina == UAMUZI_SHERIA) { p->uungwaji = r % 5 - 2; }
+    kama (p->aina == UAMUZI_UKANDAMIZAJI) { p->uungwaji = 0 - (2 + r % 4); p->wiki = 12; }
+    kama (p->aina == UAMUZI_MSAMAHA) { p->uungwaji = 2 + r % 4; }
+}
+
+// Masharti ya programu ya nje: kama np_tekeleza, ili karatasi iseme ukweli.
+n64 wizara_urafiki_wa(n64 aina) {
+    kama (aina == UAMUZI_BIASHARA) { rudisha 5; }
+    kama (aina == UAMUZI_MKATABA) { rudisha 6; }
+    kama (aina == UAMUZI_MUUNGANO) { rudisha 10; }
+    kama (aina == UAMUZI_MSAADA) { rudisha 8; }
+    kama (aina == UAMUZI_VIKWAZO) { rudisha 0 - 15; }
+    rudisha 0;
+}
+
+w0 wizara_masharti_nje(Programu* p) {
+    kama (p->aina == UAMUZI_BIASHARA) { p->wiki = 104; }
+    kama (p->aina == UAMUZI_MKATABA) { p->wiki = 260; }
+    kama (p->aina == UAMUZI_MUUNGANO) { p->wiki = 520; }
+    kama (p->aina == UAMUZI_VIKWAZO) { p->wiki = 52; }
+}
+
+// ---------- maandishi ----------
+
+n8* wizara_eneo_jina(n64 e) {
+    kama (e == 0) { rudisha ui("the northern provinces"); }
+    kama (e == 1) { rudisha ui("the southern provinces"); }
+    kama (e == 2) { rudisha ui("the eastern provinces"); }
+    kama (e == 3) { rudisha ui("the western provinces"); }
+    rudisha ui("the capital");
+}
+
+// Jina la programu: "Mission to Zakaftafis: alliance", "Public works in the north".
+w0 wizara_kichwa(Mchezo* g, Programu* p, n8* nje, n64 uwezo) {
+    kama (p->lengwa >= 0) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), p->lengwa);
+        kama (p->aina == UAMUZI_VIKWAZO || p->aina == UAMUZI_MSAADA) { mfuatano_umbiza(nje, uwezo, "%s: %s", ui(uamuzi_aina_jina(p->aina)), tn->jina, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("Mission to %s: %s"), tn->jina, ui(uamuzi_aina_jina(p->aina)), 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (p->aina == UAMUZI_KODI) {
+        kama (p->kodi > 0) { mfuatano_umbiza(nje, uwezo, ui("Raise taxes by %d points"), p->kodi, 0, 0, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(nje, uwezo, ui("Cut taxes by %d points"), 0 - p->kodi, 0, 0, 0, 0, 0); }
+        rudisha;
+    }
+    kama (p->aina == UAMUZI_BAJETI) { mfuatano_umbiza(nje, uwezo, ui("Spending plan: %d M more this year"), 0 - p->mfuko, 0, 0, 0, 0, 0); rudisha; }
+    kama (p->aina == UAMUZI_SHERIA) { nakili_mfuatano(nje, ui("A new law")); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("%s in %s"), ui(uamuzi_aina_jina(p->aina)), wizara_eneo_jina(p->eneo), 0, 0, 0, 0);
+}
+
+// Hatua ya sasa kwa maneno.
+n8* wizara_hatua(Programu* p) {
+    kama (p->hali_y == WZ_INASUBIRI) { rudisha ui("AWAITING YOUR SIGNATURE"); }
+    kama (p->hali_y == WZ_IMEKUBALIWA) { rudisha ui("SIGNED, UNDER WAY"); }
+    kama (p->hali_y == WZ_IMEKATALIWA) { rudisha ui("YOU REJECTED IT"); }
+    kama (p->hali_y == WZ_IMEPITWA) { rudisha ui("LAPSED UNANSWERED"); }
+    kama (p->hali_y == WZ_IMEKAMILIKA) { rudisha ui("DONE"); }
+    kama (p->hali_y == WZ_IMESHINDWA) { rudisha ui("FAILED"); }
+    rudisha ui("IN PREPARATION");
+}
+
+w0 wizara_kumb_maandishi(Mchezo* g, Programu* p, n8* nje, n64 uwezo) {
+    n64 y = 0;
+    n64 mw = 0;
+    n64 sk = 0;
+    tarehe_ya_siku(tarehe_siku_ya_zamu(p->zamu_anza), &y, &mw, &sk);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    Wahusika* w = skrini_mkutano_watu(g, tm->faharisi_ya_taifa_la_mchezaji);
+    n8 kf[8];
+    nakili_mfuatano(kf, "M");
+    kama (w != 0) { wizara_kifupi_w(w, p->wizara, kf); }
+    mfuatano_umbiza(nje, uwezo, "%s/%d/%d", kf, y, p->kumb, 0, 0, 0);
+}
+
+// ---------- kila wiki ----------
+
+w0 wizara_matokeo(Programu* p, n8* s, n64 zamu, n64 hali_mpya) {
+    kama (p->matokeo == 0) { p->matokeo = tenga(400); }
+    nakili_mfuatano(p->matokeo, s);
+    p->zamu_matokeo = zamu;
+    p->hali_y = hali_mpya;
+}
+
+// Tekeleza programu iliyosainiwa ikifika mwisho.
+w0 wizara_maliza(Mchezo* g, Programu* p, Dola* d, Wahusika* w, n64 zamu) {
+    n8 kichwa[200];
+    wizara_kichwa(g, p, kichwa, 200);
+    n8 s[400];
+    kama (p->lengwa >= 0) {
+        np_tekeleza(g, p->lengwa, p->aina);
+        kama (np_ujumbe != 0) { nakili_mfuatano(s, np_ujumbe); } sivyo { nakili_mfuatano(s, kichwa); }
+        n64 hali_m = WZ_IMEKAMILIKA;
+        kama (np_ujumbe_rangi == SURA_HASI && p->aina != UAMUZI_VIKWAZO) { hali_m = WZ_IMESHINDWA; }
+        wizara_matokeo(p, s, zamu, hali_m);
+        rudisha;
+    }
+    Uamuzi u;
+    weka_sifuri(&u, ukubwa(Uamuzi));
+    u.aina = p->aina;
+    u.zamu = zamu;
+    u.lengwa = 0 - 1;
+    u.mfuko = p->mfuko;
+    u.kodi = p->kodi;
+    u.uungwaji = p->uungwaji;
+    u.wiki = p->wiki;
+    uamuzi_ongeza(&u, d);
+    mfuatano_umbiza(s, 400, ui("%s: carried out."), kichwa, 0, 0, 0, 0, 0);
+    wizara_matokeo(p, s, zamu, WZ_IMEKAMILIKA);
+    kama (wahusika_pata(w, p->wizara) != 0) {
+        n8* k2 = tenga(220);
+        mfuatano_umbiza(k2, 220, ui("Done: %s"), kichwa, 0, 0, 0, 0, 0);
+        n8* m2 = tenga(500);
+        mfuatano_umbiza(m2, 500, ui("The Ministry of %s reports that %s has been carried out."), wizara_jina_w(w, p->wizara), kichwa, 0, 0, 0, 0);
+        kikasha_ongeza(p->wizara, UJUMBE_TAARIFA, zamu, tarehe_siku_ya_zamu(zamu), k2, m2);
+    }
+}
+
+w0 wizara_wiki(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, mimi);
+    Wahusika* w = skrini_mkutano_watu(g, mimi);
+    kama (d == 0 || w == 0) { rudisha; }
+    wizara_taifa = mimi;
+    kama (wz == 0) { wz = tenga(8 * WZ_JUU); }
+    n64 zamu = g->zamu_ya_sasa;
+    n64 leo = tarehe_siku_ya_zamu(zamu);
+    n64* orodha = tenga(8 * WZ_ORODHA_JUU);
+    n64 nw = wizara_orodha(d, w, orodha);
+    // songa programu zilizopo
+    n64 k = 0;
+    wakati (k < wz_idadi) {
+        Programu* p = wz[k];
+        MhusikaWaDola* m = wahusika_pata(w, p->wizara);
+        n32 hai = p->hali_y == WZ_INAENDELEA || p->hali_y == WZ_INASUBIRI || p->hali_y == WZ_IMEKUBALIWA;
+        kama (hai && wizara_ipo_katibani(p->wizara) == 0) {
+            // marekebisho yameifuta wizara: kazi yake hukoma
+            n8 s[200];
+            nakili_mfuatano(s, ui("Stopped: the ministry was abolished by constitutional amendment."));
+            wizara_matokeo(p, s, zamu, WZ_IMESHINDWA);
+        } sivyo kama (p->hali_y == WZ_INAENDELEA) {
+            p->maendeleo = p->maendeleo + p->kasi;
+            kama (p->maendeleo >= p->kizingiti) {
+                p->maendeleo = p->kizingiti;
+                n8 kichwa[200];
+                wizara_kichwa(g, p, kichwa, 200);
+                kama (wizara_mamlaka(p->wizara) == 1) {
+                    // katiba inaipa wizara mamlaka ya kutenda yenyewe
+                    p->hali_y = WZ_IMEKUBALIWA;
+                    n8* k2 = tenga(240);
+                    mfuatano_umbiza(k2, 240, ui("Under way on its own authority: %s"), kichwa, 0, 0, 0, 0, 0);
+                    n8* m2 = tenga(500);
+                    mfuatano_umbiza(m2, 500, ui("The Ministry of %s has begun %s on its own authority, as Article %d of the constitution allows."), wizara_jina_w(w, p->wizara), kichwa, wizara_ibara(p->wizara), 0, 0, 0);
+                    kikasha_ongeza(p->wizara, UJUMBE_TAARIFA, zamu, leo, k2, m2);
+                } sivyo {
+                    p->hali_y = WZ_INASUBIRI;
+                    p->zamu_jibu = zamu + 2;
+                    n8* k2 = tenga(240);
+                    mfuatano_umbiza(k2, 240, ui("For your signature: %s"), kichwa, 0, 0, 0, 0, 0);
+                    n8* m2 = tenga(500);
+                    mfuatano_umbiza(m2, 500, ui("The Ministry of %s asks for your signature on: %s. Read it in the Cabinet; it lapses if unanswered in two weeks."), wizara_jina_w(w, p->wizara), kichwa, 0, 0, 0, 0);
+                    kikasha_ongeza(p->wizara, UJUMBE_KARATASI, zamu, leo, k2, m2);
+                }
+            }
+        } sivyo kama (p->hali_y == WZ_INASUBIRI && zamu > p->zamu_jibu) {
+            n8 s[200];
+            nakili_mfuatano(s, ui("Lapsed: you did not answer by the reply date."));
+            wizara_matokeo(p, s, zamu, WZ_IMEPITWA);
+            kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo - 2, 0 - 100, 100); }
+        } sivyo kama (p->hali_y == WZ_IMEKUBALIWA) {
+            p->maendeleo = p->maendeleo + p->kasi;
+            kama (p->maendeleo >= 100) { p->maendeleo = 100; wizara_maliza(g, p, d, w, zamu); }
+        }
+        k = k + 1;
+    }
+    // kila wizara ya katiba huanza programu mpya kulingana na uwezo wake
+    n64 q = 0;
+    wakati (q < nw) {
+        n64 i = orodha[q];
+        MhusikaWaDola* m = wahusika_pata(w, i);
+        n64 maeneo = wizara_maeneo(i);
+        kama (m != 0 && maeneo != 0) {
+            n64 uf = wizara_ufanisi(d, m);
+            n64 uwezo = 1 + uf / 30;
+            n64 nafasi = 6 + uf / 8;
+            kama (wizara_zinazoendelea(i) < uwezo && dola_nasibu(zamu * 13 + i * 7, 7760) % 100 < nafasi) {
+                n64 aina_n = 0 - 1;
+                n64 lengwa = 0 - 1;
+                n64 alama_n = 0 - 1000;
+                wizara_chagua_nje(g, i, maeneo, m, zamu, &aina_n, &lengwa, &alama_n);
+                n64 alama_d = 0 - 1000;
+                n64 aina_d = wizara_chagua_ndani(d, i, maeneo, m, zamu, &alama_d);
+                kama (alama_n >= 40 && alama_n >= alama_d) {
+                    Programu* p = wizara_mpya(i, aina_n, lengwa, zamu, uf);
+                    kama (p != 0) { wizara_masharti_nje(p); }
+                } sivyo kama (aina_d >= 0) {
+                    Programu* p = wizara_mpya(i, aina_d, 0 - 1, zamu, uf);
+                    kama (p != 0) { wizara_masharti(p, d, zamu); }
+                }
+            }
+        }
+        q = q + 1;
+    }
+    achilia orodha;
+}
+
+// Mchezaji amejibu karatasi: 1 kubali na saini, 0 kataa.
+w0 wizara_jibu(Mchezo* g, n64 k, n32 kubali) {
+    kama (k < 0 || k >= wz_idadi) { rudisha; }
+    Programu* p = wz[k];
+    kama (p->hali_y != WZ_INASUBIRI) { rudisha; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    Wahusika* w = skrini_mkutano_watu(g, tm->faharisi_ya_taifa_la_mchezaji);
+    MhusikaWaDola* m = 0;
+    kama (w != 0) { m = wahusika_pata(w, p->wizara); }
+    kama (kubali) {
+        p->hali_y = WZ_IMEKUBALIWA;
+        kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo + 2, 0 - 100, 100); }
+    } sivyo {
+        n8 s[200];
+        mfuatano_umbiza(s, 200, ui("You rejected the paper."), 0, 0, 0, 0, 0, 0);
+        wizara_matokeo(p, s, g->zamu_ya_sasa, WZ_IMEKATALIWA);
+        kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo - 3, 0 - 100, 100); }
+    }
+    // ujumbe wake kikashani umeshughulikiwa
+    n64 i = 0;
+    n8 kichwa[200];
+    wizara_kichwa(g, p, kichwa, 200);
+    wakati (i < kikasha_idadi) {
+        Ujumbe* u = kikasha_pata(i);
+        kama (u->aina == UJUMBE_KARATASI && tafuta_mfuatano(u->kichwa, kichwa) >= 0) { u->umesomwa = 1; u->jibu = 1; }
+        i = i + 1;
+    }
+}

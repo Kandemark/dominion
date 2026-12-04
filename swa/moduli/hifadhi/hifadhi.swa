@@ -6,6 +6,7 @@ husisha { moduli/skrini/historia_ya_mchezaji.swa }
 husisha { moduli/teknolojia/utafiti.swa }
 husisha { moduli/utamaduni/tamaduni.swa }
 husisha { moduli/soko/kina.swa }
+husisha { moduli/skrini/wizara.swa }
 
 // hifadhi.swa -- kuhifadhi na kupakia mchezo mzima katika nafasi.
 //
@@ -28,7 +29,7 @@ husisha { moduli/soko/kina.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 11;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola
+n64 HIFADHI_TOLEO = 12;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -860,6 +861,65 @@ w0 hifadhi_andika_makampuni() {
     }
 }
 
+// 12: programu za wizara (skrini/wizara.swa)
+w0 hifadhi_andika_wizara() {
+    mk_n64(wz_kumb);
+    mk_n64(wz_idadi);
+    n64 k = 0;
+    wakati (k < wz_idadi) {
+        Programu* p = wz[k];
+        mk_n64(p->wizara);
+        mk_n64(p->aina);
+        mk_n64(p->lengwa);
+        mk_n64(p->maendeleo);
+        mk_n64(p->kasi);
+        mk_n64(p->kizingiti);
+        mk_n64(p->hali_y);
+        mk_n64(p->zamu_anza);
+        mk_n64(p->zamu_jibu);
+        mk_n64(p->kumb);
+        mk_n64(p->mfuko);
+        mk_n64(p->kodi);
+        mk_n64(p->uungwaji);
+        mk_n64(p->wiki);
+        mk_n64(p->eneo);
+        mk_n64(p->zamu_matokeo);
+        kama (p->matokeo != 0) { mk_mfuatano(p->matokeo); } sivyo { mk_mfuatano(""); }
+        k = k + 1;
+    }
+}
+
+w0 hifadhi_soma_wizara() {
+    kama (wz == 0) { wz = tenga(8 * WZ_JUU); }
+    wz_kumb = mk_soma();
+    n64 n = mk_soma();
+    wz_idadi = 0;
+    n64 k = 0;
+    wakati (k < n) {
+        Programu* p = tenga(ukubwa(Programu));
+        p->wizara = mk_soma();
+        p->aina = mk_soma();
+        p->lengwa = mk_soma();
+        p->maendeleo = mk_soma();
+        p->kasi = mk_soma();
+        p->kizingiti = mk_soma();
+        p->hali_y = mk_soma();
+        p->zamu_anza = mk_soma();
+        p->zamu_jibu = mk_soma();
+        p->kumb = mk_soma();
+        p->mfuko = mk_soma();
+        p->kodi = mk_soma();
+        p->uungwaji = mk_soma();
+        p->wiki = mk_soma();
+        p->eneo = mk_soma();
+        p->zamu_matokeo = mk_soma();
+        p->matokeo = mk_soma_mfuatano();
+        kama (p->matokeo != 0 && p->matokeo[0] == 0) { p->matokeo = 0; }
+        kama (wz_idadi < WZ_JUU) { wz[wz_idadi] = p; wz_idadi = wz_idadi + 1; }
+        k = k + 1;
+    }
+}
+
 w0 hifadhi_soma_makampuni() {
     mkz_mwaka = mk_soma();
     n64 n = mk_soma();
@@ -1244,6 +1304,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
     kama (HIFADHI_TOLEO >= 6) { hifadhi_andika_utamaduni(); }
     kama (HIFADHI_TOLEO >= 7) { hifadhi_andika_soko_kina(); }
     kama (HIFADHI_TOLEO >= 8) { hifadhi_andika_makampuni(); }
+    kama (HIFADHI_TOLEO >= 12) { hifadhi_andika_wizara(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -1271,6 +1332,7 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     n64 toleo = mk_soma();
     kama (toleo < HIFADHI_TOLEO_LA_ZAMANI || toleo > HIFADHI_TOLEO) { rudisha HIFADHI_IMEHARIBIKA; }
     hifadhi_toleo_linalosomwa = toleo;
+    wz_idadi = 0;                   // programu za wizara za mchezo uliopita hazibebwi
     kama (mk_soma() != tm->idadi) { rudisha HIFADHI_DUNIA_TOFAUTI; }
     n8 jina[64];
     mfuatano_umbiza(jina, 64, "nafasi_%d/dunia.swad", nafasi, 0, 0, 0, 0, 0);
@@ -1318,6 +1380,7 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     kama (toleo >= 6) { hifadhi_soma_utamaduni(g); }
     kama (toleo >= 7) { hifadhi_soma_soko_kina(g); }
     kama (toleo >= 8) { hifadhi_soma_makampuni(); }
+    kama (toleo >= 12) { hifadhi_soma_wizara(); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;
