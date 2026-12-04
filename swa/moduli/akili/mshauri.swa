@@ -9,6 +9,10 @@ husisha { msingi/maktaba/mfuatano.swa }
 //                  127.0.0.1:11434) -- hakuna ufunguo, hakuna mtandao
 //   2 maalum       seva yoyote inayozungumza itifaki ya "chat completions"
 //                  (anwani, bandari, modeli na ufunguo wake)
+//   3 Gemini       Google Gemini kwa ufunguo wa mchezaji. Gemini hutaka https,
+//                  na mteja huyu ni http wazi, hivyo mchezo huanzisha daraja la
+//                  ndani (socat, 127.0.0.1:8443 -> generativelanguage.googleapis.com:443)
+//                  linalokufa pamoja na mchezo.
 //
 // Usanidi huhifadhiwa kwenye saves/akili kama mistari ya ufunguo=thamani:
 //   mtoa=1
@@ -27,7 +31,10 @@ husisha { msingi/maktaba/mfuatano.swa }
 n64 AKILI_HAKUNA = 0;
 n64 AKILI_WA_NDANI = 1;
 n64 AKILI_MAALUM = 2;
-n64 AKILI_WATOA = 3;
+n64 AKILI_GEMINI = 3;
+n64 AKILI_WATOA = 4;
+n64 AKILI_GEMINI_BANDARI = 8443;
+n8** akili_mazingira = 0;      // envp ya mchezo (kwa programu za nje: socat, wl-paste)
 
 muundo AkiliUsanidi {
     n64 mtoa;
@@ -291,10 +298,86 @@ n64 akili_unganisha(n8* anwani, n64 bandari, n64 sekunde) {
     rudisha fd;
 }
 
+// Jina la mwenyeji kwa kichwa cha Host, na mwanzo wa njia za API.
+n8* akili_mwenyeji(AkiliUsanidi* u) {
+    kama (u->mtoa == AKILI_GEMINI) { rudisha "generativelanguage.googleapis.com"; }
+    rudisha u->anwani;
+}
+
+n8* akili_njia_msingi(AkiliUsanidi* u) {
+    kama (u->mtoa == AKILI_GEMINI) { rudisha "/v1beta/openai"; }
+    rudisha "/v1";
+}
+
+// Endesha programu ya nje (njia kamili, argv yenye 0 mwishoni). Hurudisha pid.
+// `toka_fd` >= 0: matokeo ya programu huelekezwa kwenye faili hilo.
+// `afe_na_mzazi`: programu hufa mchezo ukifungwa (PR_SET_PDEATHSIG).
+n64 akili_endesha(n8* njia, n8** argv, n64 toka_fd, n32 afe_na_mzazi) {
+    n64 pid = mfumo_gawanyika();
+    kama (pid == 0) {
+        kama (afe_na_mzazi) { wito_wa_mfumo(157, 1, 15, 0, 0, 0); }
+        kama (toka_fd >= 0) { wito_wa_mfumo(33, toka_fd, 1, 0, 0, 0); }
+        n64 fd_null = mfumo_fungua("/dev/null", 2, 0);
+        kama (fd_null >= 0) {
+            wito_wa_mfumo(33, fd_null, 0, 0, 0, 0);
+            wito_wa_mfumo(33, fd_null, 2, 0, 0, 0);
+            kama (toka_fd < 0) { wito_wa_mfumo(33, fd_null, 1, 0, 0, 0); }
+        }
+        n8** env = akili_mazingira;
+        kama (env == 0) { env = tenga(8); env[0] = 0; }
+        wito_wa_mfumo(59, njia, argv, env, 0, 0);
+        wito_wa_mfumo(231, 127, 0, 0, 0, 0);
+    }
+    rudisha pid;
+}
+
+// Daraja la https la Gemini: socat husikiliza 127.0.0.1:8443 na hupeleka
+// kila muunganisho kwa TLS hadi Google. Huanzishwa mara moja kwa kila kikao.
+n64 akili_daraja_pid = 0;
+w0 akili_daraja_hakikisha(AkiliUsanidi* u) {
+    kama (u->mtoa != AKILI_GEMINI) { rudisha; }
+    kama (akili_daraja_pid > 0) {
+        n32 st = 0;
+        kama (mfumo_subiri4(akili_daraja_pid, &st, 1) == 0) { rudisha; }
+        akili_daraja_pid = 0;
+    }
+    n8** argv = tenga(8 * 4);
+    argv[0] = "socat";
+    argv[1] = "TCP-LISTEN:8443,bind=127.0.0.1,reuseaddr,fork";
+    argv[2] = "OPENSSL:generativelanguage.googleapis.com:443,verify=1";
+    argv[3] = 0;
+    akili_daraja_pid = akili_endesha("/usr/bin/socat", argv, 0 - 1, 1);
+    achilia argv;
+    // subiri socat ianze kusikiliza
+    n64 muda[2];
+    muda[0] = 0;
+    muda[1] = 250000000;
+    wito_wa_mfumo(35, muda, 0, 0, 0, 0);
+}
+
+// Unganisha na seva ya mtoa (daraja la Gemini huanzishwa likikosekana).
+n64 akili_unganisha_mtoa(AkiliUsanidi* u, n64 sekunde) {
+    n64 fd = akili_unganisha(u->anwani, u->bandari, sekunde);
+    kama (fd >= 0 || u->mtoa != AKILI_GEMINI) { rudisha fd; }
+    akili_daraja_pid = 0;
+    akili_daraja_hakikisha(u);
+    n64 k = 0;
+    wakati (k < 8) {
+        fd = akili_unganisha(u->anwani, u->bandari, sekunde);
+        kama (fd >= 0) { rudisha fd; }
+        n64 muda[2];
+        muda[0] = 0;
+        muda[1] = 150000000;
+        wito_wa_mfumo(35, muda, 0, 0, 0, 0);
+        k = k + 1;
+    }
+    rudisha fd;
+}
+
 // Tuma ombi na usome jibu lote hadi seva ifunge. Hurudisha urefu wa jibu
 // (limeishia sifuri), au hasi kwa hitilafu ya muunganisho.
 n64 akili_http_ombi(AkiliUsanidi* u, n8* ombi, n64 urefu_wa_ombi, n8* jibu, n64 uwezo, n64 sekunde) {
-    n64 fd = akili_unganisha(u->anwani, u->bandari, sekunde);
+    n64 fd = akili_unganisha_mtoa(u, sekunde);
     kama (fd < 0) { rudisha fd; }
     n64 imetumwa = 0;
     wakati (imetumwa < urefu_wa_ombi) {
@@ -338,6 +421,7 @@ n32 akili_modeli_ipo(AkiliUsanidi* u) {
 
 // Je, seva inafikika na inajibu? 1 ndiyo, 0 hapana. (GET /v1/models)
 // Pia hujaza akili_modeli kwa vitambulisho ("id") vya modeli zote za seva.
+n64 akili_jaribu_http = 0;         // msimbo wa HTTP wa jaribio la mwisho (0 hakuna jibu)
 n32 akili_jaribu(AkiliUsanidi* u) {
     akili_modeli_idadi = 0;
     kama (u->mtoa == AKILI_HAKUNA) { rudisha 0; }
@@ -349,7 +433,7 @@ n32 akili_jaribu(AkiliUsanidi* u) {
     n8 idhini[320];
     akili_kichwa_cha_idhini(u, idhini, 320);
     n8* vichwa = tenga(1024);
-    mfuatano_umbiza(vichwa, 1024, "GET /v1/models HTTP/1.1\nHost: %s\n%sConnection: close\n\n", u->anwani, idhini, 0, 0, 0, 0);
+    mfuatano_umbiza(vichwa, 1024, "GET %s/models HTTP/1.1\nHost: %s\n%sConnection: close\n\n", akili_njia_msingi(u), akili_mwenyeji(u), idhini, 0, 0, 0);
     n8* ombi = tenga(2048);
     n64 n = akili_crlf(ombi, vichwa);
     achilia vichwa;
@@ -357,6 +441,8 @@ n32 akili_jaribu(AkiliUsanidi* u) {
     n8* jibu = tenga(uwezo);
     n64 r = akili_http_ombi(u, ombi, n, jibu, uwezo, 3);
     n32 sawa = 0;
+    akili_jaribu_http = 0;
+    kama (r > 0) { akili_jaribu_http = akili_http_hali(jibu); }
     kama (r > 0 && akili_http_hali(jibu) == 200) {
         sawa = 1;
         n64 urefu = 0;
@@ -372,6 +458,8 @@ n32 akili_jaribu(AkiliUsanidi* u) {
                     wakati (mwili[i] != 0 && mwili[i] != 34) { i = i + 1; }
                     kama (mwili[i] == 34) {
                         akili_json_soma_mfuatano(&mwili[i + 1], akili_modeli[akili_modeli_idadi], 128);
+                        n8* mm = akili_modeli[akili_modeli_idadi];
+                        kama (anza_kwa_mfuatano(mm, "models/")) { nakili_mfuatano(mm, &mm[7]); }
                         akili_modeli_idadi = akili_modeli_idadi + 1;
                         i = i + 1;
                     }
@@ -454,7 +542,7 @@ n64 akili_uliza(AkiliUsanidi* u, n8* maelekezo, n8* swali, n8* nje, n64 uwezo) {
     n8 idhini[320];
     akili_kichwa_cha_idhini(u, idhini, 320);
     n8 vichwa[1024];
-    mfuatano_umbiza(vichwa, 1024, "POST /v1/chat/completions HTTP/1.1\nHost: %s\nContent-Type: application/json\n%sContent-Length: %d\nConnection: close\n\n", u->anwani, idhini, nm, 0, 0, 0);
+    mfuatano_umbiza(vichwa, 1024, "POST %s/chat/completions HTTP/1.1\nHost: %s\nContent-Type: application/json\n%sContent-Length: %d\nConnection: close\n\n", akili_njia_msingi(u), akili_mwenyeji(u), idhini, nm, 0, 0);
     n8* ombi = tenga(uwezo_wa_mwili + 2048);
     n64 nk = akili_crlf(ombi, vichwa);
     nakili(&ombi[nk], mwili, nm);

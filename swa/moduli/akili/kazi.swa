@@ -32,18 +32,23 @@ n64 kazi_jenga_ombi(AkiliUsanidi* u, n8* maelekezo, n8* swali, n64 tokeni, n8* o
     akili_json_toroka(m2, uw / 2, swali);
     akili_json_toroka(m3, 256, u->modeli);
     n8* mwili = tenga(uw);
-    n8* njia = "/v1/chat/completions";
+    n8 njia_b[96];
+    mfuatano_umbiza(njia_b, 96, "%s/chat/completions", akili_njia_msingi(u), 0, 0, 0, 0, 0);
+    n8* njia = njia_b;
     n64 nm = 0;
     kama (u->mtoa == AKILI_WA_NDANI) {
         njia = "/api/chat";
         nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"keep_alive\":\"30m\",\"think\":false,\"options\":{\"num_predict\":%d},\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
+    } sivyo kama (u->mtoa == AKILI_GEMINI) {
+        // reasoning_effort none: Gemini 2.5 isitumie tokeni za jibu kufikiri
+        nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"reasoning_effort\":\"none\",\"max_tokens\":%d,\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
     } sivyo {
         nm = mfuatano_umbiza(mwili, uw, "{\"model\":\"%s\",\"stream\":true,\"max_tokens\":%d,\"messages\":[{\"role\":\"system\",\"content\":\"%s\"},{\"role\":\"user\",\"content\":\"%s\"}]}", m3, tokeni, m1, m2, 0, 0);
     }
     n8 idhini[320];
     akili_kichwa_cha_idhini(u, idhini, 320);
     n8 vichwa[1024];
-    mfuatano_umbiza(vichwa, 1024, "POST %s HTTP/1.0\nHost: %s\nContent-Type: application/json\n%sContent-Length: %d\n\n", njia, u->anwani, idhini, nm, 0, 0);
+    mfuatano_umbiza(vichwa, 1024, "POST %s HTTP/1.0\nHost: %s\nContent-Type: application/json\n%sContent-Length: %d\n\n", njia, akili_mwenyeji(u), idhini, nm, 0, 0);
     n64 nk = akili_crlf(ombi, vichwa);
     nakili(&ombi[nk], mwili, nm);
     achilia m1;
@@ -90,7 +95,7 @@ w0 kazi_mstari(n8* mstari, n64 hali_k, n64 nje, n8* kipande, n8* kosa) {
 // Kazi ya mchakato mtoto: tuma, soma mtiririko, andika maudhui, toka.
 w0 kazi_mtoto(AkiliUsanidi* u, n8* ombi, n64 n, n8* faili) {
     n64 nje = mfumo_fungua(faili, 577, 384);
-    n64 fd = akili_unganisha(u->anwani, u->bandari, KAZI_MUDA);
+    n64 fd = akili_unganisha_mtoa(u, KAZI_MUDA);
     kama (fd < 0) { kazi_andika_hali(0 - 3, ""); wito_wa_mfumo(231, 0, 0, 0, 0, 0, 0); }
     n64 imetumwa = 0;
     wakati (imetumwa < n) {
@@ -153,6 +158,7 @@ n32 kazi_anza(AkiliUsanidi* u, n8* maelekezo, n8* swali) {
     n64 uwezo = 65536;
     n8* ombi = tenga(uwezo);
     n64 n = kazi_jenga_ombi(u, maelekezo, swali, u->tokeni, ombi, uwezo);
+    akili_daraja_hakikisha(u);         // daraja la Gemini huishi na mchezo, si na mtoto
     n64 pid = mfumo_gawanyika();
     kama (pid == 0) { kazi_mtoto(u, ombi, n, kazi_faili_la_jibu()); }
     achilia ombi;

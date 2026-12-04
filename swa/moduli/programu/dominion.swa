@@ -55,6 +55,8 @@ husisha { moduli/onyesho/wayland/dirisha.swa }
 //     --skrini S    anza kwenye ukurasa S (SKRINI_*)
 //     --kichupo N   kichupo N (0..3) cha Profile, Constitution, Technology, Culture na kampuni (picha)
 //     --ukurasa-wa-taifa N  fungua ukurasa wa taifa N
+//     --hifadhi N   hifadhi kwenye nafasi N baada ya --wiki (majaribio ya hifadhi)
+//     --historia F  andika historia ya dunia (matukio, vita, tawala, muhtasari wa mwaka) kwenye faili F wakati wa --wiki
 //     --kampuni N   fungua ukurasa wa kampuni N (--skrini 15 bila --kampuni: kampuni kubwa ya taifa lako)
 //     --wiki N      songesha wiki N kabla ya fremu ya kwanza (picha za hali ya katikati ya mchezo)
 //     --kipimo K    ukuzaji wa ramani mwanzoni (vizio vya dunia * 256 kwa pikseli; 128 = mara 2)
@@ -1179,6 +1181,137 @@ w0 baada_ya_mabadiliko_ya_utawala(Mchezo* g, Hali* h) {
     chafua_ukurasa(h);
 }
 
+// ---------- kumbukumbu ya historia: picha ya kila wiki na muhtasari wa mwaka ----------
+n64* kd_vita = 0;               // [t]: adui wa vita wiki iliyopita
+n64* kd_aina = 0;               // [t]: aina ya utawala wiki iliyopita
+n64* kd_imani = 0;              // [t]: imani kubwa
+n64* kd_lugha = 0;              // [t]: lugha kubwa
+n64 kd_mwaka = 0;
+
+w0 kd_wiki(Mchezo* g) {
+    kama (kd_fd < 0) { rudisha; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    n64 zamu = g->zamu_ya_sasa;
+    n32 mwanzo = kd_vita == 0;
+    kama (mwanzo) { kd_vita = tenga(8 * N); kd_aina = tenga(8 * N); kd_imani = tenga(8 * N); kd_lugha = tenga(8 * N); }
+    n8 m[300];
+    n8 a[96];
+    n64 t = 0;
+    wakati (t < N) {
+        Dola* d = skrini_siasa_dola(g, t);
+        n8* jina = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t)->jina;
+        n64 adui = 0 - 1;
+        kama (vk_mataifa > 0 && t < vk_mataifa) { adui = vk_vita_adui[t]; }
+        n64 aina = 0 - 1;
+        kama (d != 0) { aina = d->aina; }
+        n64 imani = 0 - 1;
+        n64 lugha = 0 - 1;
+        kama (tm_imani != 0 && t < tm_mataifa) { imani = tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI); lugha = tm_kubwa(&tm_lugha[t * TM_JAMII], TM_JAMII); }
+        kama (mwanzo == 0) {
+            kama (adui != kd_vita[t]) {
+                kama (adui >= 0) { mfuatano_umbiza(m, 300, "goes to war with %s", kd_jina_la_taifa(adui), 0, 0, 0, 0, 0); kd_mstari(zamu, jina, "WAR", m); }
+                sivyo { mfuatano_umbiza(m, 300, "war with %s ends", kd_jina_la_taifa(kd_vita[t]), 0, 0, 0, 0, 0); kd_mstari(zamu, jina, "PEACE", m); }
+            }
+            kama (aina != kd_aina[t] && aina >= 0) {
+                mfuatano_umbiza(m, 300, "%s becomes %s", dola_aina_jina(kd_aina[t]), dola_aina_jina(aina), 0, 0, 0, 0);
+                kd_mstari(zamu, jina, "NEW GOVERNMENT", m);
+            }
+            kama (imani != kd_imani[t] && imani >= 0 && kd_imani[t] >= 0) {
+                tm_jina_la_imani(imani, a, 96);
+                mfuatano_umbiza(m, 300, "most people now follow %s", a, 0, 0, 0, 0, 0);
+                kd_mstari(zamu, jina, "FAITH", m);
+            }
+            kama (lugha != kd_lugha[t] && lugha >= 0 && kd_lugha[t] >= 0) {
+                tm_jina_la_lugha(lugha, a, 96);
+                mfuatano_umbiza(m, 300, "most people now speak %s", a, 0, 0, 0, 0, 0);
+                kd_mstari(zamu, jina, "LANGUAGE", m);
+            }
+        }
+        kd_vita[t] = adui;
+        kd_aina[t] = aina;
+        kd_imani[t] = imani;
+        kd_lugha[t] = lugha;
+        t = t + 1;
+    }
+    // muhtasari wa mwaka
+    n64 y = 0;
+    n64 mw = 0;
+    n64 sk = 0;
+    tarehe_ya_siku(tarehe_siku_ya_zamu(zamu), &y, &mw, &sk);
+    kama (y != kd_mwaka) { kd_mwaka = y; kd_muhtasari_wa_mwaka(g, y); }
+}
+
+w0 kd_muhtasari_wa_mwaka(Mchezo* g, n64 y) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 N = tm->idadi;
+    n64* orodha = tenga(8 * N);
+    n64* funguo = tenga(8 * N);
+    n64 pato = 0;
+    n64 watu = 0;
+    n64 vita = 0;
+    n64 utulivu = 0;
+    n64* aina = tenga(8 * 32);
+    weka_sifuri(aina, 8 * 32);
+    n64 t = 0;
+    wakati (t < N) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        n64 p = skrini_pato_la_taifa(tn);
+        orodha[t] = t;
+        funguo[t] = p;
+        pato = pato + p / 1000000;
+        watu = watu + tn->idadi_ya_watu;
+        kama (vk_mataifa > 0 && t < vk_mataifa && vk_vita_adui[t] >= 0) { vita = vita + 1; }
+        Dola* d = skrini_siasa_dola(g, t);
+        kama (d != 0) { utulivu = utulivu + d->utulivu; kama (d->aina >= 0 && d->aina < 32) { aina[d->aina] = aina[d->aina] + 1; } }
+        t = t + 1;
+    }
+    kt_panga_kwa_funguo(orodha, funguo, N, 0);
+    n8 m[900];
+    n8 b[64];
+    n8 c[64];
+    sura_namba_fupi(b, pato * 1000000);
+    sura_namba_fupi(c, watu);
+    mfuatano_umbiza(m, 900, "\n==== %d ====  world GDP %s  population %s  nations at war %d  average stability %d\n", y, b, c, vita, utulivu / N, 0);
+    kd_andika(m);
+    kd_andika("  largest economies:");
+    n64 k = 0;
+    wakati (k < 10 && k < N) {
+        Dola* d = skrini_siasa_dola(g, orodha[k]);
+        sura_namba_fupi(b, funguo[k]);
+        n8* ai = "-";
+        kama (d != 0) { ai = dola_aina_jina(d->aina); }
+        mfuatano_umbiza(m, 900, " %d. %s (%s, %s);", k + 1, kd_jina_la_taifa(orodha[k]), b, ai, 0, 0);
+        kd_andika(m);
+        k = k + 1;
+    }
+    kd_andika("\n  forms of government:");
+    k = 0;
+    wakati (k < 32) {
+        kama (aina[k] > 0) { mfuatano_umbiza(m, 900, " %s %d;", dola_aina_jina(k), aina[k], 0, 0, 0, 0); kd_andika(m); }
+        k = k + 1;
+    }
+    // viongozi wa utafiti na ushawishi wa utamaduni
+    n64 bora_ut = 0;
+    n64 bora_tm = 0;
+    t = 0;
+    wakati (t < N) {
+        kama (ut_kielezo(t) > ut_kielezo(bora_ut)) { bora_ut = t; }
+        kama (tm_ushawishi != 0 && t < tm_mataifa && tm_ushawishi[t] > tm_ushawishi[bora_tm]) { bora_tm = t; }
+        t = t + 1;
+    }
+    mfuatano_umbiza(m, 900, "\n  research leader: %s (index %d)   most culturally influential: %s\n", kd_jina_la_taifa(bora_ut), ut_kielezo(bora_ut), kd_jina_la_taifa(bora_tm), 0, 0, 0);
+    kd_andika(m);
+    // makampuni hai na yaliyoorodheshwa
+    n64 hai = 0;
+    n64 sokoni = 0;
+    n64 q = 0;
+    wakati (q < soko_kampuni_idadi) { Kampuni* kc = soko_kampuni_pata(q); kama (kc->hai) { hai = hai + 1; kama (kc->soko_hali == MKZ_IMEORODHESHWA) { sokoni = sokoni + 1; } } q = q + 1; }
+    mfuatano_umbiza(m, 900, "  companies: %d alive, %d listed\n\n", hai, sokoni, 0, 0, 0, 0);
+    kd_andika(m);
+    achilia orodha; achilia funguo; achilia aina;
+}
+
 w0 zamu_inayofuata(Mchezo* g, Hali* h) {
     kumbuka_cheo_cha_mchezaji(g);
     mchezo_sasisha(g);
@@ -1211,6 +1344,7 @@ w0 zamu_inayofuata(Mchezo* g, Hali* h) {
     tm_wiki(g, g->zamu_ya_sasa);
     hs_rekodi(g);
     pm_rekodi_mchezaji(g);
+    kd_wiki(g);
     // kuhifadhi kwa otomatiki kila wiki nne
     // picha za bila dirisha (--bila-dirisha) haziandiki kamwe kwenye nafasi za mchezaji
     kama (g->zamu_ya_sasa % 4 == 0 && bila_dirisha_hali == 0) { hifadhi_andika(g, 0); }
@@ -1275,6 +1409,13 @@ w0 kibodi(Mchezo* g, Hali* h, Dirisha* d, n64 a) {
         kama (a == KEY_EQUAL || a == KEY_KP_ONGEZA) { kuza_kati(h, d, 1); } sivyo { kuza_kati(h, d, 0 - 1); }
         rudisha;
     }
+    // kisanduku cha ufunguo wa API kwenye Mipangilio hupokea vitufe vyote
+    kama (h->skrini == SKRINI_MIPANGILIO && mipangilio_ufunguo_hariri) {
+        mipangilio_ufunguo_kibodi(a, h->shift, h->ctrl);
+        chafua_ukurasa(h);
+        h->haja = 1;
+        rudisha;
+    }
     // ukurasa wa mikutano hupokea maandishi yote; Esc pekee hurudi kwenye ramani
     kama (h->skrini == SKRINI_MKUTANO && a != KEY_ESC) {
         skrini_mkutano_kibodi(a, h->shift);
@@ -1333,6 +1474,12 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         kama (aina == DIRISHA_KITUFE && a == KITUFE_KUSHOTO) {
             kama (b == 1) { bonyeza(g, h, d, d->kielekezi_x, d->kielekezi_y); }
             sivyo { achia(h, d, d->kielekezi_x, d->kielekezi_y); }
+        }
+        kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_KIKASHA) {
+            kama (a > 0) { kikasha_tembeza_kwa(2, d->kimo); }
+            kama (a < 0) { kikasha_tembeza_kwa(0 - 2, d->kimo); }
+            chafua_ukurasa(h);
+            h->haja = 1;
         }
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_KATIBA) {
             kama (a > 0) { skrini_katiba_tembeza(80); }
@@ -1426,8 +1573,14 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
             elea_anza();
             elea_px = h->elea_x;
             elea_py = h->elea_y;
+            bofya_anza();
             chora_skrini_ya_taifa(g, ak, h->skrini, h->taifa);
+            bofya_msingi_idadi = bofya_idadi;
         }
+        // maeneo ya bofya ya juu (jopo la maamuzi n.k.) huchorwa kila fremu: rudi
+        // kwenye maeneo ya ukurasa kwanza, la sivyo jedwali hujaa na vitufe vipya
+        // (Send, Assistant handles all) havisajiliwi kamwe
+        bofya_idadi = bofya_msingi_idadi;
         nakili_turubai(t, ak);
         sura_anzisha(t);
         chora_sanduku_la_mtu(g, t, h);
@@ -1439,6 +1592,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
     }
     kama (h->haja_msingi || h->msingi == 0) { chora_msingi(g, h, d); }
     nakili_turubai(t, h->msingi);
+    bofya_anza();
     sura_anzisha(t);
     chora_sanduku_la_mtu(g, t, h);
     chora_kadi_za_muhtasari(g, t, h, d);
@@ -1549,10 +1703,13 @@ n64 uanz_kitanzi(Dirisha* d, Turubai* t, Mchezo* g, n64 skrini) {
 }
 
 n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    akili_mazingira = wayland_mazingira_pata_envp(hoja_za_mstari);
     n64 fremu_upeo = 0;
     n8* dampo = 0;
     n64 ukurasa_mwanzoni = 0 - 1;
     n64 kampuni_mwanzoni = 0 - 1;
+    n8* historia_faili = 0;
+    n64 hifadhi_mwishoni = 0 - 1;
     n64 taifa_ukurasa_mwanzoni = 0 - 1;
     n64 kipimo_mwanzoni = 0;
     n64 wiki_mwanzoni = 0;
@@ -1570,8 +1727,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             k = k + 1;
         }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--bofya") == 0 && k + 2 < idadi_ya_hoja) {
-            kama (bofya_majaribio == 0) { bofya_majaribio = tenga(8 * 2 * 16); }
-            kama (bofya_majaribio_idadi < 16) {
+            kama (bofya_majaribio == 0) { bofya_majaribio = tenga(8 * 2 * 256); }
+            kama (bofya_majaribio_idadi < 256) {
                 bofya_majaribio[bofya_majaribio_idadi * 2] = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
                 bofya_majaribio[bofya_majaribio_idadi * 2 + 1] = mfuatano_hadi_n64(hoja_za_mstari[k + 2]);
                 bofya_majaribio_idadi = bofya_majaribio_idadi + 1;
@@ -1622,6 +1779,14 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--ukurasa-wa-taifa") == 0 && k + 1 < idadi_ya_hoja) {
             taifa_ukurasa_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
+            k = k + 1;
+        }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--hifadhi") == 0 && k + 1 < idadi_ya_hoja) {
+            hifadhi_mwishoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
+            k = k + 1;
+        }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--historia") == 0 && k + 1 < idadi_ya_hoja) {
+            historia_faili = hoja_za_mstari[k + 1];
             k = k + 1;
         }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--kampuni") == 0 && k + 1 < idadi_ya_hoja) {
@@ -1773,7 +1938,10 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     chafua_msingi(h);
     // picha na majaribio: songesha wiki kadhaa kabla ya fremu ya kwanza
     n64 wk = 0;
+    kama (historia_faili != 0) { kd_fd = mfumo_fungua(historia_faili, 577, 420); kd_g = g; }
     wakati (wk < wiki_mwanzoni) { zamu_inayofuata(g, h); wk = wk + 1; }
+    kama (kd_fd >= 0) { mfumo_funga(kd_fd); kd_fd = 0 - 1; }
+    kama (hifadhi_mwishoni >= 0) { n64 rh = hifadhi_andika(g, hifadhi_mwishoni); n8 hm[64]; mfuatano_umbiza(hm, 64, "[HIFADHI] matokeo %d\n", rh, 0, 0, 0, 0, 0); mfumo_andika(2, hm, urefu_wa_mfuatano(hm)); }
     // kata 60,000+ za ramani huzalishwa wakati wa kupakia, si mchezaji anapokuza
     kama (dh != 0) {
         kuwasha_kupakia(d, t, 760, ui("Surveying the provinces"), 0, 0);
@@ -1859,6 +2027,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             kama (fremu_upeo > 0 && fremu >= fremu_upeo) { d->imefungwa = 1; }
         }
     }
+    // kufunga dirisha huhifadhi mchezo (autosave ya wiki 4 pekee ilipoteza maendeleo)
+    kama (bila_dirisha_hali == 0) { hifadhi_andika(g, 0); }
     andika("dominion: fremu %d, dirisha %dx%d\n", fremu, d->upana, d->kimo, 0, 0, 0);
     rudisha 0;
 }

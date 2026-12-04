@@ -391,6 +391,33 @@ n64 soko_matukio_idadi = 0;
 n64 soko_matukio_yote = 0;      // jumla tangu kuanza (habari husoma mapya)
 n64* soko_matukio = 0;
 
+// ---------- kumbukumbu ya historia ya dunia (--historia FAILI) ----------
+// Mistari ya maandishi: "tarehe | taifa | aina | maelezo". Huandikwa tu
+// faili ikiwa imefunguliwa (uigaji wa muda mrefu bila dirisha).
+n64 kd_fd = -1;
+Mchezo* kd_g = 0;
+
+w0 kd_andika(n8* s) {
+    kama (kd_fd < 0) { rudisha; }
+    mfumo_andika(kd_fd, s, urefu_wa_mfuatano(s));
+}
+
+w0 kd_mstari(n64 zamu, n8* taifa, n8* aina, n8* maelezo) {
+    kama (kd_fd < 0) { rudisha; }
+    n8 tr[48];
+    tarehe_maandishi_mafupi(tarehe_siku_ya_zamu(zamu), tr, 48);
+    n8 m[700];
+    mfuatano_umbiza(m, 700, "%s | %s | %s | %s\n", tr, taifa, aina, maelezo, 0, 0);
+    kd_andika(m);
+}
+
+n8* kd_jina_la_taifa(n64 t) {
+    kama (kd_g == 0 || t < 0) { rudisha "-"; }
+    TaifaMfumo* tm = mchezo_pata_taifa(kd_g);
+    kama (t >= tm->idadi) { rudisha "-"; }
+    rudisha dunia_taifa_mfumo_pata_kwa_faharisi(tm, t)->jina;
+}
+
 w0 soko_tukio(n64 taifa, n64 aina, n64 zamu, n64 thamani) {
     kama (soko_matukio == 0) { soko_matukio = tenga(8 * SOKO_MATUKIO_JUU); }
     kama (soko_matukio_idadi >= SOKO_MATUKIO_JUU) {
@@ -398,6 +425,20 @@ w0 soko_tukio(n64 taifa, n64 aina, n64 zamu, n64 thamani) {
         n64 i = 1;
         wakati (i < soko_matukio_idadi) { soko_matukio[i - 1] = soko_matukio[i]; i = i + 1; }
         soko_matukio_idadi = soko_matukio_idadi - 1;
+    }
+    kama (kd_fd >= 0) {
+        n8* jina = "STRIKE";
+        kama (aina == TUKIO_MAPINDUZI) { jina = "COUP"; }
+        kama (aina == TUKIO_JARIBIO_LA_MAPINDUZI) { jina = "FAILED COUP"; }
+        kama (aina == TUKIO_UCHAGUZI) { jina = "ELECTION"; }
+        kama (aina == TUKIO_SARAFU) { jina = "DEVALUATION"; }
+        kama (aina == TUKIO_SOKO) { jina = "MARKET CRASH"; }
+        kama (aina == TUKIO_UKUAJI) { jina = "BOOM"; }
+        kama (aina == TUKIO_MAANDAMANO) { jina = "PROTESTS"; }
+        kama (aina == TUKIO_KATIBA) { jina = "CONSTITUTION AMENDED"; }
+        n8 v[64];
+        mfuatano_umbiza(v, 64, "value %d", thamani, 0, 0, 0, 0, 0);
+        kd_mstari(zamu, kd_jina_la_taifa(taifa), jina, v);
     }
     TukioLaTaifa* t = tenga(ukubwa(TukioLaTaifa));
     t->taifa = taifa;

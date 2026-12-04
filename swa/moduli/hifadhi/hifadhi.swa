@@ -28,7 +28,7 @@ husisha { moduli/soko/kina.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 10;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu
+n64 HIFADHI_TOLEO = 11;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -147,6 +147,60 @@ w0 hifadhi_andika_dola(Dola* d) {
     mk_n64(d->vyama);
     n64 c = 0;
     wakati (c < d->vyama) { mk_n64(d->chama_serikalini[c]); c = c + 1; }
+    kama (HIFADHI_TOLEO >= 11) { hifadhi_andika_taasisi(d); }
+}
+
+// 11: taasisi kamili za dola (mabaraza, vyama, viti) -- zisijengwe upya kutoka
+// mbegu wakati wa kupakia, ambako zingebadilika kila mara.
+w0 hifadhi_andika_taasisi(Dola* d) {
+    mk_n64(d->mabaraza);
+    n64 b = 0;
+    wakati (b < d->mabaraza) {
+        mk_mfuatano(d->baraza_jina[b]);
+        mk_n64(d->baraza_viti[b]);
+        mk_n64(d->baraza_kukaa[b]);
+        mk_n64(d->baraza_uteuzi[b]);
+        b = b + 1;
+    }
+    mk_n64(d->vyama);
+    n64 c = 0;
+    wakati (c < d->vyama) { mk_n64(d->chama_itikadi[c]); mk_mfuatano(d->chama_jina[c]); c = c + 1; }
+    b = 0;
+    wakati (b < d->mabaraza) {
+        c = 0;
+        wakati (c < d->vyama) { mk_n64(d->viti[b * DOLA_VYAMA_JUU + c]); c = c + 1; }
+        b = b + 1;
+    }
+    mk_n64(d->tawala);
+    mk_n64(d->umri_wa_dola);
+}
+
+w0 hifadhi_soma_taasisi(Dola* d) {
+    n64 mb = mk_soma();
+    kama (mb > DOLA_MABARAZA_JUU) { mb = DOLA_MABARAZA_JUU; }
+    d->mabaraza = mb;
+    n64 b = 0;
+    wakati (b < mb) {
+        d->baraza_jina[b] = mk_soma_mfuatano();
+        d->baraza_viti[b] = mk_soma();
+        d->baraza_kukaa[b] = mk_soma();
+        d->baraza_uteuzi[b] = mk_soma();
+        b = b + 1;
+    }
+    n64 vy = mk_soma();
+    kama (vy > DOLA_VYAMA_JUU) { vy = DOLA_VYAMA_JUU; }
+    d->vyama = vy;
+    n64 c = 0;
+    wakati (c < vy) { d->chama_itikadi[c] = mk_soma(); d->chama_jina[c] = mk_soma_mfuatano(); c = c + 1; }
+    weka_sifuri(d->viti, 8 * DOLA_MABARAZA_JUU * DOLA_VYAMA_JUU);
+    b = 0;
+    wakati (b < mb) {
+        c = 0;
+        wakati (c < vy) { d->viti[b * DOLA_VYAMA_JUU + c] = mk_soma(); c = c + 1; }
+        b = b + 1;
+    }
+    d->tawala = mk_soma();
+    d->umri_wa_dola = mk_soma();
 }
 
 w0 hifadhi_soma_dola(Dola* d) {
@@ -163,12 +217,14 @@ w0 hifadhi_soma_dola(Dola* d) {
     d->mkuu_wa_serikali = mk_soma_mfuatano();
     d->haki_ya_kura = mk_soma_mfuatano();
     n64 vyama = mk_soma();
+    n64* serikalini = tenga(8 * (vyama + 1));
     n64 c = 0;
-    wakati (c < vyama) {
-        n64 v = mk_soma();
-        kama (c < d->vyama) { d->chama_serikalini[c] = v; }
-        c = c + 1;
-    }
+    wakati (c < vyama) { serikalini[c] = mk_soma(); c = c + 1; }
+    kama (hifadhi_toleo_linalosomwa >= 11) { hifadhi_soma_taasisi(d); }
+    weka_sifuri(d->chama_serikalini, 8 * DOLA_VYAMA_JUU);
+    c = 0;
+    wakati (c < vyama && c < d->vyama) { d->chama_serikalini[c] = serikalini[c]; c = c + 1; }
+    achilia serikalini;
 }
 
 w0 hifadhi_andika_historia(Mchezo* g, TaifaMfumo* tm) {
