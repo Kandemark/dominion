@@ -1,0 +1,788 @@
+husisha { moduli/utamaduni/tamaduni.swa }
+
+// maandiko.swa -- maandiko kamili ya kila imani: kanuni (canon) ya vitabu,
+// sura na aya, kwa ukubwa wa maandiko halisi ya dunia yetu.
+//
+// Kila imani ina UMBO lake (kipimo cha dunia halisi kwenye mabano):
+//   0 agano       vitabu 66 kwa maagano mawili (Biblia: 66 / 1,189 / 31,102)
+//   1 ufunuo      ufunuo mmoja kwa visomo 114, virefu kwanza (Kurani: 114 / 6,236)
+//   2 torati      vitabu 5 vya mwanzo na sheria (Torati: 5 / 187 / 5,845)
+//   3 mazungumzo  mwalimu na shujaa vitani, sura 18 (Gita: 18 / 700)
+//   4 misemo      sura 26 za misemo (Dhammapada: 26 / 423)
+//   5 vitendawili sura 81 fupi (Tao Te Ching: 81)
+//   6 nyimbo      vipimo 31 vya nyimbo (Granth: 31 raga, maelfu ya nyimbo)
+//   7 historia    vitabu 15 vya safari ya watu (Kitabu cha Mormoni: 15 / 239 / 6,604)
+//   8 utenzi      vitabu 18 vya vita vikuu (Mahabharata: 18)
+//   9 ibada       vitabu 5 vya ibada na usafi (Avesta)
+// Kanuni hupangwa kwa MATENDO ya hadithi (uumbaji, mababu, utumwa, safari,
+// sheria, ushindi, waamuzi, wafalme, uhamisho, manabii, hekima, maisha ya
+// mwalimu, matendo ya wafuasi, nyaraka, mwisho wa siku...). Kila kitabu ni
+// tendo moja; kila aya hujengwa kwa vipande vya sentensi vya tendo hilo pamoja
+// na majina ya kitabu (shujaa, mahali, watu, adui), hivyo hadithi huendelea.
+// Hakuna maandishi yanayohifadhiwa: kila aya huzalishwa kwa mbegu inaposomwa.
+
+n64 MD_IMANI = 10;
+
+// Matendo ya hadithi
+n64 TD_UUMBAJI = 0;
+n64 TD_MABABU = 1;
+n64 TD_UTUMWA = 2;
+n64 TD_SAFARI = 3;
+n64 TD_SHERIA = 4;
+n64 TD_USHINDI = 5;
+n64 TD_WAAMUZI = 6;
+n64 TD_WAFALME = 7;
+n64 TD_UHAMISHO = 8;
+n64 TD_MANABII = 9;
+n64 TD_HEKIMA = 10;
+n64 TD_MWALIMU = 11;
+n64 TD_WAFUASI = 12;
+n64 TD_NYARAKA = 13;
+n64 TD_MWISHO = 14;
+n64 TD_UFUNUO = 15;
+n64 TD_MAZUNGUMZO = 16;
+n64 TD_MISEMO = 17;
+n64 TD_VITENDAWILI = 18;
+n64 TD_NYIMBO = 19;
+n64 TD_VITA = 20;
+n64 TD_USAFI = 21;
+
+n64 md_mbegu(n64 f) { rudisha tm_mbegu_ya_dunia() * 211 + f * 7919 + 13; }
+n64 md_nasibu(n64 f, n64 a, n64 b) { rudisha dola_nasibu(md_mbegu(f) + a * 104729 + b * 7, 9500 + (a + b) % 89); }
+
+// Umbo la imani f: mpangilio wa maumbo 10 kwa mbegu ya dunia (kila imani umbo lake).
+n64 md_umbo(n64 f) {
+    n64 s = tm_mbegu_ya_dunia() % 10;
+    n64 hatua = 3;
+    kama (tm_mbegu_ya_dunia() % 2 == 0) { hatua = 7; }
+    rudisha (s + f * hatua) % 10;
+}
+
+n8* md_umbo_jina(n64 u) {
+    kama (u == 0) { rudisha ui("a canon of two covenants"); }
+    kama (u == 1) { rudisha ui("a single revelation in recitations"); }
+    kama (u == 2) { rudisha ui("five books of origins and law"); }
+    kama (u == 3) { rudisha ui("a dialogue on the field of battle"); }
+    kama (u == 4) { rudisha ui("a collection of sayings"); }
+    kama (u == 5) { rudisha ui("a book of paradoxes"); }
+    kama (u == 6) { rudisha ui("a hymnal in measures"); }
+    kama (u == 7) { rudisha ui("a chronicle of a people's journey"); }
+    kama (u == 8) { rudisha ui("an epic of the great war"); }
+    rudisha ui("a liturgy of worship and purity");
+}
+
+// Kipimo cha dunia halisi kwa umbo hili (kwa kulinganisha kwenye skrini).
+n8* md_umbo_kipimo(n64 u) {
+    kama (u == 0) { rudisha ui("on the scale of the Bible: 66 books, 1,189 chapters, 31,102 verses"); }
+    kama (u == 1) { rudisha ui("on the scale of the Qur'an: 114 recitations, 6,236 verses"); }
+    kama (u == 2) { rudisha ui("on the scale of the Torah: 5 books, 187 chapters, 5,845 verses"); }
+    kama (u == 3) { rudisha ui("on the scale of the Bhagavad Gita: 18 chapters, 700 verses"); }
+    kama (u == 4) { rudisha ui("on the scale of the Dhammapada: 26 chapters, 423 verses"); }
+    kama (u == 5) { rudisha ui("on the scale of the Tao Te Ching: 81 short chapters"); }
+    kama (u == 6) { rudisha ui("on the scale of the Guru Granth Sahib: 31 measures of hymns"); }
+    kama (u == 7) { rudisha ui("on the scale of the Book of Mormon: 15 books, 239 chapters, 6,604 verses"); }
+    kama (u == 8) { rudisha ui("on the scale of the Mahabharata: 18 books"); }
+    rudisha ui("on the scale of the Avesta: 5 books of liturgy");
+}
+
+// Malengo ya kipimo: vitabu, sura, aya.
+n64 md_lengo_vitabu(n64 u) {
+    kama (u == 0) { rudisha 66; }
+    kama (u == 2 || u == 9) { rudisha 5; }
+    kama (u == 6) { rudisha 31; }
+    kama (u == 7) { rudisha 15; }
+    kama (u == 8) { rudisha 18; }
+    rudisha 1;
+}
+n64 md_lengo_sura(n64 u) {
+    kama (u == 0) { rudisha 1189; }
+    kama (u == 1) { rudisha 114; }
+    kama (u == 2) { rudisha 187; }
+    kama (u == 3) { rudisha 18; }
+    kama (u == 4) { rudisha 26; }
+    kama (u == 5) { rudisha 81; }
+    kama (u == 6) { rudisha 1430; }
+    kama (u == 7) { rudisha 239; }
+    kama (u == 8) { rudisha 1995; }
+    rudisha 169;
+}
+n64 md_lengo_aya(n64 u) {
+    kama (u == 0) { rudisha 31102; }
+    kama (u == 1) { rudisha 6236; }
+    kama (u == 2) { rudisha 5845; }
+    kama (u == 3) { rudisha 700; }
+    kama (u == 4) { rudisha 423; }
+    kama (u == 5) { rudisha 405; }
+    kama (u == 6) { rudisha 8600; }
+    kama (u == 7) { rudisha 6604; }
+    kama (u == 8) { rudisha 73000; }
+    rudisha 4100;
+}
+
+n64 md_vitabu(n64 f) { rudisha md_lengo_vitabu(md_umbo(f)); }
+
+// Uzito wa kitabu b (vitabu virefu na vifupi kama kanuni halisi).
+n64 md_uzito_kitabu(n64 f, n64 b) {
+    n64 r = md_nasibu(f, 1, b) % 100;
+    kama (r < 15) { rudisha 40 + r * 3; }       // vitabu virefu
+    kama (r < 55) { rudisha 10 + r % 20; }
+    rudisha 2 + r % 6;                          // nyaraka na vitabu vifupi
+}
+
+// Sura za kitabu b (jumla ya kanuni hukaribia lengo).
+n64 md_sura(n64 f, n64 b) {
+    n64 u = md_umbo(f);
+    n64 n = md_vitabu(f);
+    kama (n == 1) { rudisha md_lengo_sura(u); }
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < n) { jumla = jumla + md_uzito_kitabu(f, i); i = i + 1; }
+    n64 s = (md_lengo_sura(u) * md_uzito_kitabu(f, b)) / jumla;
+    kama (s < 1) { s = 1; }
+    rudisha s;
+}
+
+// Aya za sura c ya kitabu b.
+n64 md_aya(n64 f, n64 b, n64 c) {
+    n64 u = md_umbo(f);
+    n64 wastani = md_lengo_aya(u) / md_lengo_sura(u);
+    kama (wastani < 2) { wastani = 2; }
+    kama (u == 1) {
+        // ufunuo: kisomo cha kwanza kifupi, kisha virefu kwanza hadi vifupi
+        kama (c == 0) { rudisha 7; }
+        // urefu hushuka kwa mstari: wastani wa visomo vyote ni wastani wa lengo
+        n64 urefu = (wastani * 2 * (114 - c)) / 114;
+        rudisha 1 + urefu + md_nasibu(f, 2, c) % 5;
+    }
+    n64 v = (wastani * (50 + md_nasibu(f, 3, b * 1000 + c) % 101)) / 100;
+    kama (v < 2) { v = 2; }
+    rudisha v;
+}
+
+// Jumla ya kanuni: sura na aya (na maneno kwa makadirio).
+n64 md_jumla_sura(n64 f) {
+    n64 j = 0;
+    n64 b = 0;
+    wakati (b < md_vitabu(f)) { j = j + md_sura(f, b); b = b + 1; }
+    rudisha j;
+}
+
+n64 md_jumla_aya(n64 f) {
+    n64 j = 0;
+    n64 b = 0;
+    wakati (b < md_vitabu(f)) {
+        n64 c = 0;
+        n64 s = md_sura(f, b);
+        wakati (c < s) { j = j + md_aya(f, b, c); c = c + 1; }
+        b = b + 1;
+    }
+    rudisha j;
+}
+
+n64 md_maneno_kwa_aya(n64 f) {
+    n64 u = md_umbo(f);
+    kama (u == 4 || u == 5) { rudisha 14; }
+    kama (u == 1) { rudisha 12; }
+    kama (u == 6 || u == 9) { rudisha 12; }
+    rudisha 25;
+}
+
+// ---------- hadithi: matendo ----------
+
+// Tendo la kitabu b (kwa umbo la imani).
+n64 md_tendo(n64 f, n64 b) {
+    n64 u = md_umbo(f);
+    n64 n = md_vitabu(f);
+    kama (u == 1) { rudisha TD_UFUNUO; }
+    kama (u == 3) { rudisha TD_MAZUNGUMZO; }
+    kama (u == 4) { rudisha TD_MISEMO; }
+    kama (u == 5) { rudisha TD_VITENDAWILI; }
+    kama (u == 6) { rudisha TD_NYIMBO; }
+    kama (u == 2) {
+        kama (b == 0) { rudisha TD_UUMBAJI; }
+        kama (b == 1) { rudisha TD_UTUMWA; }
+        kama (b == 2) { rudisha TD_USAFI; }
+        kama (b == 3) { rudisha TD_SAFARI; }
+        rudisha TD_SHERIA;
+    }
+    kama (u == 9) {
+        kama (b == 2) { rudisha TD_USAFI; }
+        kama (b == 4) { rudisha TD_SHERIA; }
+        rudisha TD_NYIMBO;
+    }
+    n64 mfuatano[20];
+    n64 m = 0;
+    kama (u == 0) {
+        mfuatano[0] = TD_UUMBAJI; mfuatano[1] = TD_MABABU; mfuatano[2] = TD_UTUMWA; mfuatano[3] = TD_SAFARI;
+        mfuatano[4] = TD_SHERIA; mfuatano[5] = TD_USHINDI; mfuatano[6] = TD_WAAMUZI; mfuatano[7] = TD_WAFALME;
+        mfuatano[8] = TD_UHAMISHO; mfuatano[9] = TD_HEKIMA; mfuatano[10] = TD_MANABII; mfuatano[11] = TD_MWALIMU;
+        mfuatano[12] = TD_WAFUASI; mfuatano[13] = TD_NYARAKA; mfuatano[14] = TD_MWISHO; m = 15;
+        // agano la pili huanza kitabu 39 (kama Biblia)
+        kama (b >= 39) {
+            n64 kipande = ((b - 39) * 4) / (n - 39);
+            rudisha mfuatano[11 + kipande];
+        }
+        rudisha mfuatano[(b * 11) / 39];
+    }
+    kama (u == 7) {
+        mfuatano[0] = TD_SAFARI; mfuatano[1] = TD_WAFALME; mfuatano[2] = TD_VITA; mfuatano[3] = TD_UHAMISHO;
+        mfuatano[4] = TD_MANABII; mfuatano[5] = TD_MWALIMU; mfuatano[6] = TD_WAFUASI; mfuatano[7] = TD_MWISHO; m = 8;
+    }
+    kama (u == 8) {
+        mfuatano[0] = TD_MABABU; mfuatano[1] = TD_WAFALME; mfuatano[2] = TD_UHAMISHO; mfuatano[3] = TD_VITA;
+        mfuatano[4] = TD_MAZUNGUMZO; mfuatano[5] = TD_VITA; mfuatano[6] = TD_HEKIMA; mfuatano[7] = TD_MWISHO; m = 8;
+    }
+    rudisha mfuatano[(b * m) / n];
+}
+
+// ---------- majina ya kitabu ----------
+
+w0 md_jina(n64 f, n64 chumvi, n8* nje) { tm_mzizi(nje, md_mbegu(f) * 3 + chumvi * 17 + 5); }
+
+// Shujaa wa kitabu b (nabii, mfalme, mwalimu).
+w0 md_shujaa(n64 f, n64 b, n8* nje) { md_jina(f, 100 + b, nje); }
+// Mahali pa kitabu b.
+w0 md_mahali(n64 f, n64 b, n64 i, n8* nje) { md_jina(f, 300 + b * 5 + i % 5, nje); }
+// Watu wa imani (taifa la agano).
+w0 md_watu(n64 f, n8* nje) { md_jina(f, 7, nje); }
+// Adui wa kitabu b.
+w0 md_adui(n64 f, n64 b, n8* nje) { md_jina(f, 500 + b % 7, nje); }
+// Mungu (jina la heshima).
+w0 md_mungu(n64 f, n8* nje) { md_jina(f, 1, nje); }
+
+// Jina la kitabu b ndani ya kanuni: "The Book of Teru", "Teru's Second Letter"...
+w0 md_kitabu_jina(n64 f, n64 b, n8* nje, n64 uwezo) {
+    n64 u = md_umbo(f);
+    n64 td = md_tendo(f, b);
+    n8 s[32];
+    md_shujaa(f, b, s);
+    kama (md_vitabu(f) == 1) {
+        n8 m[32];
+        md_mungu(f, m);
+        kama (u == 1) { mfuatano_umbiza(nje, uwezo, ui("The Recitation of %s"), m, 0, 0, 0, 0, 0); rudisha; }
+        kama (u == 3) { mfuatano_umbiza(nje, uwezo, ui("The Song of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+        kama (u == 4) { mfuatano_umbiza(nje, uwezo, ui("The Path of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, ui("The Way of %s"), s, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (u == 6) { mfuatano_umbiza(nje, uwezo, ui("Measure %d: the hymns of %s"), b + 1, s, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_NYARAKA) { mfuatano_umbiza(nje, uwezo, ui("The Letter of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_WAFALME) { mfuatano_umbiza(nje, uwezo, ui("The Book of Kings: %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_MANABII) { mfuatano_umbiza(nje, uwezo, ui("The Prophet %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_HEKIMA) { mfuatano_umbiza(nje, uwezo, ui("The Wisdom of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_MWALIMU) { mfuatano_umbiza(nje, uwezo, ui("The Life of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_WAFUASI) { mfuatano_umbiza(nje, uwezo, ui("The Acts of the Followers"), 0, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_MWISHO) { mfuatano_umbiza(nje, uwezo, ui("The Vision of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_UUMBAJI && b == 0) { nakili_mfuatano(nje, ui("The Book of Beginnings")); rudisha; }
+    kama (td == TD_SHERIA) { mfuatano_umbiza(nje, uwezo, ui("The Law given at %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_VITA) { mfuatano_umbiza(nje, uwezo, ui("The Book of the War of %s"), s, 0, 0, 0, 0, 0); rudisha; }
+    kama (td == TD_USAFI) { nakili_mfuatano(nje, ui("The Book of Purity")); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("The Book of %s"), s, 0, 0, 0, 0, 0);
+}
+
+// ---------- aya ----------
+
+// Kipande cha orodha ya chaguo kwa mbegu: chagua(n, r) -> 0..n-1
+n64 md_chagua(n64 f, n64 b, n64 c, n64 v, n64 kipande, n64 n) {
+    rudisha md_nasibu(f, 1000 + kipande, b * 100000 + c * 300 + v) % n;
+}
+
+// Mhusika wa sentensi kwa tendo.
+w0 md_mhusika(n64 f, n64 b, n64 c, n64 v, n64 td, n8* nje, n64 uwezo) {
+    n8 s[32];
+    n8 w[32];
+    n8 a[32];
+    n8 m[32];
+    md_shujaa(f, b, s);
+    md_watu(f, w);
+    md_adui(f, b, a);
+    md_mungu(f, m);
+    n64 k = md_chagua(f, b, c, v, 1, 6);
+    kama (td == TD_UUMBAJI) {
+        kama (k < 3) { mfuatano_umbiza(nje, uwezo, "%s", m, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 3) { nakili_mfuatano(nje, ui("the first waters")); rudisha; }
+        kama (k == 4) { nakili_mfuatano(nje, ui("the first man and the first woman")); rudisha; }
+        nakili_mfuatano(nje, ui("the light"));
+        rudisha;
+    }
+    kama (k == 0) { mfuatano_umbiza(nje, uwezo, "%s", s, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 1) { mfuatano_umbiza(nje, uwezo, ui("the people of %s"), w, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 2) { mfuatano_umbiza(nje, uwezo, ui("the elders of %s"), w, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 3 && (td == TD_VITA || td == TD_USHINDI || td == TD_WAFALME || td == TD_UTUMWA)) { mfuatano_umbiza(nje, uwezo, ui("the army of %s"), a, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 4) { mfuatano_umbiza(nje, uwezo, "%s", m, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, ui("the children of %s"), s, 0, 0, 0, 0, 0);
+}
+
+// Kitendo (kitenzi na kitu) kwa tendo.
+w0 md_kitendo(n64 f, n64 b, n64 c, n64 v, n64 td, n8* nje, n64 uwezo) {
+    n8 p[32];
+    n8 a[32];
+    n8 w[32];
+    md_mahali(f, b, c + v, p);
+    md_adui(f, b, a);
+    md_watu(f, w);
+    n64 k = md_chagua(f, b, c, v, 2, 8);
+    kama (td == TD_UUMBAJI) {
+        kama (k == 0) { nakili_mfuatano(nje, ui("divided the light from the dark")); rudisha; }
+        kama (k == 1) { nakili_mfuatano(nje, ui("set the mountains in their places")); rudisha; }
+        kama (k == 2) { nakili_mfuatano(nje, ui("called the rivers by their names")); rudisha; }
+        kama (k == 3) { nakili_mfuatano(nje, ui("filled the sea with living things")); rudisha; }
+        kama (k == 4) { nakili_mfuatano(nje, ui("breathed upon the dust, and it stood")); rudisha; }
+        kama (k == 5) { nakili_mfuatano(nje, ui("hung the stars to keep the seasons")); rudisha; }
+        kama (k == 6) { mfuatano_umbiza(nje, uwezo, ui("planted a garden at %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        nakili_mfuatano(nje, ui("rested, and saw that the work was whole"));
+        rudisha;
+    }
+    kama (td == TD_SAFARI || td == TD_UTUMWA || td == TD_UHAMISHO) {
+        kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("went out from %s by night"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 1) { mfuatano_umbiza(nje, uwezo, ui("laboured under the whips of %s"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 2) { mfuatano_umbiza(nje, uwezo, ui("camped by the waters of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 3) { nakili_mfuatano(nje, ui("ate the bread that fell from the sky")); rudisha; }
+        kama (k == 4) { nakili_mfuatano(nje, ui("murmured in the desert and longed for the old cities")); rudisha; }
+        kama (k == 5) { mfuatano_umbiza(nje, uwezo, ui("crossed the river into the hills of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 6) { mfuatano_umbiza(nje, uwezo, ui("wept by the rivers of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        nakili_mfuatano(nje, ui("counted the tribes and found them fewer than before"));
+        rudisha;
+    }
+    kama (td == TD_USHINDI || td == TD_VITA || td == TD_WAAMUZI) {
+        kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("went up against %s"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 1) { mfuatano_umbiza(nje, uwezo, ui("besieged the walls of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 2) { mfuatano_umbiza(nje, uwezo, ui("drew up the chariots on the plain of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 3) { nakili_mfuatano(nje, ui("blew the horns until the gates fell")); rudisha; }
+        kama (k == 4) { mfuatano_umbiza(nje, uwezo, ui("made peace with %s and took their daughters"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 5) { nakili_mfuatano(nje, ui("divided the spoil and set aside a tenth for the altar")); rudisha; }
+        kama (k == 6) { nakili_mfuatano(nje, ui("fled into the hills and hid in the caves")); rudisha; }
+        nakili_mfuatano(nje, ui("judged the people from under the great tree"));
+        rudisha;
+    }
+    kama (td == TD_WAFALME) {
+        kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("built a house for the name at %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 1) { nakili_mfuatano(nje, ui("took many wives and many horses")); rudisha; }
+        kama (k == 2) { mfuatano_umbiza(nje, uwezo, ui("paid tribute of silver to %s"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 3) { nakili_mfuatano(nje, ui("did what was right in the sight of heaven, but left the high places standing")); rudisha; }
+        kama (k == 4) { mfuatano_umbiza(nje, uwezo, ui("divided the kingdom with his brother at %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 5) { nakili_mfuatano(nje, ui("slept with his fathers, and his son reigned in his place")); rudisha; }
+        kama (k == 6) { nakili_mfuatano(nje, ui("burned the idols and restored the feasts")); rudisha; }
+        nakili_mfuatano(nje, ui("raised taxes and the people murmured"));
+        rudisha;
+    }
+    kama (td == TD_MANABII || td == TD_MWISHO) {
+        kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("cried against %s for its pride"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 1) { nakili_mfuatano(nje, ui("saw a wheel of fire turning in the sky")); rudisha; }
+        kama (k == 2) { nakili_mfuatano(nje, ui("broke the clay jar before the elders as a sign")); rudisha; }
+        kama (k == 3) { mfuatano_umbiza(nje, uwezo, ui("foretold that %s would be scattered like chaff"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 4) { nakili_mfuatano(nje, ui("promised that a shoot would grow from the cut stump")); rudisha; }
+        kama (k == 5) { nakili_mfuatano(nje, ui("saw the seven seals opened one by one")); rudisha; }
+        kama (k == 6) { nakili_mfuatano(nje, ui("heard the trumpet and saw the dead rise")); rudisha; }
+        nakili_mfuatano(nje, ui("was thrown into the pit for speaking the truth"));
+        rudisha;
+    }
+    kama (td == TD_MWALIMU || td == TD_WAFUASI || td == TD_NYARAKA) {
+        kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("healed the sick at the pool of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 1) { nakili_mfuatano(nje, ui("taught the crowds from a boat")); rudisha; }
+        kama (k == 2) { nakili_mfuatano(nje, ui("broke bread with tax collectors and fishermen")); rudisha; }
+        kama (k == 3) { mfuatano_umbiza(nje, uwezo, ui("was betrayed in the garden of %s"), p, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 4) { nakili_mfuatano(nje, ui("rose on the third morning and was seen by many")); rudisha; }
+        kama (k == 5) { mfuatano_umbiza(nje, uwezo, ui("carried the word to the cities of %s"), a, 0, 0, 0, 0, 0); rudisha; }
+        kama (k == 6) { nakili_mfuatano(nje, ui("wrote to the gatherings to keep the faith and the feasts")); rudisha; }
+        nakili_mfuatano(nje, ui("shared all things in common and lacked nothing"));
+        rudisha;
+    }
+    // mababu, sheria, usafi
+    kama (k == 0) { mfuatano_umbiza(nje, uwezo, ui("dug a well at %s and called it Covenant"), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 1) { nakili_mfuatano(nje, ui("was promised descendants as many as the stars")); rudisha; }
+    kama (k == 2) { nakili_mfuatano(nje, ui("bought a field to bury the dead")); rudisha; }
+    kama (k == 3) { nakili_mfuatano(nje, ui("wrestled with a stranger until the dawn")); rudisha; }
+    kama (k == 4) { mfuatano_umbiza(nje, uwezo, ui("sold a brother to the traders of %s"), a, 0, 0, 0, 0, 0); rudisha; }
+    kama (k == 5) { nakili_mfuatano(nje, ui("washed in running water before the offering")); rudisha; }
+    kama (k == 6) { nakili_mfuatano(nje, ui("set apart the seventh day")); rudisha; }
+    nakili_mfuatano(nje, ui("built an altar of uncut stones"));
+}
+
+// Kifungu cha mwisho cha aya.
+n8* md_kiambishi(n64 f, n64 b, n64 c, n64 v) {
+    n64 k = md_chagua(f, b, c, v, 3, 12);
+    kama (k == 0) { rudisha ui(", and it was so."); }
+    kama (k == 1) { rudisha ui(", as had been spoken."); }
+    kama (k == 2) { rudisha ui(" in the days of the long rains."); }
+    kama (k == 3) { rudisha ui(", and the land had rest forty years."); }
+    kama (k == 4) { rudisha ui(", because they had forgotten the covenant."); }
+    kama (k == 5) { rudisha ui(", and many believed."); }
+    kama (k == 6) { rudisha ui(" in the seventh month."); }
+    kama (k == 7) { rudisha ui(", and the elders wrote it down."); }
+    rudisha ".";
+}
+
+n64 NANI = 12;
+n64 MFANO = 12;
+n64 BORA = 10;
+n64 KULIKO = 10;
+n64 WEMA = 10;
+n64 UBAYA = 10;
+n64 KITU = 8;
+n64 KAMA_KWA = 10;
+n64 HIVYO = 10;
+n64 KIVUMISHI = 10;
+n64 NOMINO = 10;
+n64 KITENZI = 10;
+n64 KIVUMISHI2 = 10;
+n64 MATOKEO = 10;
+n64 SIFA = 6;
+n64 TENDO = 15;
+n64 JIBU = 10;
+n64 ISHARA = 10;
+n64 FUNZO = 6;
+n64 AMRI = 10;
+n64 SABABU = 6;
+n64 SHAKA = 10;
+n64 FUNDISHO = 15;
+
+// ---------- sarufi ya mashairi: orodha za vipande ----------
+n8* md_nani(n64 i) {
+    kama (i == 0) { rudisha "The one who guards his tongue"; }
+    kama (i == 1) { rudisha "The one who gives in secret"; }
+    kama (i == 2) { rudisha "The one who rises before the sun"; }
+    kama (i == 3) { rudisha "The one who forgives a debt"; }
+    kama (i == 4) { rudisha "The one who keeps a promise"; }
+    kama (i == 5) { rudisha "The one who listens to the old"; }
+    kama (i == 6) { rudisha "The one who feeds a stranger"; }
+    kama (i == 7) { rudisha "The one who masters anger"; }
+    kama (i == 8) { rudisha "The one who plants for his grandchildren"; }
+    kama (i == 9) { rudisha "The one who walks humbly"; }
+    kama (i == 10) { rudisha "The one who speaks the truth in the market"; }
+    rudisha "The one who mourns with the mourner";
+}
+n8* md_mfano(n64 i) {
+    kama (i == 0) { rudisha "a well that does not run dry"; }
+    kama (i == 1) { rudisha "a lamp in a house without windows"; }
+    kama (i == 2) { rudisha "a tree beside the river"; }
+    kama (i == 3) { rudisha "a city built on a hill"; }
+    kama (i == 4) { rudisha "salt in the bread"; }
+    kama (i == 5) { rudisha "a shield in the narrow pass"; }
+    kama (i == 6) { rudisha "seed in good ground"; }
+    kama (i == 7) { rudisha "a boat that does not take water"; }
+    kama (i == 8) { rudisha "the morning dew"; }
+    kama (i == 9) { rudisha "a rope that holds the tent"; }
+    kama (i == 10) { rudisha "a key in the hand of the lost"; }
+    rudisha "a mountain the wind cannot move";
+}
+n8* md_bora(n64 i) {
+    kama (i == 0) { rudisha "a dry crust eaten in peace"; }
+    kama (i == 1) { rudisha "a little gained honestly"; }
+    kama (i == 2) { rudisha "a patient friend"; }
+    kama (i == 3) { rudisha "silence at the right time"; }
+    kama (i == 4) { rudisha "a small house with laughter"; }
+    kama (i == 5) { rudisha "an enemy who is honest"; }
+    kama (i == 6) { rudisha "a single word that heals"; }
+    kama (i == 7) { rudisha "the counsel of the old"; }
+    kama (i == 8) { rudisha "a poor man who walks straight"; }
+    rudisha "a wound from a friend";
+}
+n8* md_kuliko(n64 i) {
+    kama (i == 0) { rudisha "a feast eaten in strife"; }
+    kama (i == 1) { rudisha "great wealth gained by fraud"; }
+    kama (i == 2) { rudisha "a quick ally"; }
+    kama (i == 3) { rudisha "a speech at the wrong time"; }
+    kama (i == 4) { rudisha "a palace full of quarrels"; }
+    kama (i == 5) { rudisha "a friend who flatters"; }
+    kama (i == 6) { rudisha "a thousand words that wound"; }
+    kama (i == 7) { rudisha "the shouting of the crowd"; }
+    kama (i == 8) { rudisha "a rich man who walks crooked"; }
+    rudisha "the kisses of an enemy";
+}
+n8* md_wema(n64 i) {
+    kama (i == 0) { rudisha "Patience"; }
+    kama (i == 1) { rudisha "Humility"; }
+    kama (i == 2) { rudisha "Generosity"; }
+    kama (i == 3) { rudisha "Truthfulness"; }
+    kama (i == 4) { rudisha "Courage"; }
+    kama (i == 5) { rudisha "Restraint"; }
+    kama (i == 6) { rudisha "Mercy"; }
+    kama (i == 7) { rudisha "Diligence"; }
+    kama (i == 8) { rudisha "Gratitude"; }
+    rudisha "Watchfulness";
+}
+n8* md_ubaya(n64 i) {
+    kama (i == 0) { rudisha "anger"; }
+    kama (i == 1) { rudisha "pride"; }
+    kama (i == 2) { rudisha "greed"; }
+    kama (i == 3) { rudisha "deceit"; }
+    kama (i == 4) { rudisha "fear"; }
+    kama (i == 5) { rudisha "excess"; }
+    kama (i == 6) { rudisha "cruelty"; }
+    kama (i == 7) { rudisha "sloth"; }
+    kama (i == 8) { rudisha "envy"; }
+    rudisha "carelessness";
+}
+n8* md_kitu(n64 i) {
+    kama (i == 0) { rudisha "crown"; }
+    kama (i == 1) { rudisha "root"; }
+    kama (i == 2) { rudisha "lamp"; }
+    kama (i == 3) { rudisha "wall"; }
+    kama (i == 4) { rudisha "bread"; }
+    kama (i == 5) { rudisha "road"; }
+    kama (i == 6) { rudisha "mirror"; }
+    rudisha "harvest";
+}
+n8* md_kama_kwa(n64 i) {
+    kama (i == 0) { rudisha "the bee takes the nectar and leaves the flower"; }
+    kama (i == 1) { rudisha "the archer straightens the arrow"; }
+    kama (i == 2) { rudisha "the farmer channels the water"; }
+    kama (i == 3) { rudisha "the potter shapes the clay"; }
+    kama (i == 4) { rudisha "the river carves the stone"; }
+    kama (i == 5) { rudisha "the moon comes out from behind the cloud"; }
+    kama (i == 6) { rudisha "the lotus rises clean from the mud"; }
+    kama (i == 7) { rudisha "the elephant endures the arrow"; }
+    kama (i == 8) { rudisha "the herdsman counts the cattle at dusk"; }
+    rudisha "the smith tests the blade in the fire";
+}
+n8* md_hivyo(n64 i) {
+    kama (i == 0) { rudisha "so the wise walk through the world"; }
+    kama (i == 1) { rudisha "so the disciplined shape their minds"; }
+    kama (i == 2) { rudisha "so the patient shape their days"; }
+    kama (i == 3) { rudisha "so the faithful endure the insult"; }
+    kama (i == 4) { rudisha "so the teacher draws out the student"; }
+    kama (i == 5) { rudisha "so the truth comes out from behind the lie"; }
+    kama (i == 6) { rudisha "so the pure rise from a crooked age"; }
+    kama (i == 7) { rudisha "so the strong bear the harsh word"; }
+    kama (i == 8) { rudisha "so the careful keep their thoughts"; }
+    rudisha "so the true are proved by trouble";
+}
+n8* md_kivumishi(n64 i) {
+    kama (i == 0) { rudisha "soft"; }
+    kama (i == 1) { rudisha "empty"; }
+    kama (i == 2) { rudisha "low"; }
+    kama (i == 3) { rudisha "still"; }
+    kama (i == 4) { rudisha "small"; }
+    kama (i == 5) { rudisha "bent"; }
+    kama (i == 6) { rudisha "dark"; }
+    kama (i == 7) { rudisha "quiet"; }
+    kama (i == 8) { rudisha "yielding"; }
+    rudisha "hidden";
+}
+n8* md_nomino(n64 i) {
+    kama (i == 0) { rudisha "water"; }
+    kama (i == 1) { rudisha "valley"; }
+    kama (i == 2) { rudisha "door"; }
+    kama (i == 3) { rudisha "root"; }
+    kama (i == 4) { rudisha "seed"; }
+    kama (i == 5) { rudisha "cup"; }
+    kama (i == 6) { rudisha "mother"; }
+    kama (i == 7) { rudisha "child"; }
+    kama (i == 8) { rudisha "wheel"; }
+    rudisha "mountain";
+}
+n8* md_kitenzi(n64 i) {
+    kama (i == 0) { rudisha "overcomes the hard"; }
+    kama (i == 1) { rudisha "holds the ten thousand things"; }
+    kama (i == 2) { rudisha "lets the light in"; }
+    kama (i == 3) { rudisha "outlasts the storm"; }
+    kama (i == 4) { rudisha "feeds the forest"; }
+    kama (i == 5) { rudisha "is filled to the brim"; }
+    kama (i == 6) { rudisha "gives birth to the world"; }
+    kama (i == 7) { rudisha "is never broken"; }
+    kama (i == 8) { rudisha "turns the cart"; }
+    rudisha "is the home of clouds";
+}
+n8* md_kivumishi2(n64 i) {
+    kama (i == 0) { rudisha "hard"; }
+    kama (i == 1) { rudisha "full"; }
+    kama (i == 2) { rudisha "high"; }
+    kama (i == 3) { rudisha "loud"; }
+    kama (i == 4) { rudisha "great"; }
+    kama (i == 5) { rudisha "straight"; }
+    kama (i == 6) { rudisha "bright"; }
+    kama (i == 7) { rudisha "rigid"; }
+    kama (i == 8) { rudisha "grasping"; }
+    rudisha "famous";
+}
+n8* md_matokeo(n64 i) {
+    kama (i == 0) { rudisha "is soon broken"; }
+    kama (i == 1) { rudisha "spills over and is lost"; }
+    kama (i == 2) { rudisha "falls from its height"; }
+    kama (i == 3) { rudisha "is not heard"; }
+    kama (i == 4) { rudisha "is not trusted"; }
+    kama (i == 5) { rudisha "snaps in the wind"; }
+    kama (i == 6) { rudisha "is soon forgotten"; }
+    kama (i == 7) { rudisha "does not bend and so breaks"; }
+    kama (i == 8) { rudisha "loses what it holds"; }
+    rudisha "is envied and pulled down";
+}
+n8* md_sifa(n64 i) {
+    kama (i == 0) { rudisha "Sing to"; }
+    kama (i == 1) { rudisha "Bless"; }
+    kama (i == 2) { rudisha "Praise"; }
+    kama (i == 3) { rudisha "Give thanks to"; }
+    kama (i == 4) { rudisha "Lift your hands to"; }
+    rudisha "Dance before";
+}
+n8* md_matendo_ya_mungu(n64 i) {
+    kama (i == 0) { rudisha "who opens the hand and feeds every living thing"; }
+    kama (i == 1) { rudisha "who keeps the rain in the storehouses of the sky"; }
+    kama (i == 2) { rudisha "who lifts the poor from the dust"; }
+    kama (i == 3) { rudisha "who counts the stars and calls them by name"; }
+    kama (i == 4) { rudisha "who sets the boundary of the sea"; }
+    kama (i == 5) { rudisha "who makes the barren woman a mother"; }
+    kama (i == 6) { rudisha "who breaks the bow and burns the shield"; }
+    kama (i == 7) { rudisha "who clothes the lilies of the field"; }
+    kama (i == 8) { rudisha "who turns the mourning into dancing"; }
+    kama (i == 9) { rudisha "who led us through the wilderness"; }
+    kama (i == 10) { rudisha "who keeps the night watch over the city"; }
+    kama (i == 11) { rudisha "who heals the broken in heart"; }
+    kama (i == 12) { rudisha "who sends the herons in their season"; }
+    kama (i == 13) { rudisha "who makes the mountains smoke"; }
+    rudisha "who remembers the covenant for a thousand generations";
+}
+n8* md_jibu(n64 i) {
+    kama (i == 0) { rudisha "for the mercy endures for ever."; }
+    kama (i == 1) { rudisha "and all the earth shall answer."; }
+    kama (i == 2) { rudisha "and let the old and the young be glad."; }
+    kama (i == 3) { rudisha "for the name is a strong tower."; }
+    kama (i == 4) { rudisha "and the hills shall clap their hands."; }
+    kama (i == 5) { rudisha "morning and evening and at noon."; }
+    kama (i == 6) { rudisha "with drum and with flute."; }
+    kama (i == 7) { rudisha "for there is no other refuge."; }
+    kama (i == 8) { rudisha "and the night shall be as bright as day."; }
+    rudisha "and our feet shall not slip.";
+}
+n8* md_ishara(n64 i) {
+    kama (i == 0) { rudisha "the night and the day that follow one another"; }
+    kama (i == 1) { rudisha "the ships that run upon the sea"; }
+    kama (i == 2) { rudisha "the rain that brings the dead earth to life"; }
+    kama (i == 3) { rudisha "the clouds held between sky and earth"; }
+    kama (i == 4) { rudisha "the camel, how it is created"; }
+    kama (i == 5) { rudisha "the bee and the houses it builds"; }
+    kama (i == 6) { rudisha "the stars by which the traveller finds his way"; }
+    kama (i == 7) { rudisha "the two seas, one sweet and one bitter, that do not mix"; }
+    kama (i == 8) { rudisha "the seed that splits beneath the soil"; }
+    rudisha "the shade that lengthens and shortens";
+}
+n8* md_funzo(n64 i) {
+    kama (i == 0) { rudisha "These are signs for a people who reflect."; }
+    kama (i == 1) { rudisha "Will they not then consider?"; }
+    kama (i == 2) { rudisha "In this is a lesson for those who have eyes."; }
+    kama (i == 3) { rudisha "So which of the favours will you deny?"; }
+    kama (i == 4) { rudisha "Surely in that are signs for those who understand."; }
+    rudisha "Yet most of them are ungrateful.";
+}
+n8* md_amri(n64 i) {
+    kama (i == 0) { rudisha "Give the orphan his due"; }
+    kama (i == 1) { rudisha "Keep the measure and the weight with justice"; }
+    kama (i == 2) { rudisha "Do not walk proudly on the earth"; }
+    kama (i == 3) { rudisha "Lower your voice in the market"; }
+    kama (i == 4) { rudisha "Feed the poor from what you love"; }
+    kama (i == 5) { rudisha "Honour your father and your mother"; }
+    kama (i == 6) { rudisha "Speak kindly to the beggar at the door"; }
+    kama (i == 7) { rudisha "Keep your oaths once you have sworn them"; }
+    kama (i == 8) { rudisha "Do not spy on one another"; }
+    rudisha "Return the trust to those it belongs to";
+}
+n8* md_sababu(n64 i) {
+    kama (i == 0) { rudisha "for the earth belongs to none of you"; }
+    kama (i == 1) { rudisha "for every soul shall taste death"; }
+    kama (i == 2) { rudisha "for the reckoning is near"; }
+    kama (i == 3) { rudisha "for nothing is hidden from the One who sees"; }
+    kama (i == 4) { rudisha "for you were once strangers yourselves"; }
+    rudisha "for the patient are rewarded without measure";
+}
+n8* md_shaka(n64 i) {
+    kama (i == 0) { rudisha "my limbs fail me and my bow slips from my hand"; }
+    kama (i == 1) { rudisha "I see my teachers and my kin on the other side"; }
+    kama (i == 2) { rudisha "what good is a kingdom bought with my brothers' blood"; }
+    kama (i == 3) { rudisha "my mind whirls like a leaf in the river"; }
+    kama (i == 4) { rudisha "I would rather beg than kill those I love"; }
+    kama (i == 5) { rudisha "the sin of this war will fall on my children"; }
+    kama (i == 6) { rudisha "how can I strike the old man who taught me"; }
+    kama (i == 7) { rudisha "my mouth is dry and my skin burns"; }
+    kama (i == 8) { rudisha "I do not know which is worse, to win or to lose"; }
+    rudisha "tell me plainly what is my duty";
+}
+n8* md_fundisho(n64 i) {
+    kama (i == 0) { rudisha "do your duty without longing for its fruit"; }
+    kama (i == 1) { rudisha "the self is not born and does not die"; }
+    kama (i == 2) { rudisha "act, but let the action not bind you"; }
+    kama (i == 3) { rudisha "as a man puts off worn clothes, so the soul passes on"; }
+    kama (i == 4) { rudisha "those who see the same in all are free"; }
+    kama (i == 5) { rudisha "the mind is restless, but it is mastered by practice"; }
+    kama (i == 6) { rudisha "better your own duty done poorly than another's done well"; }
+    kama (i == 7) { rudisha "whatever you do, offer it up"; }
+    kama (i == 8) { rudisha "the one who is the same in honour and dishonour is dear to me"; }
+    kama (i == 9) { rudisha "from desire comes anger, and from anger, ruin"; }
+    kama (i == 10) { rudisha "I am the beginning, the middle and the end of beings"; }
+    kama (i == 11) { rudisha "the wise grieve neither for the living nor for the dead"; }
+    kama (i == 12) { rudisha "be steady in success and failure"; }
+    kama (i == 13) { rudisha "withdraw the senses as the tortoise draws in its limbs"; }
+    rudisha "the field and the knower of the field are two";
+}
+
+// Aya za maumbo ya mashairi kwa sarufi ya vipande (misemo, vitendawili, nyimbo,
+// ufunuo, mazungumzo): maelfu ya michanganyiko, si mistari michache.
+w0 md_aya_shairi(n64 f, n64 b, n64 c, n64 v, n64 td, n8* nje, n64 uwezo) {
+    n8 m[32];
+    n8 s[32];
+    md_mungu(f, m);
+    md_shujaa(f, b, s);
+    n64 r1 = md_chagua(f, b, c, v, 11, 1000);
+    n64 r2 = md_chagua(f, b, c, v, 12, 1000);
+    n64 r3 = md_chagua(f, b, c, v, 13, 1000);
+    n64 umbo = md_chagua(f, b, c, v, 14, 4);
+    kama (td == TD_MISEMO) {
+        kama (umbo == 0) { mfuatano_umbiza(nje, uwezo, "%s is like %s.", md_nani(r1 % NANI), md_mfano(r2 % MFANO), 0, 0, 0, 0); rudisha; }
+        kama (umbo == 1) { mfuatano_umbiza(nje, uwezo, "Better %s than %s.", md_bora(r1 % BORA), md_kuliko(r2 % KULIKO), 0, 0, 0, 0); rudisha; }
+        kama (umbo == 2) { mfuatano_umbiza(nje, uwezo, "As %s, %s.", md_kama_kwa(r1 % KAMA_KWA), md_hivyo(r2 % HIVYO), 0, 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, "%s is the %s of the wise; %s is the %s of fools.", md_wema(r1 % WEMA), md_kitu(r3 % KITU), md_ubaya(r2 % UBAYA), md_kitu((r3 + 3) % KITU), 0, 0);
+        rudisha;
+    }
+    kama (td == TD_VITENDAWILI) {
+        kama (umbo < 2) {
+            n64 a = r1 % KIVUMISHI;
+            mfuatano_umbiza(nje, uwezo, "The %s %s %s; the %s %s %s.", md_kivumishi(a), md_nomino(r2 % NOMINO), md_kitenzi(r2 % KITENZI), md_kivumishi2(a), md_nomino(r3 % NOMINO), md_matokeo(a));
+            rudisha;
+        }
+        kama (umbo == 2) { mfuatano_umbiza(nje, uwezo, "Be %s like the %s, and you %s.", md_kivumishi(r1 % KIVUMISHI), md_nomino(r2 % NOMINO), md_kitenzi(r3 % KITENZI), 0, 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, "What is %s %s; what is %s does not last.", md_kivumishi(r1 % KIVUMISHI), md_kitenzi(r2 % KITENZI), md_kivumishi2(r1 % KIVUMISHI2), 0, 0, 0);
+        rudisha;
+    }
+    kama (td == TD_NYIMBO) {
+        kama (umbo < 3) { mfuatano_umbiza(nje, uwezo, "%s %s, %s, %s", md_sifa(r1 % SIFA), m, md_matendo_ya_mungu(r2 % TENDO), md_jibu(r3 % JIBU), 0, 0); rudisha; }
+        mfuatano_umbiza(nje, uwezo, "My soul waits for %s, %s, %s", m, md_matendo_ya_mungu(r2 % TENDO), md_jibu(r3 % JIBU), 0, 0, 0);
+        rudisha;
+    }
+    kama (td == TD_UFUNUO) {
+        kama (v == 0) { mfuatano_umbiza(nje, uwezo, "In the name of %s, the merciful, the compassionate.", m, 0, 0, 0, 0, 0); rudisha; }
+        kama (umbo < 2) { mfuatano_umbiza(nje, uwezo, "And among the signs are %s. %s", md_ishara(r1 % ISHARA), md_funzo(r2 % FUNZO), 0, 0, 0, 0); rudisha; }
+        kama (umbo == 2) { mfuatano_umbiza(nje, uwezo, "%s, %s.", md_amri(r1 % AMRI), md_sababu(r2 % SABABU), 0, 0, 0, 0); rudisha; }
+        n8 p[32];
+        md_mahali(f, b, c + v, p);
+        mfuatano_umbiza(nje, uwezo, "Remember %s, who was sent to the people of %s; they mocked him, and the city was overturned. %s", s, p, md_funzo(r3 % FUNZO), 0, 0, 0);
+        rudisha;
+    }
+    // mazungumzo: shujaa hushuku, mwalimu hufundisha (kwa zamu)
+    kama (v % 3 == 0) { mfuatano_umbiza(nje, uwezo, "%s said: %s.", s, md_shaka(r1 % SHAKA), 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, uwezo, "The teacher said: %s, %s.", md_fundisho(r1 % FUNDISHO), md_fundisho((r1 + r2) % FUNDISHO), 0, 0, 0, 0);
+}
+
+// Maandishi ya aya v ya sura c ya kitabu b ya maandiko ya imani f.
+w0 md_aya_maandishi(n64 f, n64 b, n64 c, n64 v, n8* nje, n64 uwezo) {
+    n64 td = md_tendo(f, b);
+    kama (td == TD_MISEMO || td == TD_VITENDAWILI || td == TD_NYIMBO || td == TD_UFUNUO || td == TD_MAZUNGUMZO) {
+        md_aya_shairi(f, b, c, v, td, nje, uwezo);
+        rudisha;
+    }
+    // aya ya kwanza ya sura hufungua kwa muda na mahali
+    n8 mh[96];
+    n8 kt[200];
+    md_mhusika(f, b, c, v, td, mh, 96);
+    md_kitendo(f, b, c, v, td, kt, 200);
+    kama (v == 0) {
+        // aya ya kwanza ya sura: muda na mahali, kisha mhusika (herufi ndogo)
+        n8 p[32];
+        md_mahali(f, b, c, p);
+        n8 kw[200];
+        mfuatano_umbiza(kw, 200, ui("Now in those days, at %s, "), p, 0, 0, 0, 0, 0);
+        mfuatano_umbiza(nje, uwezo, "%s%s %s%s", kw, mh, kt, md_kiambishi(f, b, c, v), 0, 0);
+        rudisha;
+    }
+    hati_herufi_kubwa_ya_kwanza(mh);
+    mfuatano_umbiza(nje, uwezo, "%s %s%s", mh, kt, md_kiambishi(f, b, c, v), 0, 0, 0);
+}

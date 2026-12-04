@@ -19,6 +19,11 @@ n64 MK_VT_MSHAURI = 343;
 n64 MK_VT_DINI = 344;           // pendekeza iwe dini ya dola
 n64 MK_VT_KATAZA = 345;         // pendekeza ikatazwe (hoja 1) au marufuku iondolewe (hoja 0)
 n8* maktaba_ujumbe = 0;
+n64 MK_VT_KITABU_NDANI = 346;   // hoja: -1 / +1 kitabu cha kanuni
+n64 MK_VT_UKURASA = 347;        // hoja: -1 / +1 ukurasa ndani ya sura
+n64 MK_VT_FAHARASA = 348;       // hoja: kitabu cha kanuni (kutoka orodha)
+n64 maktaba_kitabu_ndani = 0;   // kitabu ndani ya kanuni ya imani
+n64 maktaba_aya_ya_kwanza = 0;        // aya ya kwanza ya ukurasa (ndani ya sura)
 
 n64 maktaba_tabo = 0;
 n64 maktaba_kitabu = 0;
@@ -114,7 +119,8 @@ w0 maktaba_rafu_chora(Mchezo* g, Turubai* t, n64 mwaka) {
             n64 w = vt_waumini(g, k, &mataifa);
             n8 wn[32];
             sura_namba_fupi(wn, w);
-            mfuatano_umbiza(s, 96, ui("%s faithful  ·  majority in %d nations"), wn, mataifa, 0, 0, 0, 0);
+            kama (md_vitabu(k) == 1) { mfuatano_umbiza(s, 96, ui("%s faithful  ·  one book  ·  %d verses"), wn, md_jumla_aya(k), 0, 0, 0, 0); }
+            sivyo { mfuatano_umbiza(s, 96, ui("%s faithful  ·  %d books  ·  %d verses"), wn, md_vitabu(k), md_jumla_aya(k), 0, 0, 0); }
         } sivyo {
             n8 mw[24];
             n64 my = vt_mwaka(k);
@@ -184,7 +190,7 @@ w0 maktaba_maoni_chora(Turubai* t, n64 k, n64 x, n64 y, n64 w, n64 y_mwisho) {
     n64 a = 0;
     wakati (a < FUNDISHO_AINA && f < 0) { kama (vt_ina_fundisho(k, a)) { f = a; } a = a + 1; }
     n8 rejea[16];
-    vt_rejea(vt_mahali(k, f), rejea, 16);
+    vt_rejea_ya(k, vt_mahali(k, f), rejea, 16);
     n8 maoni[500];
     n8 s0k[64];
     nakili_mfuatano(s0k, s0);
@@ -251,8 +257,166 @@ w0 maktaba_maoni_chora(Turubai* t, n64 k, n64 x, n64 y, n64 w, n64 y_mwisho) {
     }
 }
 
+// Kanuni ya imani kilichofunguliwa: ukurasa wa kushoto ni aya za sura (kwa
+// kurasa), wa kulia ni muundo wa kanuni, faharasa ya vitabu na tafsiri.
+w0 maktaba_kanuni_chora(Turubai* t, n64 x, n64 w) {
+    n64 y = SKRINI_UPAU_WA_JUU + 50;
+    n64 h = t->kimo - y - 16;
+    sura_paneli(x, y, w, h, 0);
+    n64 f = maktaba_kitabu;
+    n64 nv = md_vitabu(f);
+    kama (maktaba_kitabu_ndani >= nv) { maktaba_kitabu_ndani = nv - 1; }
+    kama (maktaba_kitabu_ndani < 0) { maktaba_kitabu_ndani = 0; }
+    n64 b = maktaba_kitabu_ndani;
+    n64 ns = md_sura(f, b);
+    kama (maktaba_sura >= ns) { maktaba_sura = ns - 1; }
+    kama (maktaba_sura < 0) { maktaba_sura = 0; }
+    n64 c = maktaba_sura;
+    n64 na = md_aya(f, b, c);
+    kama (maktaba_aya_ya_kwanza >= na) { maktaba_aya_ya_kwanza = 0; }
+    n64 pw = (w - 60) / 2;
+    n64 ph = h - 70;
+    maktaba_ukurasa(t, x + 20, y + 18, pw, ph, 0);
+    maktaba_ukurasa(t, x + 40 + pw, y + 18, pw, ph, 1);
+    turubai_brashi(t, 0, 90);
+    turubai_jaza(t, x + 30 + pw, y + 22, 2, ph - 8);
+    // kushoto: aya
+    n64 px = x + 50;
+    n64 tw = pw - 60;
+    n64 upeo = y + 18 + ph - 40;
+    n8 jk[160];
+    vt_jina(f, jk, 160);
+    baraza_maandishi(sura_serif_nene, jk, px, y + 44, 10, BZ_WINO_HAFIFU);
+    n8 kitabu[200];
+    md_kitabu_jina(f, b, kitabu, 200);
+    n8 kichwa[300];
+    kama (nv > 1) { mfuatano_umbiza(kichwa, 300, ui("%s  ·  Chapter %d"), kitabu, c + 1, 0, 0, 0, 0); }
+    sivyo { mfuatano_umbiza(kichwa, 300, ui("%s  ·  %d"), kitabu, c + 1, 0, 0, 0, 0); }
+    n64 yy = baraza_aya(sura_serif_nene, kichwa, px, y + 62, tw, 17, BZ_WINO, y + 130) + 4;
+    turubai_brashi(t, BZ_MSTARI, 255);
+    turubai_jaza(t, px, yy, tw, 1);
+    yy = yy + 14;
+    n64 v = maktaba_aya_ya_kwanza;
+    n8* aya = tenga(800);
+    n32 imejaa = 0;
+    wakati (v < na && imejaa == 0) {
+        n64 fu = vt_fundisho_la_kanuni(f, b, c, v);
+        kama (fu >= 0) { vt_fundisho_maandishi(f, fu, vt_kigezo(f, fu), aya, 800); }
+        sivyo { md_aya_maandishi(f, b, c, v, aya, 800); }
+        n64 kimo = skrini_mkutano_aya_kimo(aya, tw - 22, 13) + 8;
+        kama (fu >= 0) { kimo = kimo + 22; }
+        kama (yy + kimo > upeo) { imejaa = 1; }
+        sivyo {
+            n8 nb[8];
+            mfuatano_umbiza(nb, 8, "%d", v + 1, 0, 0, 0, 0, 0);
+            baraza_maandishi(sura_serif_nene, nb, px, yy, 10, BZ_WINO_HAFIFU);
+            yy = baraza_aya(sura_serif_kawaida, aya, px + 22, yy, tw - 22, 13, BZ_WINO, upeo);
+            kama (fu >= 0) {
+                n8 lebo[160];
+                vt_fundisho_lebo(fu, vt_kigezo(f, fu), lebo, 160);
+                n64 lw = maandishi_upana(sura_mono_nene, lebo, 9) + 12;
+                turubai_brashi(t, 14866102, 255);
+                turubai_mviringo(t, px + 22, yy, lw, 17, 3);
+                turubai_brashi(t, 6966812, 255);
+                maandishi_chora(t, sura_mono_nene, lebo, px + 28, yy + 3, 9);
+                yy = yy + 22;
+            }
+            yy = yy + 8;
+            v = v + 1;
+        }
+    }
+    achilia aya;
+    n64 aya_mwisho = v;
+    n8 uk[64];
+    mfuatano_umbiza(uk, 64, ui("verses %d to %d of %d"), maktaba_aya_ya_kwanza + 1, aya_mwisho, na, 0, 0, 0);
+    baraza_maandishi(sura_serif_kawaida, uk, x + 20 + pw / 2 - 50, y + 18 + ph - 26, 10, BZ_WINO_HAFIFU);
+    // kulia: muundo wa kanuni
+    px = x + 70 + pw;
+    yy = y + 44;
+    baraza_maandishi(sura_serif_nene, ui("THE CANON"), px, yy, 11, BZ_WINO_HAFIFU);
+    yy = yy + 20;
+    n8 s[400];
+    n64 jsura = md_jumla_sura(f);
+    n64 jaya = md_jumla_aya(f);
+    n8 maneno[32];
+    sura_namba(maneno, jaya * md_maneno_kwa_aya(f));
+    kama (nv == 1) { mfuatano_umbiza(s, 400, ui("One book, %d chapters, %d verses, about %s words: %s."), jsura, jaya, maneno, md_umbo_jina(md_umbo(f)), 0, 0); }
+    sivyo { mfuatano_umbiza(s, 400, ui("%d books, %d chapters, %d verses, about %s words: %s."), nv, jsura, jaya, maneno, md_umbo_jina(md_umbo(f)), 0); }
+    yy = baraza_aya(sura_serif_kawaida, s, px, yy, tw, 12, BZ_WINO, yy + 60) + 2;
+    hati_herufi_kubwa_ya_kwanza(s);
+    yy = baraza_aya(sura_serif, md_umbo_kipimo(md_umbo(f)), px, yy, tw, 11, 9071148, yy + 40) + 10;
+    baraza_maandishi(sura_serif_nene, ui("CONTENTS"), px, yy, 10, BZ_WINO_HAFIFU);
+    yy = yy + 18;
+    n64 kwanza = b - 6;
+    kama (kwanza < 0) { kwanza = 0; }
+    n64 q = kwanza;
+    wakati (q < nv && yy + 18 < y + 18 + ph - 220) {
+        n8 kj[200];
+        md_kitabu_jina(f, q, kj, 200);
+        n8 safu[260];
+        mfuatano_umbiza(safu, 260, "%d. %s  (%d)", q + 1, kj, md_sura(f, q), 0, 0, 0);
+        n64 rangi = BZ_WINO;
+        kama (q == b) { rangi = 9071148; turubai_brashi(t, 14866102, 255); turubai_jaza(t, px - 4, yy - 2, tw + 8, 18); }
+        turubai_kata(t, px, yy - 2, tw, 18);
+        baraza_maandishi(sura_serif_kawaida, safu, px, yy, 12, rangi);
+        turubai_kata_yote(t);
+        bofya_ongeza(px - 4, yy - 2, tw + 8, 18, MK_VT_FAHARASA, q);
+        yy = yy + 19;
+        q = q + 1;
+    }
+    kama (nv == 1) {
+        mfuatano_umbiza(s, 400, ui("One book in %d parts."), ns, 0, 0, 0, 0, 0);
+        baraza_maandishi(sura_serif_kawaida, s, px, yy, 12, BZ_WINO);
+        yy = yy + 20;
+    }
+    // shule za tafsiri (chini ya ukurasa wa kulia)
+    n64 ys = y + 18 + ph - 200;
+    baraza_maandishi(sura_serif_nene, ui("INTERPRETATIONS"), px, ys, 10, BZ_WINO_HAFIFU);
+    ys = ys + 20;
+    n8 s0[64];
+    n8 s1[64];
+    vt_shule(f, 0, s0, 64);
+    vt_shule(f, 1, s1, 64);
+    n64 h0 = vt_shule_hisa(f);
+    n64 qq = 0;
+    wakati (qq < 2) {
+        n8* sj = s0;
+        n64 hh = h0;
+        kama (qq == 1) { sj = s1; hh = 100 - h0; }
+        n8 hs[32];
+        mfuatano_umbiza(hs, 32, ui("%d%% of followers"), hh, 0, 0, 0, 0, 0);
+        baraza_maandishi(sura_serif_kawaida, sj, px, ys, 12, BZ_WINO);
+        baraza_maandishi(sura_serif_kawaida, hs, px + tw - maandishi_upana(sura_serif_kawaida, hs, 12), ys, 12, BZ_WINO_HAFIFU);
+        ys = ys + 18;
+        turubai_brashi(t, 14537661, 255);
+        turubai_mviringo(t, px, ys, tw, 5, 2);
+        turubai_brashi(t, 9071148, 255);
+        turubai_mviringo(t, px, ys, (tw * hh) / 100, 5, 2);
+        ys = ys + 16;
+        qq = qq + 1;
+    }
+    n8 h1[200];
+    n64 mw = vt_historia(f, 0, h1, 200);
+    n8 hist[260];
+    kama (mw < 0) { mfuatano_umbiza(hist, 260, ui("%d BC  %s"), 0 - mw, h1, 0, 0, 0, 0); } sivyo { mfuatano_umbiza(hist, 260, "%d  %s", mw, h1, 0, 0, 0, 0); }
+    baraza_aya(sura_serif_kawaida, hist, px, ys + 4, tw, 12, BZ_WINO, ys + 40);
+    // urambazaji
+    n64 by = y + h - 42;
+    n64 bx = x + 20;
+    kama (b > 0) { bx = bx + kt_kitufe(ui("< BOOK"), bx, by, 0, MK_VT_KITABU_NDANI, 0 - 1) + 6; }
+    kama (c > 0) { bx = bx + kt_kitufe(ui("< CHAPTER"), bx, by, 0, MK_VT_SURA, 0 - 1) + 6; }
+    kama (maktaba_aya_ya_kwanza > 0) { bx = bx + kt_kitufe(ui("< PAGE"), bx, by, 0, MK_VT_UKURASA, 0 - 1) + 6; }
+    kama (aya_mwisho < na) { bx = bx + kt_kitufe(ui("PAGE >"), bx, by, 0, MK_VT_UKURASA, aya_mwisho) + 6; }
+    kama (c + 1 < ns) { bx = bx + kt_kitufe(ui("CHAPTER >"), bx, by, 0, MK_VT_SURA, 1) + 6; }
+    kama (b + 1 < nv) { kt_kitufe(ui("BOOK >"), bx, by, 0, MK_VT_KITABU_NDANI, 1); }
+    n8 wapi[96];
+    mfuatano_umbiza(wapi, 96, ui("Book %d of %d  ·  chapter %d of %d"), b + 1, nv, c + 1, ns, 0, 0);
+    kt_maandishi_kulia(wapi, x + w - 20, by + 4, 10, SURA_HAFIFU);
+}
+
 // Kitabu kilichofunguliwa (kati).
 w0 maktaba_kitabu_chora(Turubai* t, n64 x, n64 w) {
+    kama (vt_ni_imani(maktaba_kitabu)) { maktaba_kanuni_chora(t, x, w); rudisha; }
     n64 y = SKRINI_UPAU_WA_JUU + 50;
     n64 h = t->kimo - y - 16;
     sura_paneli(x, y, w, h, 0);
@@ -345,9 +509,9 @@ w0 maktaba_katiba_chora(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 x, n64 
                     kama (hati_chanzo != 0 && i < HATI_VIFUNGU_JUU && hati_chanzo[i] > 0) {
                         n64 c = hati_chanzo[i];
                         n8 jk[120];
-                        vt_jina(c / 100000 - 1, jk, 120);
-                        n8 rj[16];
-                        vt_rejea(c % 100000, rj, 16);
+                        vt_jina(c / 1000000000 - 1, jk, 120);
+                        n8 rj[24];
+                        vt_rejea_ya(c / 1000000000 - 1, c % 1000000000, rj, 24);
                         n8 cs[200];
                         mfuatano_umbiza(cs, 200, ui("after %s %s"), jk, rj, 0, 0, 0, 0);
                         baraza_maandishi(sura_serif, cs, px + 26, yy, 11, 9071148);
@@ -426,7 +590,7 @@ w0 maktaba_ilipo_sheria(Mchezo* g, Turubai* t, Dola* d, Wahusika* w, n64 x, n64 
             n8 lebo[160];
             vt_fundisho_lebo(a, vt_kigezo(k, a), lebo, 160);
             n8 rj[16];
-            vt_rejea(vt_mahali(k, a), rj, 16);
+            vt_rejea_ya(k, vt_mahali(k, a), rj, 16);
             turubai_kata(t, x + 14, yy, wk - 80, 18);
             sura_rangi(SURA_MAANDISHI);
             sura_lebo(lebo, x + 18, yy, 11);
@@ -558,9 +722,16 @@ w0 skrini_maktaba_chora(Mchezo* g, Turubai* t, n64 taifa) {
 n32 skrini_maktaba_bofya(Mchezo* g, n64 px, n64 py) {
     n64 hoja = 0;
     n64 k = bofya_tafuta(px, py, &hoja);
-    kama (k == MK_VT_TABO) { maktaba_tabo = hoja; maktaba_sura = 0; rudisha 1; }
-    kama (k == MK_VT_KITABU) { maktaba_kitabu = hoja; maktaba_sura = 0; rudisha 1; }
-    kama (k == MK_VT_SURA) { maktaba_sura = maktaba_sura + hoja; kama (maktaba_sura < 0) { maktaba_sura = 0; } rudisha 1; }
+    kama (k == MK_VT_TABO) { maktaba_tabo = hoja; maktaba_sura = 0; maktaba_kitabu_ndani = 0; maktaba_aya_ya_kwanza = 0; rudisha 1; }
+    kama (k == MK_VT_KITABU) { maktaba_kitabu = hoja; maktaba_sura = 0; maktaba_kitabu_ndani = 0; maktaba_aya_ya_kwanza = 0; rudisha 1; }
+    kama (k == MK_VT_SURA) { maktaba_sura = maktaba_sura + hoja; maktaba_aya_ya_kwanza = 0; kama (maktaba_sura < 0) { maktaba_sura = 0; } rudisha 1; }
+    kama (k == MK_VT_KITABU_NDANI) { maktaba_kitabu_ndani = maktaba_kitabu_ndani + hoja; maktaba_sura = 0; maktaba_aya_ya_kwanza = 0; kama (maktaba_kitabu_ndani < 0) { maktaba_kitabu_ndani = 0; } rudisha 1; }
+    kama (k == MK_VT_UKURASA) {
+        kama (hoja < 0) { maktaba_aya_ya_kwanza = maktaba_aya_ya_kwanza - 8; kama (maktaba_aya_ya_kwanza < 0) { maktaba_aya_ya_kwanza = 0; } }
+        sivyo { maktaba_aya_ya_kwanza = hoja; }
+        rudisha 1;
+    }
+    kama (k == MK_VT_FAHARASA) { maktaba_kitabu_ndani = hoja; maktaba_sura = 0; maktaba_aya_ya_kwanza = 0; rudisha 1; }
     kama (k == MK_VT_MSHAURI) { maktaba_mshauri_anza(g); rudisha 1; }
     kama (k == MK_VT_DINI || k == MK_VT_KATAZA) {
         TaifaMfumo* tm = mchezo_pata_taifa(g);
