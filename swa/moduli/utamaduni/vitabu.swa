@@ -1,0 +1,461 @@
+husisha { moduli/utamaduni/tamaduni.swa }
+
+// vitabu.swa -- vitabu vya dunia: maandiko ya kila imani na kitabu cha kila
+// itikadi. Kila kitabu huzalishwa kwa mbegu ya dunia: jina na umbo lake,
+// sura zenye mada, aya za masimulizi na aya za MAFUNDISHO. Fundisho ni kanuni
+// yenye kigezo (aina FUNDISHO_*, siasa/hati.swa) inayolingana na vifungu vya
+// katiba: dola la kidini la imani hiyo huunda katiba yake kwa mafundisho ya
+// kitabu chake (hati_fuata_maandiko), na kila kifungu hukumbuka aya yake.
+//
+// Hakuna kitabu kilicho "sahihi" kwa msimbo: misimamo ya kitabu hutoka kwenye
+// mihimili mitano -- ya itikadi (itikadi_msimamo) au ya imani (kwa mbegu) --
+// na mafundisho hufuata misimamo hiyo.
+//
+// Vitabu 0..7 ni maandiko ya imani; 8.. ni vitabu vya itikadi (vilivyozaliwa
+// kufikia mwaka wa mchezo).
+
+n64 VT_IMANI = 8;
+n64 VT_JUU = 30;                // 8 + ITIKADI_IDADI
+
+n32 vt_ni_imani(n64 k) { rudisha k < VT_IMANI; }
+n64 vt_itikadi(n64 k) { rudisha k - VT_IMANI; }
+
+n64 vt_mbegu(n64 k) { rudisha tm_mbegu_ya_dunia() * 97 + k * 131 + 7; }
+
+n64 vt_nasibu(n64 k, n64 chumvi) { rudisha dola_nasibu(vt_mbegu(k) + chumvi * 7919, 9300 + chumvi % 97); }
+
+// Je, kitabu kipo kufikia mwaka huu? (itikadi zilizozaliwa tu)
+n32 vt_kipo(n64 k, n64 mwaka) {
+    kama (k < 0 || k >= VT_IMANI + ITIKADI_IDADI) { rudisha 0; }
+    kama (vt_ni_imani(k)) { rudisha 1; }
+    n64 i = vt_itikadi(k);
+    kama (i == ITIKADI_HURU || i == ITIKADI_KATI) { rudisha 0; }
+    rudisha itikadi_mwaka(i) <= mwaka;
+}
+
+// Msimamo wa kitabu kwenye mhimili m (-100..100).
+n64 vt_mhimili(n64 k, n64 m) {
+    kama (vt_ni_imani(k) == 0) { rudisha itikadi_msimamo(vt_itikadi(k), m); }
+    n64 r = vt_nasibu(k, 10 + m) % 121 - 60;
+    kama (m == MHIMILI_MILA) { r = 40 + vt_nasibu(k, 15) % 61; }
+    rudisha r;
+}
+
+// ---------- jina, mwandishi, mwaka ----------
+
+w0 vt_mzizi(n64 k, n8* nje) {
+    kama (vt_ni_imani(k)) { tm_mzizi(nje, tm_mbegu_ya_dunia() * 53 + k * 11 + 9); rudisha; }
+    tm_mzizi(nje, vt_mbegu(k) * 3 + 1);
+}
+
+// Jina la imani au itikadi ambayo kitabu ni chake.
+w0 vt_wafuasi_jina(n64 k, n8* nje, n64 uwezo) {
+    kama (vt_ni_imani(k)) { tm_jina_la_imani(k, nje, uwezo); rudisha; }
+    nakili_mfuatano(nje, itikadi_jina(vt_itikadi(k)));
+}
+
+w0 vt_jina(n64 k, n8* nje, n64 uwezo) {
+    n8 m[32];
+    vt_mzizi(k, m);
+    n64 umbo = vt_nasibu(k, 1) % 8;
+    kama (vt_ni_imani(k)) {
+        kama (umbo == 0) { mfuatano_umbiza(nje, uwezo, ui("The Book of %s"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 1) { mfuatano_umbiza(nje, uwezo, ui("The Sayings of %s"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 2) { mfuatano_umbiza(nje, uwezo, ui("The %s Codex"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 3) { mfuatano_umbiza(nje, uwezo, ui("The Hymns of %s"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 4) { mfuatano_umbiza(nje, uwezo, ui("The Teachings of %s"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 5) { mfuatano_umbiza(nje, uwezo, ui("The Scroll of %s"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 6) { mfuatano_umbiza(nje, uwezo, ui("The %s Psalter"), m, 0, 0, 0, 0, 0); }
+        kama (umbo == 7) { mfuatano_umbiza(nje, uwezo, ui("The Words of %s"), m, 0, 0, 0, 0, 0); }
+        rudisha;
+    }
+    n8* it = itikadi_jina(vt_itikadi(k));
+    kama (umbo % 4 == 0) { mfuatano_umbiza(nje, uwezo, ui("The %s Manifesto"), it, 0, 0, 0, 0, 0); }
+    kama (umbo % 4 == 1) { mfuatano_umbiza(nje, uwezo, ui("Principles of %s"), it, 0, 0, 0, 0, 0); }
+    kama (umbo % 4 == 2) { mfuatano_umbiza(nje, uwezo, ui("On %s"), it, 0, 0, 0, 0, 0); }
+    kama (umbo % 4 == 3) { mfuatano_umbiza(nje, uwezo, ui("The Case for %s"), it, 0, 0, 0, 0, 0); }
+}
+
+// Mwandishi au nabii.
+w0 vt_mwandishi(n64 k, n8* nje, n64 uwezo) {
+    n8 a[32];
+    n8 b[32];
+    tm_mzizi(a, vt_mbegu(k) * 5 + 2);
+    tm_mzizi(b, vt_mbegu(k) * 5 + 3);
+    mfuatano_umbiza(nje, uwezo, "%s %s", a, b, 0, 0, 0, 0);
+}
+
+// Mwaka kitabu kilipoandikwa.
+n64 vt_mwaka(n64 k) {
+    kama (vt_ni_imani(k)) { rudisha 0 - 600 + vt_nasibu(k, 2) % 2100; }
+    n64 m = itikadi_mwaka(vt_itikadi(k));
+    kama (m == 0) { m = 1650 + vt_nasibu(k, 2) % 120; }
+    rudisha m + vt_nasibu(k, 3) % 9;
+}
+
+// ---------- muundo: sura na aya ----------
+
+n64 vt_sura(n64 k) { rudisha 5 + vt_nasibu(k, 4) % 3; }
+
+n64 vt_aya_idadi(n64 k, n64 c) { rudisha 5 + (vt_nasibu(k, 20 + c)) % 3; }
+
+// Mada ya sura c (faharisi ya mada).
+n64 VT_MADA = 9;
+n64 vt_mada_ya_sura(n64 k, n64 c) { rudisha (c + vt_nasibu(k, 5)) % VT_MADA; }
+
+n8* vt_mada_jina(n64 k, n64 mada) {
+    kama (vt_ni_imani(k)) {
+        kama (mada == 0) { rudisha ui("Of the Beginning"); }
+        kama (mada == 1) { rudisha ui("Of Rule and the Council"); }
+        kama (mada == 2) { rudisha ui("Of Law and Trade"); }
+        kama (mada == 3) { rudisha ui("Of the Household"); }
+        kama (mada == 4) { rudisha ui("Of War and Peace"); }
+        kama (mada == 5) { rudisha ui("Of the Stranger"); }
+        kama (mada == 6) { rudisha ui("Of Feasts and Fasts"); }
+        kama (mada == 7) { rudisha ui("Of the Land"); }
+        rudisha ui("Of the End of Days");
+    }
+    kama (mada == 0) { rudisha ui("On History"); }
+    kama (mada == 1) { rudisha ui("On the State"); }
+    kama (mada == 2) { rudisha ui("On Property and Trade"); }
+    kama (mada == 3) { rudisha ui("On Labour"); }
+    kama (mada == 4) { rudisha ui("On War"); }
+    kama (mada == 5) { rudisha ui("On the Nation"); }
+    kama (mada == 6) { rudisha ui("On Liberty"); }
+    kama (mada == 7) { rudisha ui("On the Land"); }
+    rudisha ui("On the Future");
+}
+
+// ---------- mafundisho ----------
+
+// Kigezo cha fundisho kutoka misimamo ya kitabu.
+n64 vt_kigezo(n64 k, n64 aina) {
+    n64 uhuru = vt_mhimili(k, MHIMILI_UHURU);
+    n64 usawa = vt_mhimili(k, MHIMILI_USAWA);
+    n64 mamlaka = vt_mhimili(k, MHIMILI_MAMLAKA);
+    n64 mila = vt_mhimili(k, MHIMILI_MILA);
+    n64 taifa = vt_mhimili(k, MHIMILI_TAIFA);
+    kama (aina == FUNDISHO_MTAWALA) {
+        kama (mamlaka + mila > 110) { rudisha 0; }           // urithi
+        kama (usawa + uhuru > 90) { rudisha 1; }             // wananchi
+        rudisha 2;                                           // baraza
+    }
+    kama (aina == FUNDISHO_HABARI) { kama (uhuru > 0) { rudisha 1; } rudisha 0; }
+    kama (aina == FUNDISHO_VYAMA) { kama (uhuru > 20 && mamlaka < 50) { rudisha 1; } rudisha 0; }
+    kama (aina == FUNDISHO_JESHI) { kama (taifa <= 0) { rudisha 0; } rudisha (taifa * 36) / 100; }
+    kama (aina == FUNDISHO_MAHAKAMA) { kama (mila > 60) { rudisha 1; } rudisha 0; }
+    kama (aina == FUNDISHO_MALI) { kama (usawa > 50) { rudisha 1; } rudisha 0; }   // 1 ya pamoja
+    kama (aina == FUNDISHO_RIBA) { kama (mila > 50 || usawa > 70) { rudisha 1; } rudisha 0; }
+    kama (aina == FUNDISHO_ZAKA) { kama (vt_ni_imani(k) == 0) { rudisha 0; } rudisha 5 + (mila * 10) / 100; }
+    kama (aina == FUNDISHO_MGENI) { kama (taifa > 50) { rudisha 0; } rudisha 1; }  // 1 hulindwa
+    kama (aina == FUNDISHO_SIKUKUU) { rudisha 3 + vt_nasibu(k, 30) % 9; }
+    kama (aina == FUNDISHO_IMANI) { kama (mila > 70 && uhuru < 0) { rudisha 0; } rudisha 1; }  // 1 imani nyingine zinavumiliwa
+    kama (aina == FUNDISHO_BARAZA) { rudisha 5 + vt_nasibu(k, 31) % 8; }
+    rudisha 0;
+}
+
+// Je, kitabu hiki kina fundisho la aina hii? (maandiko yote yana zaka,
+// sikukuu, imani; vitabu vya itikadi vina mali, vyama, habari...)
+n32 vt_ina_fundisho(n64 k, n64 aina) {
+    kama (aina == FUNDISHO_KURA) { rudisha 0; }
+    kama (vt_ni_imani(k)) { rudisha aina != FUNDISHO_VYAMA && aina != FUNDISHO_HABARI; }
+    rudisha aina != FUNDISHO_ZAKA && aina != FUNDISHO_SIKUKUU && aina != FUNDISHO_IMANI && aina != FUNDISHO_MAHAKAMA;
+}
+
+// Sura ambayo fundisho huwekwa (kwa mada inayolingana).
+n64 vt_mada_ya_fundisho(n64 aina) {
+    kama (aina == FUNDISHO_MTAWALA || aina == FUNDISHO_BARAZA || aina == FUNDISHO_VYAMA || aina == FUNDISHO_HABARI) { rudisha 1; }
+    kama (aina == FUNDISHO_MALI || aina == FUNDISHO_RIBA || aina == FUNDISHO_ZAKA) { rudisha 2; }
+    kama (aina == FUNDISHO_JESHI) { rudisha 4; }
+    kama (aina == FUNDISHO_MGENI) { rudisha 5; }
+    kama (aina == FUNDISHO_SIKUKUU || aina == FUNDISHO_IMANI) { rudisha 6; }
+    kama (aina == FUNDISHO_MAHAKAMA) { rudisha 2; }
+    rudisha 7;
+}
+
+// Sura yenye mada fulani, au ya karibu zaidi.
+n64 vt_sura_ya_mada(n64 k, n64 mada) {
+    n64 c = 0;
+    wakati (c < vt_sura(k)) { kama (vt_mada_ya_sura(k, c) == mada) { rudisha c; } c = c + 1; }
+    rudisha 1 + mada % (vt_sura(k) - 1);
+}
+
+// Fundisho lililo kwenye aya (c, v), au -1. Aya 1 ya kila sura ni masimulizi.
+n64 vt_fundisho_la_aya(n64 k, n64 c, n64 v) {
+    kama (v == 0) { rudisha 0 - 1; }
+    n64 nafasi = 1;
+    n64 a = 0;
+    wakati (a < FUNDISHO_AINA) {
+        kama (vt_ina_fundisho(k, a) && vt_sura_ya_mada(k, vt_mada_ya_fundisho(a)) == c) {
+            kama (nafasi == v) { rudisha a; }
+            nafasi = nafasi + 2;            // fundisho, kisha aya ya masimulizi
+        }
+        a = a + 1;
+    }
+    rudisha 0 - 1;
+}
+
+// Mahali pa fundisho: sura * 100 + aya (kwa nambari za mtumiaji: +1), au -1.
+n64 vt_mahali(n64 k, n64 aina) {
+    kama (vt_ina_fundisho(k, aina) == 0) { rudisha 0 - 1; }
+    n64 c = vt_sura_ya_mada(k, vt_mada_ya_fundisho(aina));
+    n64 v = 1;
+    wakati (v < 12) { kama (vt_fundisho_la_aya(k, c, v) == aina) { rudisha c * 100 + v; } v = v + 1; }
+    rudisha 0 - 1;
+}
+
+// Idadi ya aya za sura (mafundisho yakizidi, sura hurefuka).
+n64 vt_aya_za_sura(n64 k, n64 c) {
+    n64 n = vt_aya_idadi(k, c);
+    n64 v = 1;
+    wakati (v < 12) { kama (vt_fundisho_la_aya(k, c, v) >= 0 && v + 2 > n) { n = v + 2; } v = v + 1; }
+    rudisha n;
+}
+
+// Maandishi ya fundisho (kwa sauti ya maandiko au ya hoja ya kisiasa).
+w0 vt_fundisho_maandishi(n64 k, n64 aina, n64 p, n8* nje, n64 uwezo) {
+    n32 dini = vt_ni_imani(k);
+    n8 m[32];
+    vt_mzizi(k, m);
+    kama (aina == FUNDISHO_MTAWALA) {
+        kama (p == 0 && dini) { nakili_mfuatano(nje, ui("The crown passes from parent to child, as the rain passes from cloud to field; let no one break the line.")); }
+        kama (p == 0 && dini == 0) { nakili_mfuatano(nje, ui("Authority is an inheritance: a nation is held together by a house that rules it from one generation to the next.")); }
+        kama (p == 1 && dini) { nakili_mfuatano(nje, ui("The ruler is lent to the people, and the people may take back what they lent.")); }
+        kama (p == 1 && dini == 0) { nakili_mfuatano(nje, ui("No power is lawful that the people have not chosen and cannot remove.")); }
+        kama (p == 2 && dini) { mfuatano_umbiza(nje, uwezo, ui("No one shall rule alone; the council of the faithful shall choose who sits on the throne of %s."), m, 0, 0, 0, 0, 0); }
+        kama (p == 2 && dini == 0) { nakili_mfuatano(nje, ui("Leadership belongs to a disciplined council, not to one man and not to the crowd.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_BARAZA) {
+        kama (dini) { mfuatano_umbiza(nje, uwezo, ui("Let %d elders sit beside every throne, and let no decree pass that they have not heard."), p, 0, 0, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(nje, uwezo, ui("A council of %d shall watch over those who govern and answer to the movement."), p, 0, 0, 0, 0, 0); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_HABARI) {
+        kama (p == 1) { nakili_mfuatano(nje, ui("Let every opinion be printed; a government that fears the printing press has already lost the argument.")); }
+        sivyo { nakili_mfuatano(nje, ui("Words are weapons: what is printed must serve the common cause, and what harms it must be stopped.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_VYAMA) {
+        kama (p == 1) { nakili_mfuatano(nje, ui("Many parties are the nation's lungs; to silence them is to stop its breath.")); }
+        sivyo { nakili_mfuatano(nje, ui("Faction divides; one movement shall speak for the whole people.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_JESHI) {
+        kama (p == 0 && dini) { nakili_mfuatano(nje, ui("Beat no drum for war; the spear that is never lifted is never stained.")); }
+        kama (p == 0 && dini == 0) { nakili_mfuatano(nje, ui("No citizen shall be compelled to bear arms for the ambitions of the state.")); }
+        kama (p > 0 && dini) { mfuatano_umbiza(nje, uwezo, ui("Every grown son and daughter owes %d months to the guard of the gate."), p, 0, 0, 0, 0, 0); }
+        kama (p > 0 && dini == 0) { mfuatano_umbiza(nje, uwezo, ui("Every citizen owes the nation %d months under arms; a people that will not defend itself will be ruled by others."), p, 0, 0, 0, 0, 0); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_MAHAKAMA) {
+        kama (p == 1) { nakili_mfuatano(nje, ui("Let the faithful be judged by the faithful, by the law that was given, and not by strangers' codes.")); }
+        sivyo { nakili_mfuatano(nje, ui("The judge of the market and the judge of the temple shall be one and the same.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_MALI) {
+        kama (p == 1 && dini) { nakili_mfuatano(nje, ui("The field belongs to those who plough it together; no one shall fence the common land.")); }
+        kama (p == 1 && dini == 0) { nakili_mfuatano(nje, ui("The land, the mills and the mines shall belong to those who work them, held in common.")); }
+        kama (p == 0 && dini) { nakili_mfuatano(nje, ui("Move not your neighbour's boundary stone; what a man has built is his.")); }
+        kama (p == 0 && dini == 0) { nakili_mfuatano(nje, ui("Property honestly gained is the ground of all liberty, and the state shall not take it.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_RIBA) {
+        kama (p == 1) { nakili_mfuatano(nje, ui("The lender who takes back more than he gave has stolen.")); }
+        sivyo { nakili_mfuatano(nje, ui("Let capital find its price freely, as grain does in the market.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_ZAKA) { mfuatano_umbiza(nje, uwezo, ui("Let one part in %d of every harvest go to the granaries of the faithful."), 100 / p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == FUNDISHO_MGENI) {
+        kama (p == 1 && dini) { nakili_mfuatano(nje, ui("The stranger at your gate is your brother; give him water and a name.")); }
+        kama (p == 1 && dini == 0) { nakili_mfuatano(nje, ui("Those who come to live and work among us shall share our rights.")); }
+        kama (p == 0 && dini) { nakili_mfuatano(nje, ui("Keep the gate; the stranger eats the bread meant for your children.")); }
+        kama (p == 0 && dini == 0) { nakili_mfuatano(nje, ui("The nation belongs to its own; citizenship is a birthright, not a purchase.")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_SIKUKUU) { mfuatano_umbiza(nje, uwezo, ui("Keep %d holy days each year, when no work is done and no market opens."), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == FUNDISHO_IMANI) {
+        kama (p == 1) { nakili_mfuatano(nje, ui("Let each kneel where his fathers knelt; no one is won by the sword.")); }
+        sivyo { nakili_mfuatano(nje, ui("There is one truth; let no other altar stand within our borders.")); }
+        rudisha;
+    }
+    nje[0] = 0;
+}
+
+// Lebo ya fundisho: "OFFICE · ruler chosen by the faithful's council".
+w0 vt_fundisho_lebo(n64 aina, n64 p, n8* nje, n64 uwezo) {
+    kama (aina == FUNDISHO_MTAWALA) {
+        kama (p == 0) { nakili_mfuatano(nje, ui("OFFICE  ·  hereditary head of state")); }
+        kama (p == 1) { nakili_mfuatano(nje, ui("OFFICE  ·  head of state chosen by the people")); }
+        kama (p == 2) { nakili_mfuatano(nje, ui("OFFICE  ·  head of state chosen by a council")); }
+        rudisha;
+    }
+    kama (aina == FUNDISHO_BARAZA) { mfuatano_umbiza(nje, uwezo, ui("OFFICE  ·  a council of %d beside the head of state"), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == FUNDISHO_HABARI) { kama (p) { nakili_mfuatano(nje, ui("RIGHT  ·  a free press")); } sivyo { nakili_mfuatano(nje, ui("LAW  ·  the press is controlled")); } rudisha; }
+    kama (aina == FUNDISHO_VYAMA) { kama (p) { nakili_mfuatano(nje, ui("RIGHT  ·  many parties")); } sivyo { nakili_mfuatano(nje, ui("LAW  ·  a single party")); } rudisha; }
+    kama (aina == FUNDISHO_JESHI) { kama (p) { mfuatano_umbiza(nje, uwezo, ui("DUTY  ·  %d months of military service"), p, 0, 0, 0, 0, 0); } sivyo { nakili_mfuatano(nje, ui("RIGHT  ·  no conscription")); } rudisha; }
+    kama (aina == FUNDISHO_MAHAKAMA) { kama (p) { nakili_mfuatano(nje, ui("COURTS  ·  religious courts")); } sivyo { nakili_mfuatano(nje, ui("COURTS  ·  one law for all")); } rudisha; }
+    kama (aina == FUNDISHO_MALI) { kama (p) { nakili_mfuatano(nje, ui("LAW  ·  property held in common")); } sivyo { nakili_mfuatano(nje, ui("RIGHT  ·  private property")); } rudisha; }
+    kama (aina == FUNDISHO_RIBA) { kama (p) { nakili_mfuatano(nje, ui("LAW  ·  lending at interest forbidden")); } sivyo { nakili_mfuatano(nje, ui("LAW  ·  free lending")); } rudisha; }
+    kama (aina == FUNDISHO_ZAKA) { mfuatano_umbiza(nje, uwezo, ui("TAX  ·  a religious tithe of %d%%"), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == FUNDISHO_MGENI) { kama (p) { nakili_mfuatano(nje, ui("RIGHT  ·  foreigners protected")); } sivyo { nakili_mfuatano(nje, ui("LAW  ·  citizenship by birth only")); } rudisha; }
+    kama (aina == FUNDISHO_SIKUKUU) { mfuatano_umbiza(nje, uwezo, ui("CALENDAR  ·  %d holy days"), p, 0, 0, 0, 0, 0); rudisha; }
+    kama (aina == FUNDISHO_IMANI) { kama (p) { nakili_mfuatano(nje, ui("RIGHT  ·  other faiths tolerated")); } sivyo { nakili_mfuatano(nje, ui("LAW  ·  other faiths forbidden")); } rudisha; }
+    nje[0] = 0;
+}
+
+// Aya ya masimulizi (kwa vipande vinavyochaguliwa kwa mbegu).
+w0 vt_simulizi(n64 k, n64 c, n64 v, n8* nje, n64 uwezo) {
+    // kila aya ya sura moja huchukua kipande tofauti (hatua 3 ni tasa kwa 8 na 6)
+    n64 r = vt_nasibu(k, 100 + c * 13) + v * 7;       // 7 ni tasa kwa 8 na 10
+    n8 m[32];
+    vt_mzizi(k, m);
+    n8 mahali[32];
+    tm_mzizi(mahali, vt_mbegu(k) + c * 31 + v * 7);
+    kama (vt_ni_imani(k)) {
+        n64 a = r % 8;
+        kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("Before the first rain the people were scattered, and the elders gathered them by the river %s."), mahali, 0, 0, 0, 0, 0); }
+        kama (a == 1) { mfuatano_umbiza(nje, uwezo, ui("And %s went up the mountain for forty days, and came down with nothing in his hands but the words."), m, 0, 0, 0, 0, 0); }
+        kama (a == 2) { nakili_mfuatano(nje, ui("The proud city fell in a single night, and those who remembered the law were spared.")); }
+        kama (a == 3) { mfuatano_umbiza(nje, uwezo, ui("In %s the wells were dry for seven years, until the people kept the fast."), mahali, 0, 0, 0, 0, 0); }
+        kama (a == 4) { nakili_mfuatano(nje, ui("Whoever hears these words and keeps them is like a house built on stone.")); }
+        kama (a == 5) { nakili_mfuatano(nje, ui("The child asked why the stars do not fall, and the teacher said: because they keep their place.")); }
+        kama (a == 6) { mfuatano_umbiza(nje, uwezo, ui("So the tribes of %s made a covenant, and set a stone to witness it."), mahali, 0, 0, 0, 0, 0); }
+        kama (a == 7) { nakili_mfuatano(nje, ui("Blessed is the hand that feeds the hungry before it feeds itself.")); }
+        rudisha;
+    }
+    n64 a = r % 10;
+    kama (a == 6) { nakili_mfuatano(nje, ui("Those who say nothing can change have usually done well from things as they are.")); }
+    kama (a == 7) { mfuatano_umbiza(nje, uwezo, ui("The workshops of %s taught more about the state than any lecture hall."), mahali, 0, 0, 0, 0, 0); }
+    kama (a == 8) { nakili_mfuatano(nje, ui("Order without justice is a cage; justice without order is a storm.")); }
+    kama (a == 9) { nakili_mfuatano(nje, ui("We do not ask for gratitude from the future, only that it remember the price.")); }
+    kama (a == 0) { mfuatano_umbiza(nje, uwezo, ui("The history of %s has been the history of those who held power and those who did not."), mahali, 0, 0, 0, 0, 0); }
+    kama (a == 1) { nakili_mfuatano(nje, ui("Every institution was made by people, and what people made, people may remake.")); }
+    kama (a == 2) { nakili_mfuatano(nje, ui("A nation is judged by how it treats those who have least to bargain with.")); }
+    kama (a == 3) { mfuatano_umbiza(nje, uwezo, ui("The events of %s showed what follows when the old order loses its nerve."), mahali, 0, 0, 0, 0, 0); }
+    kama (a == 4) { nakili_mfuatano(nje, ui("Ideas are not refuted by force; they are only postponed.")); }
+    kama (a == 5) { nakili_mfuatano(nje, ui("What we propose is not a dream but a programme, and a programme can be carried out.")); }
+}
+
+// Maandishi ya aya yoyote; *fundisho hupata aina ya fundisho au -1.
+w0 vt_aya(n64 k, n64 c, n64 v, n8* nje, n64 uwezo, n64* fundisho) {
+    n64 a = vt_fundisho_la_aya(k, c, v);
+    *fundisho = a;
+    kama (a >= 0) { vt_fundisho_maandishi(k, a, vt_kigezo(k, a), nje, uwezo); rudisha; }
+    vt_simulizi(k, c, v, nje, uwezo);
+}
+
+// ---------- shule za tafsiri na historia ya maandishi ----------
+
+w0 vt_shule(n64 k, n64 s, n8* nje, n64 uwezo) {
+    n64 r = vt_nasibu(k, 40 + s) % 6;
+    n8* sifa = ui("Strict");
+    kama (r == 1) { sifa = ui("River"); }
+    kama (r == 2) { sifa = ui("Old"); }
+    kama (r == 3) { sifa = ui("Reformed"); }
+    kama (r == 4) { sifa = ui("Mountain"); }
+    kama (r == 5) { sifa = ui("Open"); }
+    kama (s == 1 && r == vt_nasibu(k, 40) % 6) { sifa = ui("Reformed"); }
+    mfuatano_umbiza(nje, uwezo, ui("the %s school"), sifa, 0, 0, 0, 0, 0);
+}
+
+// Hisa ya shule ya kwanza (asilimia).
+n64 vt_shule_hisa(n64 k) { rudisha 45 + vt_nasibu(k, 44) % 35; }
+
+// Matukio ya historia ya maandishi (i = 0..2). Hurudisha mwaka.
+n64 vt_historia(n64 k, n64 i, n8* nje, n64 uwezo) {
+    n64 mw = vt_mwaka(k);
+    n8 mahali[32];
+    tm_mzizi(mahali, vt_mbegu(k) * 11 + i);
+    kama (i == 0) { mfuatano_umbiza(nje, uwezo, ui("Written down at %s"), mahali, 0, 0, 0, 0, 0); rudisha mw; }
+    n64 baadaye = mw + 30 + vt_nasibu(k, 50 + i) % 200;
+    kama (vt_ni_imani(k) == 0) { baadaye = mw + 2 + vt_nasibu(k, 50 + i) % 30; }
+    kama (i == 1) {
+        n8 s[64];
+        vt_shule(k, 1, s, 64);
+        mfuatano_umbiza(nje, uwezo, ui("A commentary by %s breaks with the first reading"), s, 0, 0, 0, 0, 0);
+        rudisha baadaye;
+    }
+    mfuatano_umbiza(nje, uwezo, ui("A council at %s fixes the text as it is read today"), mahali, 0, 0, 0, 0, 0);
+    rudisha baadaye + 40 + vt_nasibu(k, 60) % 60;
+}
+
+// ---------- wafuasi na ilipo sheria ----------
+
+// Idadi ya waumini (watu) wa imani k duniani, na mataifa ambayo ni wengi.
+n64 vt_waumini(Mchezo* g, n64 k, n64* mataifa_nje) {
+    *mataifa_nje = 0;
+    kama (vt_ni_imani(k) == 0 || tm_imani == 0) { rudisha 0; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 jumla = 0;
+    n64 t = 0;
+    wakati (t < tm->idadi && t < tm_mataifa) {
+        n64 h = tm_imani[t * TM_IMANI + k];
+        n64 watu = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t)->idadi_ya_watu;
+        jumla = jumla + (watu / 1000) * h / 100;
+        kama (tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI) == k) { *mataifa_nje = *mataifa_nje + 1; }
+        t = t + 1;
+    }
+    rudisha jumla;
+}
+
+// Imani kuu ya taifa t, au -1.
+n64 vt_imani_kuu(n64 t) {
+    kama (tm_imani == 0 || t < 0 || t >= tm_mataifa) { rudisha 0 - 1; }
+    n64 f = tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI);
+    kama (f == TM_BILA_IMANI) { rudisha 0 - 1; }
+    rudisha f;
+}
+
+// Weka mafundisho ya maandiko na imani kuu za mataifa kwenye majedwali ya
+// katiba (hati_fuata_maandiko huyasoma wakati wa kuzalisha katiba).
+w0 vt_tangaza_kwa_katiba(Mchezo* g) {
+    kama (hati_fundisho == 0) {
+        hati_fundisho = tenga(8 * VT_IMANI * FUNDISHO_AINA);
+        hati_fundisho_mahali = tenga(8 * VT_IMANI * FUNDISHO_AINA);
+        hati_imani_ya_taifa = tenga(8 * HATI_MATAIFA_JUU);
+    }
+    n64 k = 0;
+    wakati (k < VT_IMANI) {
+        n64 a = 0;
+        wakati (a < FUNDISHO_AINA) {
+            n64 b = k * FUNDISHO_AINA + a;
+            kama (vt_ina_fundisho(k, a)) { hati_fundisho[b] = vt_kigezo(k, a); hati_fundisho_mahali[b] = vt_mahali(k, a); }
+            sivyo { hati_fundisho[b] = 0 - 1; hati_fundisho_mahali[b] = 0 - 1; }
+            a = a + 1;
+        }
+        k = k + 1;
+    }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 t = 0;
+    wakati (t < HATI_MATAIFA_JUU) {
+        kama (t < tm->idadi) { hati_imani_ya_taifa[t] = vt_imani_kuu(t); } sivyo { hati_imani_ya_taifa[t] = 0 - 1; }
+        t = t + 1;
+    }
+}
+
+// "III:2" kutoka mahali (sura * 100 + aya, msingi 0).
+w0 vt_rejea(n64 mahali, n8* nje, n64 uwezo) {
+    kama (mahali < 0) { nakili_mfuatano(nje, "-"); rudisha; }
+    n8* rumi = "I";
+    n64 c = mahali / 100;
+    kama (c == 1) { rumi = "II"; }
+    kama (c == 2) { rumi = "III"; }
+    kama (c == 3) { rumi = "IV"; }
+    kama (c == 4) { rumi = "V"; }
+    kama (c == 5) { rumi = "VI"; }
+    kama (c == 6) { rumi = "VII"; }
+    kama (c == 7) { rumi = "VIII"; }
+    mfuatano_umbiza(nje, uwezo, "%s:%d", rumi, mahali % 100 + 1, 0, 0, 0, 0);
+}
+
+n8* vt_rumi(n64 c) {
+    kama (c == 0) { rudisha "I"; }
+    kama (c == 1) { rudisha "II"; }
+    kama (c == 2) { rudisha "III"; }
+    kama (c == 3) { rudisha "IV"; }
+    kama (c == 4) { rudisha "V"; }
+    kama (c == 5) { rudisha "VI"; }
+    kama (c == 6) { rudisha "VII"; }
+    rudisha "VIII";
+}

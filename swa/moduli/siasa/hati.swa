@@ -1326,6 +1326,7 @@ w0 hati_zalisha(Dola* d, Wahusika* w, n64 taifa) {
     hati_zalisha_mengine(d, w);
     hati_zalisha_majedwali(d, w, taifa);
     hati_panga_ibara();
+    hati_fuata_maandiko(d, taifa);
     w->idadi = idadi_kweli;
     kama (taifa == hati_taifa_la_mchezaji) { hati_rudia_historia(); }
 }
@@ -1526,6 +1527,72 @@ n8* utaratibu_jina(n64 u) {
     kama (u == UTARATIBU_CHAMA) { rudisha ui("by the congress of the ruling party"); }
     kama (u == UTARATIBU_KURA) { rudisha ui("by referendum of all citizens"); }
     rudisha ui("by the council of chiefs and governors");
+}
+
+// ---------- maandiko: mafundisho kama vifungu ----------
+// Vitabu vya imani (utamaduni/vitabu.swa) hutangaza mafundisho yao hapa:
+// hati_fundisho[f * FUNDISHO_AINA + aina] = kigezo (au -1), na mahali pake
+// (sura * 100 + aya). Dola la kidini huunda katiba yake kwa mafundisho ya
+// imani kuu ya taifa lake, na hati_chanzo[kifungu] hukumbuka aya:
+// (imani + 1) * 100000 + mahali.
+n64 FUNDISHO_MTAWALA = 0;       // 0 urithi, 1 wananchi, 2 baraza
+n64 FUNDISHO_HABARI = 1;        // 1 huru
+n64 FUNDISHO_VYAMA = 2;         // 1 vingi
+n64 FUNDISHO_KURA = 3;
+n64 FUNDISHO_JESHI = 4;         // miezi ya utumishi
+n64 FUNDISHO_MAHAKAMA = 5;      // 1 mahakama za dini
+n64 FUNDISHO_MALI = 6;          // 1 mali ya pamoja
+n64 FUNDISHO_RIBA = 7;          // 1 riba imekatazwa
+n64 FUNDISHO_ZAKA = 8;          // asilimia
+n64 FUNDISHO_MGENI = 9;         // 1 wageni hulindwa
+n64 FUNDISHO_SIKUKUU = 10;      // siku
+n64 FUNDISHO_IMANI = 11;        // 1 imani nyingine huvumiliwa
+n64 FUNDISHO_BARAZA = 12;       // viti vya baraza la wazee
+n64 FUNDISHO_AINA = 13;
+
+n64* hati_fundisho = 0;
+n64* hati_fundisho_mahali = 0;
+n64* hati_imani_ya_taifa = 0;
+n64* hati_chanzo = 0;
+
+// Kigezo cha fundisho la imani kuu ya taifa, au -1.
+n64 hati_fundisho_la(n64 taifa, n64 aina, n64* chanzo) {
+    *chanzo = 0;
+    kama (hati_fundisho == 0 || hati_imani_ya_taifa == 0 || taifa < 0 || taifa >= HATI_MATAIFA_JUU) { rudisha 0 - 1; }
+    n64 f = hati_imani_ya_taifa[taifa];
+    kama (f < 0) { rudisha 0 - 1; }
+    n64 b = f * FUNDISHO_AINA + aina;
+    kama (hati_fundisho[b] < 0) { rudisha 0 - 1; }
+    *chanzo = (f + 1) * 100000 + hati_fundisho_mahali[b];
+    rudisha hati_fundisho[b];
+}
+
+w0 hati_fuata_maandiko(Dola* d, n64 taifa) {
+    kama (hati_chanzo == 0) { hati_chanzo = tenga(8 * HATI_VIFUNGU_JUU); }
+    weka_sifuri(hati_chanzo, 8 * HATI_VIFUNGU_JUU);
+    kama (d->aina != DOLA_UTAWALA_WA_KIDINI) { rudisha; }
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* k = hati_pata(i);
+        n64 chanzo = 0;
+        n64 p = 0 - 1;
+        kama (k->aina == K_MKUU_UTEUZI) {
+            p = hati_fundisho_la(taifa, FUNDISHO_MTAWALA, &chanzo);
+            kama (p == 0) { k->p0 = 0; }
+            kama (p == 1) { k->p0 = 1; }
+            kama (p == 2) { k->p0 = 3; }
+        }
+        kama (k->aina == K_UHURU_HABARI) { p = hati_fundisho_la(taifa, FUNDISHO_HABARI, &chanzo); kama (p >= 0) { k->p0 = p; } }
+        kama (k->aina == K_VYAMA) { p = hati_fundisho_la(taifa, FUNDISHO_VYAMA, &chanzo); kama (p >= 0) { k->p0 = p; } }
+        kama (k->aina == K_LAZIMA_JESHI) { p = hati_fundisho_la(taifa, FUNDISHO_JESHI, &chanzo); kama (p >= 0) { k->p0 = p; } }
+        kama (k->aina == K_MAHAKAMA_MAALUM && k->mada == 4) {
+            p = hati_fundisho_la(taifa, FUNDISHO_MAHAKAMA, &chanzo);
+            kama (p == 1 && k->p0 < 5) { k->p0 = 5; }
+            kama (p == 0) { k->p0 = 0; }
+        }
+        kama (p >= 0) { hati_chanzo[i] = chanzo; }
+        i = i + 1;
+    }
 }
 
 // ---------- marekebisho ----------
