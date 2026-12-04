@@ -35,26 +35,110 @@ n64 sk_kufunga(n64 i, n64 nyuma) {
     rudisha c->historia[(sk_wiki(nyuma) + 1) % SOKO_WIKI];
 }
 
-// OHLC ya wiki `nyuma`: nje[0] kufungua, [1] juu, [2] chini, [3] kufunga.
-w0 sk_ohlc(n64 i, n64 nyuma, n64* nje) {
-    n64 o = sk_kufungua(i, nyuma);
-    n64 c = sk_kufunga(i, nyuma);
-    n64 tofauti = c - o;
-    kama (tofauti < 0) { tofauti = 0 - tofauti; }
-    // upana wa njia ya wiki: nusu ya badiliko na 0.6% ya bei
-    n64 upana = tofauti / 2 + (o * 60) / 10000;
+// ---------- siku za biashara ----------
+//
+// Kila wiki ina siku 5 za biashara. Njia ya siku hutokana na kufungua na
+// kufunga halisi vya wiki (daraja: huanzia kufungua, huishia kufunga) na
+// mbegu ya kampuni na wiki, hivyo haihifadhiwi. Kila siku sehemu ya mwendo
+// hufuata mwendo wa soko la taifa siku hiyo (beta) na sehemu ni ya kampuni.
+n64 SK_SIKU = 5;
+
+// Kelele ya siku d ya wiki w: -1000..1000.
+n64 sk_kelele(n64 a, n64 w, n64 d, n64 chumvi) { rudisha dola_nasibu(a * 31 + w * 7919, chumvi + d) % 2001 - 1000; }
+
+// Njia ya daraja: nje[0..5] (nje[0] = 0 mwanzo, nje[5] = 0 mwisho), kwa elfu.
+w0 sk_daraja(n64 taifa, n64 i, n64 w, n64* nje) {
+    n64 jumla = 0;
+    n64 s[6];
+    s[0] = 0;
+    n64 d = 1;
+    wakati (d <= SK_SIKU) {
+        n64 soko = sk_kelele(taifa, w, d, 8100);
+        n64 hatua = soko;
+        kama (i >= 0) { hatua = (soko * 6) / 10 + (sk_kelele(i + 100000, w, d, 8200) * 8) / 10; }
+        jumla = jumla + hatua;
+        s[d] = jumla;
+        d = d + 1;
+    }
+    d = 0;
+    wakati (d <= SK_SIKU) { nje[d] = s[d] - (s[SK_SIKU] * d) / SK_SIKU; d = d + 1; }
+}
+
+// Kufunga kwa siku d (0..4) ya wiki yenye kufungua o na kufunga c.
+n64 sk_siku_kufunga(n64 o, n64 c, n64* njia, n64 d) {
+    kama (d >= SK_SIKU - 1) { rudisha c; }
+    n64 upana = (o * 90) / 10000 + (c - o) / 4;
+    kama (upana < 0) { upana = 0 - upana; }
+    kama (upana < (o * 50) / 10000) { upana = (o * 50) / 10000; }
+    n64 v = o + ((c - o) * (d + 1)) / SK_SIKU + (upana * njia[d + 1]) / 650;
+    kama (v < 1) { v = 1; }
+    rudisha v;
+}
+
+// OHLC na ujazo wa siku d (0..4) ya wiki `nyuma` ya kampuni i: nje[0..4].
+w0 sk_siku(n64 i, n64 nyuma, n64 d, n64* nje) {
+    Kampuni* c = soko_kampuni_pata(i);
     n64 w = sk_wiki(nyuma);
-    n64 r1 = dola_nasibu(i * 7 + w, 5300) % 1000;
-    n64 r2 = dola_nasibu(i * 11 + w, 5301) % 1000;
-    n64 juu = o;
-    kama (c > juu) { juu = c; }
-    n64 chini = o;
-    kama (c < chini) { chini = c; }
-    nje[0] = o;
-    nje[1] = juu + (upana * r1) / 1000;
-    nje[2] = chini - (upana * r2) / 1000;
+    n64 o = sk_kufungua(i, nyuma);
+    n64 cl = sk_kufunga(i, nyuma);
+    n64 njia[6];
+    sk_daraja(c->taifa, i, w, njia);
+    n64 fungua = o;
+    kama (d > 0) { fungua = sk_siku_kufunga(o, cl, njia, d - 1); }
+    n64 funga = sk_siku_kufunga(o, cl, njia, d);
+    n64 upana = (o * 40) / 10000 + 1;
+    n64 juu = fungua;
+    kama (funga > juu) { juu = funga; }
+    n64 chini = fungua;
+    kama (funga < chini) { chini = funga; }
+    nje[0] = fungua;
+    nje[1] = juu + (upana * (dola_nasibu(i * 13 + w, 8300 + d) % 1000)) / 1000;
+    nje[2] = chini - (upana * (dola_nasibu(i * 17 + w, 8400 + d) % 1000)) / 1000;
     kama (nje[2] < 1) { nje[2] = 1; }
-    nje[3] = c;
+    nje[3] = funga;
+    // ujazo: wiki hugawiwa siku kwa uzito
+    n64 jumla = 0;
+    n64 uzito = 0;
+    n64 k = 0;
+    wakati (k < SK_SIKU) {
+        n64 u = 2 + dola_nasibu(i * 19 + w, 8500 + k) % 6;
+        jumla = jumla + u;
+        kama (k == d) { uzito = u; }
+        k = k + 1;
+    }
+    nje[4] = (sk_ujazo(i, nyuma) * uzito) / jumla;
+}
+
+// OHLC na ujazo wa siku ya biashara `s` zilizopita (0 = siku ya mwisho).
+w0 sk_siku_nyuma(n64 i, n64 s, n64* nje) { sk_siku(i, s / SK_SIKU, SK_SIKU - 1 - s % SK_SIKU, nje); }
+
+// Kielezo cha taifa mwishoni mwa siku d ya wiki `nyuma`.
+n64 sk_kielezo_siku(n64 taifa, n64 nyuma, n64 d) {
+    n64 o = soko_kielezo_historia[taifa * SOKO_WIKI + sk_wiki(nyuma) % SOKO_WIKI];
+    n64 c = soko_kielezo[taifa];
+    kama (nyuma > 0) { c = soko_kielezo_historia[taifa * SOKO_WIKI + (sk_wiki(nyuma) + 1) % SOKO_WIKI]; }
+    n64 njia[6];
+    sk_daraja(taifa, 0 - 1, sk_wiki(nyuma), njia);
+    rudisha sk_siku_kufunga(o, c, njia, d);
+}
+
+// Siku (nambari ya kalenda) ya siku ya biashara d ya wiki `nyuma`.
+n64 sk_tarehe_ya_siku(Mchezo* g, n64 nyuma, n64 d) { rudisha tarehe_siku_ya_zamu(g->zamu_ya_sasa - nyuma) + d; }
+
+// OHLC ya wiki `nyuma` kutokana na siku zake: nje[0] kufungua, [1] juu, [2] chini, [3] kufunga.
+w0 sk_ohlc(n64 i, n64 nyuma, n64* nje) {
+    n64 s[5];
+    nje[0] = sk_kufungua(i, nyuma);
+    nje[3] = sk_kufunga(i, nyuma);
+    nje[1] = nje[0];
+    nje[2] = nje[0];
+    n64 d = 0;
+    wakati (d < SK_SIKU) {
+        sk_siku(i, nyuma, d, s);
+        kama (s[1] > nje[1]) { nje[1] = s[1]; }
+        kama (s[2] < nje[2]) { nje[2] = s[2]; }
+        d = d + 1;
+    }
 }
 
 // Sehemu za badiliko la wiki `nyuma` (alama za msingi): nje[0] soko la taifa,
@@ -122,6 +206,7 @@ n64 sk_habari(n64 i, n64 nyuma, n64* thamani) {
 // Juu na chini ya wiki 52 (senti).
 w0 sk_kiwango_cha_mwaka(n64 i, n64* juu, n64* chini) {
     n64 n = sk_zilizopo();
+    kama (n > SOKO_MWAKA) { n = SOKO_MWAKA; }
     n64 o[4];
     juu[0] = 0;
     chini[0] = 0;

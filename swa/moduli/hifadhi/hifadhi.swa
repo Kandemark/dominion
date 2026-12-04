@@ -28,7 +28,7 @@ husisha { moduli/soko/kina.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 9;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa
+n64 HIFADHI_TOLEO = 10;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -310,6 +310,59 @@ w0 hifadhi_soma_nguvu() {
     }
 }
 
+// Andika mduara wa historia: toleo 10 na kuendelea huandika wiki zote
+// SOKO_WIKI; matoleo ya zamani huandika mduara wa wiki 52 (wiki w kwenye w % 52).
+w0 hifadhi_andika_mduara(n64* a) {
+    kama (HIFADHI_TOLEO >= 10) {
+        n64 k = 0;
+        wakati (k < SOKO_WIKI) { mk_n64(a[k]); k = k + 1; }
+        rudisha;
+    }
+    n64 W = soko_wiki;
+    n64 j = 0;
+    wakati (j < 52) {
+        n64 nyuma = ((W - j) % 52 + 52) % 52;
+        n64 w = W - nyuma;
+        mk_n64(a[((w % SOKO_WIKI) + SOKO_WIKI) % SOKO_WIKI]);
+        j = j + 1;
+    }
+}
+
+// Urefu wa mduara wa historia kwenye faili inayosomwa: 52 kabla ya toleo 10.
+n64 hifadhi_urefu_wa_historia() {
+    kama (hifadhi_toleo_linalosomwa > 0 && hifadhi_toleo_linalosomwa < 10) { rudisha 52; }
+    rudisha SOKO_WIKI;
+}
+
+// Soma mduara wa historia (urefu wa faili) kwenye mduara wa SOKO_WIKI: wiki w
+// ilikuwa nafasi w % L, sasa ni w % SOKO_WIKI; wiki za zamani zaidi ya faili
+// hupata thamani ya zamani kabisa iliyopo. `weka` 0: soma tu.
+w0 hifadhi_soma_mduara(n64* a, n32 weka) {
+    n64 L = hifadhi_urefu_wa_historia();
+    kama (L == SOKO_WIKI) {
+        n64 k = 0;
+        wakati (k < L) { n64 v = mk_soma(); kama (weka) { a[k] = v; } k = k + 1; }
+        rudisha;
+    }
+    n64* zamani = tenga(8 * L);
+    n64 k = 0;
+    wakati (k < L) { zamani[k] = mk_soma(); k = k + 1; }
+    kama (weka) {
+        n64 W = soko_wiki;
+        k = 0;
+        wakati (k < SOKO_WIKI) {
+            n64 w = W - k;
+            n64 chanzo = w;
+            kama (k >= L) { chanzo = W - L + 1; }
+            n64 j = ((w % SOKO_WIKI) + SOKO_WIKI) % SOKO_WIKI;
+            n64 jz = ((chanzo % L) + L) % L;
+            a[j] = zamani[jz];
+            k = k + 1;
+        }
+    }
+    achilia zamani;
+}
+
 w0 hifadhi_andika_soko() {
     mk_n64(soko_wiki);
     mk_n64(soko_mataifa);
@@ -318,10 +371,10 @@ w0 hifadhi_andika_soko() {
         Sarafu2* s = soko_sarafu_ya(t);
         mk_n64(s->kiwango); mk_n64(s->nanga); mk_n64(s->kiwango_cha_nanga); mk_n64(s->akiba);
         n64 w = 0;
-        wakati (w < SOKO_WIKI) { mk_n64(s->historia[w]); w = w + 1; }
+        hifadhi_andika_mduara(s->historia);
         mk_n64(soko_kielezo[t]);
         w = 0;
-        wakati (w < SOKO_WIKI) { mk_n64(soko_kielezo_historia[t * SOKO_WIKI + w]); w = w + 1; }
+        hifadhi_andika_mduara(&soko_kielezo_historia[t * SOKO_WIKI]);
         t = t + 1;
     }
     // 8: makampuni yaliyoanzishwa baada ya mwanzo (hujengwa upya kabla ya bei zao)
@@ -335,7 +388,7 @@ w0 hifadhi_andika_soko() {
         Kampuni* c = soko_kampuni_pata(i);
         mk_n64(c->bei); mk_n64(c->bei_ya_wiki); mk_n64(c->ujazo); mk_n64(c->mmiliki); mk_n64(c->hisa);
         n64 w = 0;
-        wakati (w < SOKO_WIKI) { mk_n64(c->historia[w]); w = w + 1; }
+        hifadhi_andika_mduara(c->historia);
         i = i + 1;
     }
     mk_n64(soko_matajiri_idadi);
@@ -361,10 +414,10 @@ w0 hifadhi_soma_soko() {
         Sarafu2* s = soko_sarafu_ya(t);
         s->kiwango = mk_soma(); s->nanga = mk_soma(); s->kiwango_cha_nanga = mk_soma(); s->akiba = mk_soma();
         n64 w = 0;
-        wakati (w < SOKO_WIKI) { s->historia[w] = mk_soma(); w = w + 1; }
+        hifadhi_soma_mduara(s->historia, 1);
         soko_kielezo[t] = mk_soma();
         w = 0;
-        wakati (w < SOKO_WIKI) { soko_kielezo_historia[t * SOKO_WIKI + w] = mk_soma(); w = w + 1; }
+        hifadhi_soma_mduara(&soko_kielezo_historia[t * SOKO_WIKI], 1);
         t = t + 1;
     }
     hifadhi_rudisha_makampuni_ya_mwanzo();
@@ -376,11 +429,12 @@ w0 hifadhi_soma_soko() {
         kama (c == 0) {
             // kampuni isiyojulikana (faili haiendani): ruka thamani zake
             n64 r = 0;
-            wakati (r < 5 + SOKO_WIKI) { mk_soma(); r = r + 1; }
+            wakati (r < 5) { mk_soma(); r = r + 1; }
+            hifadhi_soma_mduara(0, 0);
         } sivyo {
             c->bei = mk_soma(); c->bei_ya_wiki = mk_soma(); c->ujazo = mk_soma(); c->mmiliki = mk_soma(); c->hisa = mk_soma();
             n64 w = 0;
-            wakati (w < SOKO_WIKI) { c->historia[w] = mk_soma(); w = w + 1; }
+            hifadhi_soma_mduara(c->historia, 1);
         }
         i = i + 1;
     }
@@ -620,16 +674,20 @@ w0 hifadhi_soma_utamaduni(Mchezo* g) {
 w0 hifadhi_andika_soko_kina() {
     n64 N = soko_mataifa;
     mk_n64(N);
-    hifadhi_safu_andika(soko_hisia_historia, N * SOKO_WIKI);
-    hifadhi_safu_andika(soko_mshtuko_historia, SEKTA_IDADI * SOKO_WIKI);
+    n64 q = 0;
+    wakati (q < N) { hifadhi_andika_mduara(&soko_hisia_historia[q * SOKO_WIKI]); q = q + 1; }
+    q = 0;
+    wakati (q < SEKTA_IDADI) { hifadhi_andika_mduara(&soko_mshtuko_historia[q * SOKO_WIKI]); q = q + 1; }
     hifadhi_safu_andika(soko_pochi_gawio, POCHI_NAFASI);
 }
 
 w0 hifadhi_soma_soko_kina(Mchezo* g) {
     n64 N = mk_soma();
     n32 sawa = N == mchezo_pata_taifa(g)->idadi && soko_hisia_historia != 0;
-    hifadhi_safu_soma(soko_hisia_historia, N * SOKO_WIKI, sawa);
-    hifadhi_safu_soma(soko_mshtuko_historia, SEKTA_IDADI * SOKO_WIKI, sawa);
+    n64 q = 0;
+    wakati (q < N) { kama (sawa) { hifadhi_soma_mduara(&soko_hisia_historia[q * SOKO_WIKI], 1); } sivyo { hifadhi_soma_mduara(0, 0); } q = q + 1; }
+    q = 0;
+    wakati (q < SEKTA_IDADI) { kama (sawa) { hifadhi_soma_mduara(&soko_mshtuko_historia[q * SOKO_WIKI], 1); } sivyo { hifadhi_soma_mduara(0, 0); } q = q + 1; }
     hifadhi_safu_soma(soko_pochi_gawio, POCHI_NAFASI, sawa);
 }
 
