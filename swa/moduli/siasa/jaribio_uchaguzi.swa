@@ -1,0 +1,66 @@
+husisha { moduli/siasa/uchaguzi.swa }
+
+// jaribio_uchaguzi.swa -- chaguzi kama katiba inavyoelekeza:
+//   1 viti vyote vya baraza hugawiwa (jumla = viti vya baraza)
+//   2 chama kilicho karibu zaidi na mtazamo wa wananchi hupata viti vingi zaidi
+//   3 dola la kibunge huunda serikali yenye wingi
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    tm_anza(g);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 lengo = 0 - 1;
+    n64 baraza = 0;
+    n64 t = 0;
+    wakati (t < tm->idadi && lengo < 0) {
+        Dola* d = skrini_siasa_dola(g, t);
+        kama (d != 0 && d->tawala == 0 && d->vyama >= 3 && (d->aina == DOLA_JAMHURI_YA_BUNGE || d->aina == DOLA_UFALME_WA_KATIBA)) {
+            n64 b = 0;
+            wakati (b < d->mabaraza) { kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA && lengo < 0) { lengo = t; baraza = b; } b = b + 1; }
+        }
+        t = t + 1;
+    }
+    kama (lengo < 0) { andika("SHINDWA: hakuna dola la kibunge lenye uchaguzi\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    Dola* d = skrini_siasa_dola(g, lengo);
+    // wananchi wanakubaliana kabisa na chama cha mwisho
+    n64 lengwa = d->vyama - 1;
+    n64 k = 0;
+    wakati (k < MIHIMILI) { tm_mtazamo[lengo * TM_MIHIMILI + k] = itikadi_msimamo(d->chama_itikadi[lengwa], k) * 100; k = k + 1; }
+    uchaguzi_fanya(d, lengo, baraza, 52);
+    n64 jumla = 0;
+    n64 bora = 0;
+    n64 c = 0;
+    wakati (c < d->vyama) {
+        n64 v = d->viti[baraza * DOLA_VYAMA_JUU + c];
+        jumla = jumla + v;
+        kama (v > d->viti[baraza * DOLA_VYAMA_JUU + bora]) { bora = c; }
+        c = c + 1;
+    }
+    kama (jumla != d->baraza_viti[baraza]) { andika("SHINDWA: viti %d kati ya %d\n", jumla, d->baraza_viti[baraza], 0, 0, 0, 0); rudisha 1; }
+    kama (d->chama_itikadi[bora] != d->chama_itikadi[lengwa]) { andika("SHINDWA: chama kilicho karibu na wananchi hakikushinda\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    n64 serikali = dola_viti_vya_serikali(d, baraza);
+    kama (serikali * 2 <= jumla) { andika("SHINDWA: serikali haina wingi (%d kati ya %d)\n", serikali, jumla, 0, 0, 0, 0); rudisha 1; }
+    // 4: marekebisho ya viti na namna hujenga baraza upya
+    hati_taifa_la_mchezaji = lengo;
+    Wahusika* w = wahusika_wa_taifa(lengo, d, dunia_taifa_mfumo_pata_kwa_faharisi(tm, lengo)->idadi_ya_watu);
+    hati_hakikisha(d, w, lengo);
+    n64 kf = 0 - 1;
+    n64 i = 0;
+    wakati (i < hati_idadi) { Kifungu* kk = hati_pata(i); kama (kk->aina == K_BARAZA && kk->mada == baraza) { kf = i; } i = i + 1; }
+    kama (kf < 0) { andika("SHINDWA: hakuna kifungu cha baraza\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    hati_tumia(d, kf, 0, 300, 60);
+    dola_fuata_katiba(d, lengo);
+    n64 jumla2 = 0;
+    c = 0;
+    wakati (c < d->vyama) { jumla2 = jumla2 + d->viti[baraza * DOLA_VYAMA_JUU + c]; c = c + 1; }
+    kama (d->baraza_viti[baraza] != 300 || jumla2 != 300) { andika("SHINDWA: viti baada ya marekebisho %d / %d\n", d->baraza_viti[baraza], jumla2, 0, 0, 0, 0); rudisha 1; }
+    hati_tumia(d, kf, 1, UTEUZI_KURITHI, 61);
+    dola_fuata_katiba(d, lengo);
+    kama (d->baraza_uteuzi[baraza] != UTEUZI_KURITHI) { andika("SHINDWA: namna ya baraza haikubadilika\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("uchaguzi: sawa, viti %d, serikali %d\n", jumla, serikali, 0, 0, 0, 0);
+    rudisha 0;
+}
