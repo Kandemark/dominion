@@ -51,6 +51,8 @@ n64* tm_badiliko_imani = 0;        // [t * 9 + f]
 n64* tm_fuata = 0;                 // [t * 4 + i] jamii zinazofuatwa kwenye historia
 n64* tm_historia = 0;              // [(t * 104 + w) * 6 + k] ushawishi (k=0) na hisa 5 (k=1..5)
 n64 tm_idadi = 0;
+n64* tm_imani_mihimili = 0;        // [f * 5 + k] misimamo ya imani f (-100..100), kutoka maandiko yake
+n32 tm_imani_mihimili_ipo = 0;
 n32 tm_imepakiwa = 0;
 n64 TM_VYANZO = 6;                 // utafiti, utajiri, utulivu, uhuru, uchakavu, machafuko
 
@@ -400,6 +402,24 @@ w0 tm_mtazamo_wiki(Mchezo* g, n64 t, n64* mpya) {
             q = q + 1;
         }
         kama (n > 0) { badiliko = badiliko + vuta / n; }
+        // imani za watu: mtazamo huelekea misimamo ya maandiko wanayoyafuata,
+        // kwa uwiano wa waumini (bila imani hawavutwi)
+        kama (tm_imani_mihimili_ipo) {
+            n64 jumla = 0;
+            n64 lengo = 0;
+            n64 f = 0;
+            wakati (f < TM_BILA_IMANI) {
+                n64 h = tm_imani[t * TM_IMANI + f];
+                lengo = lengo + h * tm_imani_mihimili[f * TM_MIHIMILI + k];
+                jumla = jumla + h;
+                f = f + 1;
+            }
+            kama (jumla > 0) {
+                lengo = (lengo / jumla) * 100;                      // -10000..10000
+                n64 uchaji = (jumla * 1000) / TM_KAMILI;              // 0..1000 sehemu ya waumini
+                badiliko = badiliko + ((lengo - v) * uchaji) / 400000;   // hadi 0.25% ya pengo kwa wiki
+            }
+        }
         badiliko = badiliko + dola_nasibu(t * 13 + k + tm_idadi * 5, 5150) % 21 - 10;
         mpya[t * TM_MIHIMILI + k] = tm_kati(v + badiliko, 0 - 10000, 10000);
         k = k + 1;
@@ -452,6 +472,9 @@ n64 tm_mvutano(Mchezo* g, n64 t) {
     kama (tm_haki(g, t, 28)) { kinga = kinga - 400; }
     kama (tm_haki(g, t, 29)) { kinga = kinga - 400; }
     n64 m = (wachache * kinga) / 1000;
+    // imani zinazolinda wageni hupunguza mvutano wa wachache (hadi theluthi); zaka husaidia maskini
+    m = m - (m * dola_imani_soma(dola_imani_mgeni, t)) / 3000;
+    m = m - dola_imani_soma(dola_imani_zaka, t) / 10;
     n64 fb = tm_imani[t * TM_IMANI + tm_kubwa(&tm_imani[t * TM_IMANI], TM_IMANI)];
     n64 mgawanyiko = (TM_KAMILI - fb) / 100;
     Dola* d = skrini_siasa_dola(g, t);

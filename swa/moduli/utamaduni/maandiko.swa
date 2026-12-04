@@ -243,10 +243,34 @@ w0 md_jina(n64 f, n64 chumvi, n8* nje) { tm_mzizi(nje, md_mbegu(f) * 3 + chumvi 
 w0 md_shujaa(n64 f, n64 b, n8* nje) { md_jina(f, 100 + b, nje); }
 // Mahali pa kitabu b.
 w0 md_mahali(n64 f, n64 b, n64 i, n8* nje) { md_jina(f, 300 + b * 5 + i % 5, nje); }
-// Watu wa imani (taifa la agano).
-w0 md_watu(n64 f, n8* nje) { md_jina(f, 7, nje); }
-// Adui wa kitabu b.
-w0 md_adui(n64 f, n64 b, n8* nje) { md_jina(f, 500 + b % 7, nje); }
+// Jamii ya kwanza ambayo imani yake ya jadi ni f (au -1).
+n64 md_jamii_ya_imani(n64 f, n64 ya) {
+    n64 j = 0;
+    n64 n = 0;
+    wakati (j < TM_JAMII) { kama (tm_imani_ya_jamii(j) == f) { kama (n == ya) { rudisha j; } n = n + 1; } j = j + 1; }
+    rudisha 0 - 1;
+}
+
+// Jina la jamii bila neno la mwisho la ziada: "the Kuko" -> "Kuko".
+w0 md_jamii_jina(n64 j, n8* nje) {
+    n8 s[64];
+    tm_jina_la_jamii(j, s, 64);
+    nakili_mfuatano(nje, s);
+}
+
+// Watu wa imani: jamii halisi ambayo imani ilizaliwa kwake.
+w0 md_watu(n64 f, n8* nje) {
+    n64 j = md_jamii_ya_imani(f, 0);
+    kama (j >= 0) { md_jamii_jina(j, nje); rudisha; }
+    md_jina(f, 7, nje);
+}
+// Adui wa kitabu b: jamii ya imani nyingine (majirani wa dunia hii).
+w0 md_adui(n64 f, n64 b, n8* nje) {
+    n64 j = (md_nasibu(f, 70, b) % TM_JAMII);
+    n64 hatua = 0;
+    wakati (hatua < TM_JAMII && tm_imani_ya_jamii(j) == f) { j = (j + 1) % TM_JAMII; hatua = hatua + 1; }
+    md_jamii_jina(j, nje);
+}
 // Mungu (jina la heshima).
 w0 md_mungu(n64 f, n8* nje) { md_jina(f, 1, nje); }
 

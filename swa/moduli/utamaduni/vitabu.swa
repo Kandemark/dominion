@@ -33,9 +33,44 @@ n32 vt_kipo(n64 k, n64 mwaka) {
     rudisha itikadi_mwaka(i) <= mwaka;
 }
 
+// Mizizi ya imani: misimamo ya maandiko ni wastani wa mitazamo ya mataifa
+// yanayoifuata (kwa uzito wa waumini), ikikazwa kidogo na kuelemea mila.
+// Huhesabiwa mara moja na kuhifadhiwa (maandiko hayabadiliki kila wiki).
+w0 vt_mizizi_hesabu() {
+    kama (tm_imani_mihimili == 0) { tm_imani_mihimili = tenga(8 * TM_IMANI * TM_MIHIMILI); }
+    kama (tm_imani == 0 || tm_mtazamo == 0 || tm_mataifa == 0) { rudisha; }
+    n64 f = 0;
+    wakati (f < TM_BILA_IMANI) {
+        n64 m = 0;
+        wakati (m < TM_MIHIMILI) {
+            n64 jumla = 0;
+            n64 uzito = 0;
+            n64 t = 0;
+            wakati (t < tm_mataifa) {
+                n64 h = tm_imani[t * TM_IMANI + f];
+                jumla = jumla + h * (tm_mtazamo[t * TM_MIHIMILI + m] / 100);
+                uzito = uzito + h;
+                t = t + 1;
+            }
+            n64 v = 0;
+            kama (uzito > 0) { v = (jumla / uzito) * 3 / 2; }
+            kama (m == MHIMILI_MILA) { v = v + 35; }
+            // tofauti ya kila imani (mbegu) ili maandiko yasifanane yote
+            v = v + vt_nasibu(f, 80 + m) % 41 - 20;
+            kama (v > 100) { v = 100; }
+            kama (v < 0 - 100) { v = 0 - 100; }
+            tm_imani_mihimili[f * TM_MIHIMILI + m] = v;
+            m = m + 1;
+        }
+        f = f + 1;
+    }
+    tm_imani_mihimili_ipo = 1;
+}
+
 // Msimamo wa kitabu kwenye mhimili m (-100..100).
 n64 vt_mhimili(n64 k, n64 m) {
     kama (vt_ni_imani(k) == 0) { rudisha itikadi_msimamo(vt_itikadi(k), m); }
+    kama (tm_imani_mihimili_ipo && k < TM_BILA_IMANI) { rudisha tm_imani_mihimili[k * TM_MIHIMILI + m]; }
     n64 r = vt_nasibu(k, 10 + m) % 121 - 60;
     kama (m == MHIMILI_MILA) { r = 40 + vt_nasibu(k, 15) % 61; }
     rudisha r;
@@ -438,7 +473,40 @@ n64 vt_imani_kuu(n64 t) {
 
 // Weka mafundisho ya maandiko na imani kuu za mataifa kwenye majedwali ya
 // katiba (hati_fuata_maandiko huyasoma wakati wa kuzalisha katiba).
+// Sheria za imani zinazobeba jamii nzima: kwa kila taifa, sehemu ya watu
+// wanaofuata imani zenye sheria hizo (siasa/dola.swa huzichapisha).
+w0 vt_sheria_za_jamii_hesabu() {
+    kama (dola_imani_riba == 0) {
+        dola_imani_riba = tenga(8 * DOLA_IMANI_JUU);
+        dola_imani_mgeni = tenga(8 * DOLA_IMANI_JUU);
+        dola_imani_sikukuu = tenga(8 * DOLA_IMANI_JUU);
+        dola_imani_zaka = tenga(8 * DOLA_IMANI_JUU);
+    }
+    weka_sifuri(dola_imani_riba, 8 * DOLA_IMANI_JUU);
+    weka_sifuri(dola_imani_mgeni, 8 * DOLA_IMANI_JUU);
+    weka_sifuri(dola_imani_sikukuu, 8 * DOLA_IMANI_JUU);
+    weka_sifuri(dola_imani_zaka, 8 * DOLA_IMANI_JUU);
+    kama (tm_imani == 0) { rudisha; }
+    n64 t = 0;
+    wakati (t < tm_mataifa && t < DOLA_IMANI_JUU) {
+        n64 f = 0;
+        wakati (f < TM_BILA_IMANI) {
+            n64 h = tm_imani[t * TM_IMANI + f] / 100;            // 0..1000
+            kama (h > 0) {
+                kama (vt_ina_fundisho(f, FUNDISHO_RIBA) && vt_kigezo(f, FUNDISHO_RIBA)) { dola_imani_riba[t] = dola_imani_riba[t] + h; }
+                kama (vt_ina_fundisho(f, FUNDISHO_MGENI) && vt_kigezo(f, FUNDISHO_MGENI)) { dola_imani_mgeni[t] = dola_imani_mgeni[t] + h; }
+                kama (vt_ina_fundisho(f, FUNDISHO_SIKUKUU)) { dola_imani_sikukuu[t] = dola_imani_sikukuu[t] + (h * vt_kigezo(f, FUNDISHO_SIKUKUU)) / 100; }
+                kama (vt_ina_fundisho(f, FUNDISHO_ZAKA)) { dola_imani_zaka[t] = dola_imani_zaka[t] + (h * vt_kigezo(f, FUNDISHO_ZAKA)) / 100; }
+            }
+            f = f + 1;
+        }
+        t = t + 1;
+    }
+}
+
 w0 vt_tangaza_kwa_katiba(Mchezo* g) {
+    kama (tm_imani_mihimili_ipo == 0) { vt_mizizi_hesabu(); }
+    vt_sheria_za_jamii_hesabu();
     kama (hati_fundisho == 0) {
         hati_fundisho = tenga(8 * VT_IMANI * FUNDISHO_AINA);
         hati_fundisho_mahali = tenga(8 * VT_IMANI * FUNDISHO_AINA);
