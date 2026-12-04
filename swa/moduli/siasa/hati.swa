@@ -1312,12 +1312,21 @@ w0 hati_zalisha(Dola* d, Wahusika* w, n64 taifa) {
     kama (taifa == hati_taifa_la_mchezaji) { hati_hifadhi_vigezo_vya_mchezaji(); }
     // wilaya na mji mkuu kwanza: vifungu vya mwanzo (alama za taifa) huvitumia
     hati_kusanya_wilaya(taifa);
+    // ofisi zilizoundwa kwa marekebisho (mwishoni mwa mti) hazizalishwi upya:
+    // hurudi kupitia daftari la marekebisho, ili faharisi za vifungu zibaki
+    n64 idadi_kweli = w->idadi;
+    n32 bado_iliundwa = 1;
+    wakati (w->idadi > 0 && bado_iliundwa) {
+        MhusikaWaDola* mw = wahusika_pata(w, w->idadi - 1);
+        kama (mw != 0 && mw->iliundwa) { w->idadi = w->idadi - 1; } sivyo { bado_iliundwa = 0; }
+    }
     hati_zalisha_dola_na_haki(d);
     hati_zalisha_utendaji(d, w);
     hati_zalisha_bunge(d, w);
     hati_zalisha_mengine(d, w);
     hati_zalisha_majedwali(d, w, taifa);
     hati_panga_ibara();
+    w->idadi = idadi_kweli;
     kama (taifa == hati_taifa_la_mchezaji) { hati_rudia_historia(); }
 }
 
@@ -1351,9 +1360,11 @@ w0 hati_rudia_historia() {
     n64 i = 0;
     wakati (i < hati_historia_idadi) {
         n64 b = i * 4;
-        Kifungu* k = hati_pata(hati_historia[b]);
         n64 kigezo = hati_historia[b + 1];
         n64 thamani = hati_historia[b + 2];
+        Kifungu* k = 0;
+        kama (kigezo == HATI_UNDA) { hati_unda_wizara_vifungu(hati_historia[b], thamani); }
+        sivyo { k = hati_pata(hati_historia[b]); }
         kama (k != 0) {
             kama (kigezo < 0) { k->hai = 0; }
             kama (kigezo == 0) { k->p0 = thamani; }
@@ -1520,14 +1531,72 @@ n8* utaratibu_jina(n64 u) {
 // ---------- marekebisho ----------
 
 n64 HATI_HISTORIA_JUU = 256;
-n64* hati_historia = 0;         // [kifungu, kigezo (-1 kufuta), thamani, zamu]
+n64* hati_historia = 0;         // [kifungu, kigezo (-1 kufuta, -2 kuunda wizara), thamani, zamu]
 n64 hati_historia_idadi = 0;
+
+// Kuunda wizara mpya kwa marekebisho: kigezo HATI_UNDA, kifungu = faharisi ya
+// cheo kipya kwenye hati_vyeo_vipya, thamani = maeneo ya sera (biti). Vifungu
+// vipya (K_WIZARA, K_WIZARA_KAZI) huwa na mada hasi (-1000 - faharisi) hadi
+// ofisi yake iundwe kwenye mti (skrini/wizara.swa, wahusika_fuata_katiba).
+n64 HATI_UNDA = -2;
+n64 HATI_VYEO_JUU = 32;
+n8** hati_vyeo_vipya = 0;
+n64 hati_vyeo_vipya_idadi = 0;
+
+n64 hati_cheo_kipya(n8* cheo) {
+    kama (hati_vyeo_vipya == 0) { hati_vyeo_vipya = tenga(8 * HATI_VYEO_JUU); }
+    kama (hati_vyeo_vipya_idadi >= HATI_VYEO_JUU) { rudisha 0 - 1; }
+    n64 n = urefu_wa_mfuatano(cheo);
+    n8* s = tenga(n + 1);
+    nakili(s, cheo, n);
+    s[n] = 0;
+    hati_vyeo_vipya[hati_vyeo_vipya_idadi] = s;
+    hati_vyeo_vipya_idadi = hati_vyeo_vipya_idadi + 1;
+    rudisha hati_vyeo_vipya_idadi - 1;
+}
+
+n8* hati_cheo_kipya_jina(n64 i) {
+    kama (i < 0 || i >= hati_vyeo_vipya_idadi) { rudisha ui("New ministry"); }
+    rudisha hati_vyeo_vipya[i];
+}
+
+// Vifungu vya wizara mpya, kwenye ibara mpya mwishoni mwa sehemu ya utendaji.
+w0 hati_unda_wizara_vifungu(n64 cheo, n64 maeneo) {
+    n64 mada = 0 - 1000 - cheo;
+    n64 juu = 0;
+    n64 i = 0;
+    wakati (i < hati_idadi) { Kifungu* k = hati_pata(i); kama (k->ibara > juu) { juu = k->ibara; } i = i + 1; }
+    n64 a = hati_ongeza(K_WIZARA, mada, 0, 0, 0, 0);
+    n64 b = hati_ongeza(K_WIZARA_KAZI, mada, maeneo, 0, 0, 0);
+    Kifungu* ka = hati_pata(a);
+    Kifungu* kb = hati_pata(b);
+    kama (ka != 0) { ka->ibara = juu + 1; ka->namba = 1; ka->marekebisho = 1; }
+    kama (kb != 0) { kb->ibara = juu + 1; kb->namba = 2; kb->marekebisho = 1; }
+}
+
+w0 hati_historia_ongeza(n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
+    kama (hati_historia == 0) { hati_historia = tenga(8 * 4 * HATI_HISTORIA_JUU); }
+    kama (hati_historia_idadi < HATI_HISTORIA_JUU) {
+        n64 b = hati_historia_idadi * 4;
+        hati_historia[b] = kifungu;
+        hati_historia[b + 1] = kigezo;
+        hati_historia[b + 2] = thamani;
+        hati_historia[b + 3] = zamu;
+        hati_historia_idadi = hati_historia_idadi + 1;
+    }
+}
 
 // Aina ya utawala imebadilika kwa marekebisho: programu huweka mchezaji
 // kwenye cheo sawa cha mti mpya na kuuzima (angalia programu/dominion.swa).
 n64 hati_utawala_umebadilika = 0;
 
 w0 hati_tumia(Dola* d, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
+    kama (kigezo == HATI_UNDA) {
+        hati_unda_wizara_vifungu(kifungu, thamani);
+        d->umri_wa_katiba = 0;
+        hati_historia_ongeza(kifungu, kigezo, thamani, zamu);
+        rudisha;
+    }
     Kifungu* k = hati_pata(kifungu);
     kama (k == 0) { rudisha; }
     // aina mpya ya utawala: dola hujengwa upya, na katiba mpya huanza bila
@@ -1601,15 +1670,7 @@ w0 hati_tumia(Dola* d, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
         dola_pokea(d, 8, ishara * 60, 0, ishara * -40, 0, 0);
     }
     d->umri_wa_katiba = 0;
-    kama (hati_historia == 0) { hati_historia = tenga(8 * 4 * HATI_HISTORIA_JUU); }
-    kama (hati_historia_idadi < HATI_HISTORIA_JUU) {
-        n64 b = hati_historia_idadi * 4;
-        hati_historia[b] = kifungu;
-        hati_historia[b + 1] = kigezo;
-        hati_historia[b + 2] = thamani;
-        hati_historia[b + 3] = zamu;
-        hati_historia_idadi = hati_historia_idadi + 1;
-    }
+    hati_historia_ongeza(kifungu, kigezo, thamani, zamu);
     hati_tumia_kwa_injini(d);
 }
 
@@ -1625,9 +1686,10 @@ n64 GHARAMA_MAREKEBISHO = 20;
 n64 hati_pendekeza(Dola* d, Wahusika* w, n64 ofisi, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     MhusikaWaDola* mimi = wahusika_pata(w, ofisi);
     Kifungu* k = hati_pata(kifungu);
-    kama (mimi == 0 || k == 0) { rudisha HATI_HAKUNA_MAMLAKA; }
+    kama (kigezo == HATI_UNDA) { k = 0; }
+    kama (mimi == 0 || (k == 0 && kigezo != HATI_UNDA)) { rudisha HATI_HAKUNA_MAMLAKA; }
     Kifungu* linda = hati_tafuta(K_ZISIZOGUSWA, 0 - 1);
-    kama (linda != 0 && linda->p0 && k->aina == K_HAKI && (kigezo < 0 || (kigezo == 0 && thamani > k->p0))) { rudisha HATI_IMELINDWA; }
+    kama (linda != 0 && linda->p0 && k != 0 && k->aina == K_HAKI && (kigezo < 0 || (kigezo == 0 && thamani > k->p0))) { rudisha HATI_IMELINDWA; }
     kama (nguvu_mtaji < GHARAMA_MAREKEBISHO) { rudisha HATI_HAKUNA_MTAJI; }
     n64 u = hati_utaratibu(d);
     kama (u == UTARATIBU_AMRI) {
@@ -1689,7 +1751,8 @@ w0 hati_zamu(Dola* d, Wahusika* w, n64 zamu) {
             kama (kura_ya_maoni) { kubali = d->uhalali + dola_nasibu(zamu, 922 + i) % 31 - 15 > 45; }
             n8* mwili = tenga(320);
             n8 jina[160];
-            hati_kichwa_cha_kifungu(h->kifungu, jina, 160);
+            kama (h->kigezo == HATI_UNDA) { mfuatano_umbiza(jina, 160, ui("the establishment of the office of %s"), hati_cheo_kipya_jina(h->kifungu), 0, 0, 0, 0, 0); }
+            sivyo { hati_kichwa_cha_kifungu(h->kifungu, jina, 160); }
             kama (kubali) {
                 hati_tumia(d, h->kifungu, h->kigezo, h->thamani, zamu);
                 mfuatano_umbiza(mwili, 320, ui("The amendment to %s is ratified and enters the constitution."), jina, 0, 0, 0, 0, 0);
