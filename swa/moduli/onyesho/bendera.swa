@@ -1,0 +1,191 @@
+husisha { moduli/onyesho/sura.swa }
+
+// bendera.swa -- bendera za mataifa na vipande vidogo vya fremu ya mchezo.
+//
+// Kila taifa hupata bendera yake kutoka kwa faharisi yake: rangi kuu ni
+// rangi ya taifa kwenye ramani, na rangi mbili za ziada pamoja na mpangilio
+// (mikanda wima, mikanda mlalo yenye duara, msalaba, pembetatu, duara)
+// huchaguliwa kwa mbegu. Bendera ile ile huonekana kila mahali: upau wa juu,
+// habari za dunia, nafasi za kuhifadhi.
+
+// Rangi za ziada za bendera (nyeupe ya pembe, buluu ya bahari, nyekundu,
+// kijani, dhahabu, nyeusi, buluu angavu, kijivu cha mawe).
+n64 bendera_rangi_ya(n64 k) {
+    kama (k == 0) { rudisha 15920870; }      // F2EEE6
+    kama (k == 1) { rudisha 2043482; }       // 1F2E5A
+    kama (k == 2) { rudisha 13187642; }      // C93A3A
+    kama (k == 3) { rudisha 3046735; }       // 2E7D4F
+    kama (k == 4) { rudisha 15251770; }      // E8B93A
+    kama (k == 5) { rudisha 1381656; }       // 151518
+    kama (k == 6) { rudisha 3829449; }       // 3A6EC9
+    rudisha 9343112;                         // 8E9188
+}
+n64 BENDERA_RANGI_IDADI = 8;
+
+// Mbegu ya taifa: mchanganyiko wa faharisi ili mataifa jirani yatofautiane.
+n64 bendera_mbegu(n64 taifa) {
+    n64 m = (taifa + 1) * 2654435761;
+    m = m ^ (m >> 13);
+    m = m & 2147483647;
+    rudisha m;
+}
+
+// Changanya rangi a na b: k = 0 ni a tupu, k = 255 ni b tupu.
+n64 fremu_changanya(n64 a, n64 b, n64 k) {
+    n64 j = 255 - k;
+    n64 r = (((a >> 16) & 255) * j + ((b >> 16) & 255) * k) / 255;
+    n64 g = (((a >> 8) & 255) * j + ((b >> 8) & 255) * k) / 255;
+    n64 bl = ((a & 255) * j + (b & 255) * k) / 255;
+    rudisha (r << 16) | (g << 8) | bl;
+}
+
+// Bendera ya taifa `taifa` yenye rangi kuu `kuu` ndani ya (x, y, w, h).
+w0 bendera_chora(Turubai* t, n64 taifa, n64 kuu, n64 x, n64 y, n64 w, n64 h) {
+    n64 m = bendera_mbegu(taifa);
+    n64 ib = m % BENDERA_RANGI_IDADI;
+    n64 ic = (m / 8) % BENDERA_RANGI_IDADI;
+    kama (ic == ib) { ic = (ic + 3) % BENDERA_RANGI_IDADI; }
+    n64 b = bendera_rangi_ya(ib);
+    n64 c = bendera_rangi_ya(ic);
+    n64 aina = (m / 64) % 5;
+    turubai_brashi(t, b, 255);
+    turubai_jaza(t, x, y, w, h);
+    kama (aina == 0) {                           // mikanda mitatu wima
+        turubai_brashi(t, kuu, 255);
+        turubai_jaza(t, x, y, w / 3, h);
+        turubai_brashi(t, c, 255);
+        turubai_jaza(t, x + (2 * w) / 3, y, w - (2 * w) / 3, h);
+    }
+    kama (aina == 1) {                           // mikanda mlalo na duara kwenye robo ya juu
+        turubai_brashi(t, kuu, 255);
+        turubai_jaza(t, x, y, w, h / 3);
+        turubai_brashi(t, c, 255);
+        turubai_jaza(t, x, y + (2 * h) / 3, w, h - (2 * h) / 3);
+        turubai_jaza(t, x, y, (w * 38) / 100, (h * 62) / 100);
+        turubai_brashi(t, b, 255);
+        turubai_duara(t, x + (w * 19) / 100, y + (h * 31) / 100, (h * 17) / 100);
+    }
+    kama (aina == 2) {                           // msalaba wa kaskazini
+        turubai_brashi(t, kuu, 255);
+        turubai_jaza(t, x, y, w, h);
+        turubai_brashi(t, b, 255);
+        n64 u = (h * 22) / 100;
+        turubai_jaza(t, x + (w * 30) / 100, y, u, h);
+        turubai_jaza(t, x, y + (h - u) / 2, w, u);
+    }
+    kama (aina == 3) {                           // nusu mbili na pembetatu kwenye nguzo
+        turubai_brashi(t, kuu, 255);
+        turubai_jaza(t, x, y, w, h / 2);
+        turubai_brashi(t, c, 255);
+        turubai_jaza(t, x, y + h / 2, w, h - h / 2);
+        turubai_brashi(t, b, 255);
+        n64 urefu = (w * 42) / 100;
+        n64 i = 0;
+        wakati (i < urefu) {
+            n64 nusu = ((h / 2) * (urefu - i)) / urefu;
+            turubai_jaza(t, x + i, y + h / 2 - nusu, 1, nusu * 2);
+            i = i + 1;
+        }
+    }
+    kama (aina == 4) {                           // duara katikati
+        turubai_brashi(t, kuu, 255);
+        turubai_jaza(t, x, y, w, h);
+        turubai_brashi(t, b, 255);
+        turubai_duara(t, x + w / 2, y + h / 2, (h * 28) / 100);
+    }
+    turubai_brashi(t, 16777215, 40);
+    turubai_mpaka(t, x, y, w, h, 2);
+}
+
+// Mstatili wenye mteremko mlalo (kushoto -> kulia) na pembe za mviringo r.
+// Pembe huchukua rangi ya ncha zao, katikati ni mteremko kamili.
+w0 fremu_mteremko_mlalo(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 kushoto, n64 kulia, n64 r) {
+    turubai_brashi(t, kushoto, 255);
+    turubai_mviringo(t, x, y, w / 2 + r, h, r);
+    turubai_brashi(t, kulia, 255);
+    turubai_mviringo(t, x + w / 2 - r, y, w - w / 2 + r, h, r);
+    n64 i = r;
+    wakati (i < w - r) {
+        turubai_brashi(t, fremu_changanya(kushoto, kulia, (i * 255) / w), 255);
+        turubai_jaza(t, x + i, y, 1, h);
+        i = i + 1;
+    }
+}
+
+// Pete: sehemu (kwa elfu) ya mzunguko kuanzia juu kwa mwelekeo wa saa,
+// iliyobaki ikiwa hafifu. Kingo laini kwa sampuli nne kwa pikseli.
+w0 fremu_pete(Turubai* t, n64 cx, n64 cy, n64 r, n64 unene, n64 elfu, n64 rangi, n64 msingi) {
+    n64 kikomo = (elfu * 4096) / 1000;
+    n64 dy = 0 - r - 1;
+    wakati (dy <= r + 1) {
+        n64 dx = 0 - r - 1;
+        wakati (dx <= r + 1) {
+            // funiko: sampuli 4 (robo pikseli) ndani ya pete
+            n64 ndani = 0;
+            n64 s = 0;
+            wakati (s < 4) {
+                n64 sx = dx * 4 + (s % 2) * 2 - 1;
+                n64 sy = dy * 4 + (s / 2) * 2 - 1;
+                n64 d2 = sx * sx + sy * sy;
+                kama (d2 <= r * r * 16 && d2 >= (r - unene) * (r - unene) * 16) { ndani = ndani + 1; }
+                s = s + 1;
+            }
+            kama (ndani > 0) {
+                n64 ax = dx;
+                kama (ax < 0) { ax = 0 - ax; }
+                n64 ay = dy;
+                kama (ay < 0) { ay = 0 - ay; }
+                n64 pp = 0;
+                kama (ax + ay > 0) {
+                    kama (dx >= 0 && dy < 0) { pp = (ax * 1024) / (ax + ay); }
+                    sivyo kama (dx >= 0) { pp = 1024 + (ay * 1024) / (ax + ay); }
+                    sivyo kama (dy >= 0) { pp = 2048 + (ax * 1024) / (ax + ay); }
+                    sivyo { pp = 3072 + (ay * 1024) / (ax + ay); }
+                }
+                kama (pp < kikomo) { turubai_brashi(t, rangi, 255); } sivyo { turubai_brashi(t, msingi, 255); }
+                turubai_changanya(t, cx + dx, cy + dy, ndani * 64);
+            }
+            dx = dx + 1;
+        }
+        dy = dy + 1;
+    }
+}
+
+// Mstari mdogo wa mwenendo (sparkline) wenye eneo hafifu chini yake.
+// `v` ni thamani n (ya zamani kwanza). Hauchori kitu kwa thamani chini ya 2.
+w0 fremu_cheche(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64* v, n64 n, n64 rangi) {
+    kama (n < 2) { rudisha; }
+    n64 juu = v[0];
+    n64 chini = v[0];
+    n64 i = 1;
+    wakati (i < n) {
+        kama (v[i] > juu) { juu = v[i]; }
+        kama (v[i] < chini) { chini = v[i]; }
+        i = i + 1;
+    }
+    n64 tofauti = juu - chini;
+    kama (tofauti <= 0) { tofauti = 1; }
+    // eneo: kila safuwima kutoka mstari hadi chini
+    n64 c = 0;
+    wakati (c < w) {
+        n64 nafasi = (c * (n - 1) * 256) / (w - 1);
+        n64 k = nafasi / 256;
+        kama (k >= n - 1) { k = n - 2; }
+        n64 f = nafasi - k * 256;
+        n64 thamani256 = v[k] * (256 - f) + v[k + 1] * f;
+        n64 yy = y + h - 1 - ((thamani256 - chini * 256) * (h - 2)) / (tofauti * 256);
+        turubai_brashi(t, rangi, 34);
+        turubai_jaza(t, x + c, yy, 1, y + h - yy);
+        c = c + 1;
+    }
+    turubai_brashi(t, rangi, 255);
+    i = 1;
+    wakati (i < n) {
+        n64 x0 = x + ((i - 1) * (w - 1)) / (n - 1);
+        n64 x1 = x + (i * (w - 1)) / (n - 1);
+        n64 y0 = y + h - 1 - ((v[i - 1] - chini) * (h - 2)) / tofauti;
+        n64 y1 = y + h - 1 - ((v[i] - chini) * (h - 2)) / tofauti;
+        turubai_mstari(t, x0, y0, x1, y1, 400);
+        i = i + 1;
+    }
+}
