@@ -47,7 +47,7 @@ n64 JW_UMBIZO_FUPI = 1;        // sura_namba_fupi (1.2 M)
 n64 JW_UMBIZO_ASILIMIA = 2;    // sura_asilimia (thamani kwa elfu kumi)
 
 n64 JW_SAFUWIMA_JUU = 16;
-n64 JW_SAFU_JUU = 320;
+n64 JW_SAFU_JUU = 1024;          // baraza kubwa lina viti 750
 n64 JW_HALI_JUU = 640;
 n64 JW_CHECHE_UREFU = 64;
 n64 JW_VYOMBO = 12;            // majedwali yanayokumbukwa (mpangilio na mwendo wa kila moja)
@@ -115,6 +115,7 @@ muundo Jedwali {
     n64 tabo;                   // kichupo kilichochaguliwa (hukumbukwa)
     n64 tabo_x256;              // kidonge cha kichupo kinachoteleza
     n64 tabo_w256;
+    n64* t_upana;               // upana wa kila kichupo (jw_tabo_pima)
     n64* nyuso;                 // sifa za uso kwa safu (USO_SIFA kwa kila safu), safuwima ya JW_MTU
 }
 
@@ -156,6 +157,7 @@ Jedwali* jw_unda(n64 id) {
     j->r_inaonekana = tenga(8 * JW_SAFU_JUU);
     j->nr_zinaonekana = 0;
     j->t_lebo = tenga(8 * JW_TABO_JUU);
+    j->t_upana = tenga(8 * JW_TABO_JUU);
     j->t_kundi = tenga(8 * JW_TABO_JUU);
     j->ntabo = 0;
     j->tabo = 0;
@@ -680,11 +682,39 @@ n64 jw_tabo_idadi(Jedwali* j, n64 i) {
     rudisha n;
 }
 
-n64 jw_tabo_upana(Jedwali* j, n64 i) {
+// Pima vichupo vyote: upana wa asili, au, visipotosha kwenye ukanda,
+// vyote vinabanwa hadi kikomo kimoja (lebo hukatwa, idadi hubaki).
+w0 jw_tabo_pima(Jedwali* j) {
     n8 m[16];
-    sura_namba(m, jw_tabo_idadi(j, i));
-    rudisha maandishi_upana(sura_kati, j->t_lebo[i], 12) + maandishi_upana(sura_kawaida, m, 11) + 34;
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < j->ntabo) {
+        sura_namba(m, jw_tabo_idadi(j, i));
+        j->t_upana[i] = maandishi_upana(sura_kati, j->t_lebo[i], 12) + maandishi_upana(sura_kawaida, m, 11) + 34;
+        jumla = jumla + j->t_upana[i] + 4;
+        i = i + 1;
+    }
+    n64 nafasi = j->w - 16;
+    kama (jumla <= nafasi || j->ntabo == 0) { rudisha; }
+    // kikomo: punguza vichupo virefu kwanza mpaka vyote vitoshe
+    n64 kikomo = nafasi / j->ntabo;
+    n64 jaribio = 0;
+    wakati (jaribio < 8) {
+        n64 jm = 0;
+        n64 vifupi = 0;
+        i = 0;
+        wakati (i < j->ntabo) {
+            kama (j->t_upana[i] < kikomo) { jm = jm + j->t_upana[i] + 4; vifupi = vifupi + 1; }
+            i = i + 1;
+        }
+        kama (vifupi >= j->ntabo) { jaribio = 8; }
+        sivyo { kikomo = (nafasi - jm) / (j->ntabo - vifupi) - 4; jaribio = jaribio + 1; }
+    }
+    i = 0;
+    wakati (i < j->ntabo) { kama (j->t_upana[i] > kikomo) { j->t_upana[i] = kikomo; } i = i + 1; }
 }
+
+n64 jw_tabo_upana(Jedwali* j, n64 i) { rudisha j->t_upana[i]; }
 
 n64 jw_tabo_x(Jedwali* j, n64 i) {
     n64 x = j->x + 8;
@@ -697,6 +727,7 @@ n64 jw_tabo_x(Jedwali* j, n64 i) {
 n64 jw_chora_tabo(Turubai* t, Jedwali* j, n64 k256) {
     kama (jw_ina_tabo(j) == 0) { rudisha 0; }
     kama (j->tabo >= j->ntabo) { j->tabo = 0; }
+    jw_tabo_pima(j);
     n64 inasonga = 0;
     n64 lx = jw_tabo_x(j, j->tabo) * 256;
     n64 lw = jw_tabo_upana(j, j->tabo) * 256;
@@ -714,11 +745,20 @@ n64 jw_chora_tabo(Turubai* t, Jedwali* j, n64 k256) {
         n64 x = jw_tabo_x(j, i);
         n64 rangi = SURA_HAFIFU;
         kama (i == j->tabo) { rangi = SURA_MAANDISHI; }
-        turubai_brashi(t, rangi, 255);
-        maandishi_chora(t, sura_kati, j->t_lebo[i], x + 13, y + 6, 12);
         sura_namba(m, jw_tabo_idadi(j, i));
+        n64 iw = maandishi_upana(sura_kawaida, m, 11);
+        n64 lw0 = maandishi_upana(sura_kati, j->t_lebo[i], 12);
+        n64 nafasi_ya_lebo = jw_tabo_upana(j, i) - iw - 34;
+        turubai_brashi(t, rangi, 255);
+        kama (lw0 > nafasi_ya_lebo) {
+            turubai_kata(t, x + 13, y, nafasi_ya_lebo - 8, 26);
+            maandishi_chora(t, sura_kati, j->t_lebo[i], x + 13, y + 6, 12);
+            turubai_kata_yote(t);
+            maandishi_chora(t, sura_kati, "...", x + 13 + nafasi_ya_lebo - 8, y + 6, 12);
+            lw0 = nafasi_ya_lebo + 4;
+        } sivyo { maandishi_chora(t, sura_kati, j->t_lebo[i], x + 13, y + 6, 12); }
         turubai_brashi(t, SKRINI_KIMYA_JW, 255);
-        maandishi_chora(t, sura_kawaida, m, x + 21 + maandishi_upana(sura_kati, j->t_lebo[i], 12), y + 7, 11);
+        maandishi_chora(t, sura_kawaida, m, x + 21 + lw0, y + 7, 11);
         i = i + 1;
     }
     rudisha inasonga;
@@ -777,7 +817,7 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
                 turubai_brashi(t, 16777215, 6);
                 turubai_jaza(t, j->x + 8, ry, j->w - 16, j->safu_h - 2);
             }
-            kama (j->r_kiungo[r] == j->kiangazio) {
+            kama (j->kiangazio >= 0 && j->r_kiungo[r] == j->kiangazio) {
                 turubai_brashi(t, SURA_LAFUDHI, 26);
                 turubai_mviringo(t, j->x + 8, ry, j->w - 16, j->safu_h - 2, 6);
             }
@@ -931,6 +971,7 @@ n64 jedwali_bonyeza(n64 px, n64 py) {
     kama (j == 0 || py >= jw_mwili_y(j)) { rudisha 0; }
     kama (py < jw_kichwa_y(j)) {
         // ukanda wa vichupo
+        jw_tabo_pima(j);
         n64 i = 0;
         wakati (i < j->ntabo) {
             n64 tx = jw_tabo_x(j, i);

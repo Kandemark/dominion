@@ -599,14 +599,13 @@ n64 SB_HONGO = 5;               // hoja: kiasi
 n64 SB_HOJA = 6;                // hoja: aina ya hoja mpya
 n64 SB_TURUFU = 7;              // hoja: faharisi ya hoja
 n64 SB_UKURASA = 8;             // hoja: -1 / +1
-n64 SB_CHAMA = 9;               // hoja: chujio la chama, -1 vyote
+n64 SB_GRIDI_WAJUMBE = 90;
 n64 SB_MNADHIMU = 10;           // hoja: baraza
 n64 SB_ZUNGUMZA = 11;           // fungua mazungumzo kwenye kikasha
 n32 mk_fungua_kikasha = 0;      // ombi kwa programu: fungua Conversations
 
 n64 serikali_nyumba = 0;
 n64 serikali_tembea = 0;        // safu za kwanza zilizorukwa kwenye orodha ya kati
-n64 serikali_chama = -1;        // chujio la chama kwenye baraza
 n64 serikali_chagua_hoja = 0;   // orodha ya hoja mpya imefunguliwa
 
 // Rangi ya chama, au hafifu kwa wasio na chama.
@@ -871,48 +870,48 @@ w0 serikali_baraza_chora(Dola* d, n64 b, n64 x, n64 y, n64 w, n64 h) {
     turubai_kata_yote(sura_t);
     mfuatano_umbiza(m, 128, ui("Whip the party (%d)"), GHARAMA_MNADHIMU, 0, 0, 0, 0, 0);
     serikali_kitufe(m, xs, y + 140, 0, nguvu_mtaji >= GHARAMA_MNADHIMU, SB_MNADHIMU, b);
-    // chujio la vyama
-    n64 cx = x + 16;
-    n64 cy = y + 176;
-    cx = cx + serikali_kitufe(ui("All"), cx, cy, serikali_chama < 0, 1, SB_CHAMA, 0 - 1) + 6;
+    // wajumbe wote: gridi hai yenye kichupo kwa kila chama chenye viti
+    Jedwali* j = jedwali_anza(SB_GRIDI_WAJUMBE, x + 4, y + 168, w - 8, h - 172, 6);
+    jedwali_mtindo(j, 28, 12);
+    jedwali_kitendo(j, SB_MBUNGE);
+    j->kiangazio = mkutano_mbunge;
+    jedwali_tabo(j, ui("All"), 0 - 1);
     n64 c = 0;
-    wakati (c < d->vyama && cx < x + w - 120) {
-        kama (d->viti[b * DOLA_VYAMA_JUU + c] > 0) {
-            mfuatano_umbiza(m, 128, "%s %d", d->chama_jina[c], d->viti[b * DOLA_VYAMA_JUU + c], 0, 0, 0, 0);
-            cx = cx + serikali_kitufe(m, cx, cy, serikali_chama == c, 1, SB_CHAMA, c) + 6;
-        }
+    wakati (c < d->vyama && j->ntabo < JW_TABO_JUU) {
+        kama (d->viti[b * DOLA_VYAMA_JUU + c] > 0) { jedwali_tabo(j, d->chama_jina[c], c); }
         c = c + 1;
     }
-    // vichwa vya jedwali
-    n64 yh = y + 212;
-    sura_kichwa_cha_safuwima(ui("MEMBER"), x + 40, yh, 0);
-    sura_kichwa_cha_safuwima(ui("ROLE"), x + 16 + ((w - 32) * 34) / 100, yh, 0);
-    sura_kichwa_cha_safuwima(ui("PARTY"), x + 16 + ((w - 32) * 52) / 100, yh, 0);
-    sura_kichwa_cha_safuwima(ui("ATTITUDE"), x + 16 + ((w - 32) * 66) / 100, yh, 0);
-    sura_kichwa_cha_safuwima(ui("LOYALTY"), x + 16 + ((w - 32) * 84) / 100 + 40, yh, 1);
-    sura_kichwa_cha_safuwima(ui("INF"), x + w - 26, yh, 1);
-    // wajumbe wanaofaa chujio
-    n64 kwa_ukurasa = (y + h - 40 - (yh + 18)) / 30;
-    n64 inayofaa = 0;
-    n64 r = 0;
+    jedwali_safuwima(j, 0, ui("MEMBER"), 170, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("ROLE"), 110, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("PARTY"), 130, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 3, ui("ATTITUDE"), 130, JW_PAU, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 4, ui("LOYALTY"), 64, JW_NAMBA, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 5, ui("INF"), 44, JW_NAMBA, JW_JUMLA, JW_UMBIZO_NAMBA);
     n64 k = 0;
     wakati (k < nguvu_hesabu[b]) {
         n64 i = nguvu_mwanzo[b] + k;
         Mbunge* mb = nguvu_pata(i);
-        kama (serikali_chama < 0 || mb->chama == serikali_chama) {
-            kama (inayofaa >= serikali_tembea && r < kwa_ukurasa) {
-                serikali_mbunge_safu(d, i, r, x + 16, yh + 18 + r * 30, w - 32);
-                r = r + 1;
-            }
-            inayofaa = inayofaa + 1;
-        }
+        n64 r = jedwali_safu(j, i, i, serikali_rangi_ya_chama(d, mb->chama));
+        kama (mb->chama >= 0) { jedwali_kundi(j, r, mb->chama); } sivyo { jedwali_kundi(j, r, 1000); }
+        jedwali_seli(j, r, 0, mb->jina, 0, SURA_MAANDISHI, 0);
+        n64 rj = SURA_HAFIFU;
+        kama (mb->jukumu != JUKUMU_MJUMBE) { rj = SURA_LAFUDHI; }
+        jedwali_seli(j, r, 1, jukumu_jina(mb->jukumu), mb->jukumu, rj, 0);
+        kama (mb->chama >= 0 && mb->chama < d->vyama) { jedwali_seli(j, r, 2, d->chama_jina[mb->chama], 0, SURA_HAFIFU, 0); }
+        sivyo { jedwali_seli(j, r, 2, "-", 0, SURA_HAFIFU, 0); }
+        sura_namba(m, mb->msimamo);
+        n64 rm = SURA_HAFIFU;
+        kama (mb->msimamo >= 15) { rm = SURA_CHANYA; }
+        kama (mb->msimamo <= 0 - 15) { rm = SURA_HASI; }
+        // msimamo -100..100 kama pau ya 0..1000
+        jedwali_seli(j, r, 3, m, mb->msimamo, rm, (mb->msimamo + 100) * 5);
+        sura_namba(m, mb->uaminifu);
+        jedwali_seli(j, r, 4, m, mb->uaminifu, SURA_HAFIFU, 0);
+        sura_namba(m, mb->ushawishi);
+        jedwali_seli(j, r, 5, m, mb->ushawishi, SURA_HAFIFU, 0);
         k = k + 1;
     }
-    mfuatano_umbiza(m, 128, ui("%d members  ·  showing %d to %d"), inayofaa, serikali_tembea + 1, serikali_tembea + r, 0, 0, 0);
-    sura_rangi(SURA_HAFIFU);
-    sura_lebo(m, x + 16, y + h - 28, 11);
-    kama (serikali_tembea > 0) { serikali_kitufe("<", x + w - 90, y + h - 32, 0, 1, SB_UKURASA, 0 - 1); }
-    kama (serikali_tembea + r < inayofaa) { serikali_kitufe(">", x + w - 52, y + h - 32, 0, 1, SB_UKURASA, 1); }
+    jedwali_maliza(j);
 }
 
 // Tawi la mti wa dola: vyeo kwa ngazi zao (na benchi kwa mahakama).
@@ -1656,14 +1655,13 @@ n32 skrini_mkutano_bofya_eneo(n64 px, n64 py, Mchezo* g, Dola* d, Wahusika* w) {
     n64 k = bofya_tafuta(px, py, &hoja);
     kama (k == 0) { rudisha 0; }
     kama (k == MK_SITISHA) { skrini_mkutano_sitisha(); rudisha 1; }
-    kama (k == SB_NYUMBA) { serikali_nyumba = hoja; serikali_tembea = 0; serikali_chama = 0 - 1; }
+    kama (k == SB_NYUMBA) { serikali_nyumba = hoja; serikali_tembea = 0; }
     kama (k == SB_OFISI) { skrini_mkutano_chagua(hoja); }
     kama (k == SB_MBUNGE) { skrini_mkutano_chagua_mbunge(hoja); }
     kama (k == SB_UKURASA) {
         serikali_tembea = serikali_tembea + hoja * 10;
         kama (serikali_tembea < 0) { serikali_tembea = 0; }
     }
-    kama (k == SB_CHAMA) { serikali_chama = hoja; serikali_tembea = 0; }
     kama (k == SB_MNADHIMU) {
         kama (nguvu_kazi_mpya(KAZI_MNADHIMU, hoja, 0, g->zamu_ya_sasa) == NGUVU_SAWA) { nakili_mfuatano(mkutano_ujumbe, ui("Your assistant will brief the whips this week.")); }
     }
