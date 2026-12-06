@@ -1,5 +1,6 @@
 husisha { moduli/onyesho/sura.swa }
 husisha { moduli/onyesho/bendera.swa }
+husisha { moduli/onyesho/bofya.swa }
 
 // jedwali.swa -- jedwali hai: safu zinazoteleza, safuwima zinazoburutwa.
 //
@@ -45,12 +46,14 @@ n64 JW_UMBIZO_ASILIMIA = 2;    // sura_asilimia (thamani kwa elfu kumi)
 n64 JW_SAFUWIMA_JUU = 10;
 n64 JW_SAFU_JUU = 320;
 n64 JW_HALI_JUU = 640;
-n64 JW_CHECHE_UREFU = 12;
-n64 JW_VYOMBO = 4;             // majedwali yanayoweza kuonekana kwa wakati mmoja
+n64 JW_CHECHE_UREFU = 64;
+n64 JW_VYOMBO = 12;            // majedwali yanayokumbukwa (mpangilio na mwendo wa kila moja)
 n64 JW_BWAWA = 65536;
 n64 SKRINI_KIMYA_JW = 6188680;         // 5E6E88
 n64 JW_KICHWA = 34;                    // kimo cha kichwa
 n64 JW_CHINI = 34;                     // kimo cha mstari wa chini
+n64 JW_TABO = 38;                      // kimo cha ukanda wa vichupo (vikiwepo)
+n64 JW_TABO_JUU = 8;
 
 muundo Jedwali {
     n64 id;
@@ -98,6 +101,17 @@ muundo Jedwali {
     n64 buruta_kando;           // px - x ya safuwima wakati wa kushika
     n64 imeburutwa;
     n64 kiangazio;              // kiungo cha safu ya kuangazia (taifa la mchezaji), -1 hakuna
+    n64 kitendo;                // kitendo cha bofya cha safu (bofya.swa); hoja = kiungo
+    n64 px;                     // ukubwa wa maandishi ya seli
+    n64* r_kundi;               // kundi la safu kwa vichupo (jedwali_kundi)
+    n64* r_inaonekana;          // 1: safu inapita kichupo cha sasa
+    n64 nr_zinaonekana;
+    n8** t_lebo;                // vichupo: lebo na kundi (-1 = zote)
+    n64* t_kundi;
+    n64 ntabo;
+    n64 tabo;                   // kichupo kilichochaguliwa (hukumbukwa)
+    n64 tabo_x256;              // kidonge cha kichupo kinachoteleza
+    n64 tabo_w256;
 }
 
 n64* jw_vyombo = 0;            // Jedwali* kwa kila nafasi
@@ -134,6 +148,15 @@ Jedwali* jw_unda(n64 id) {
     j->a_y256 = tenga(8 * JW_HALI_JUU);
     j->a_alfa = tenga(8 * JW_HALI_JUU);
     j->a_idadi = 0;
+    j->r_kundi = tenga(8 * JW_SAFU_JUU);
+    j->r_inaonekana = tenga(8 * JW_SAFU_JUU);
+    j->nr_zinaonekana = 0;
+    j->t_lebo = tenga(8 * JW_TABO_JUU);
+    j->t_kundi = tenga(8 * JW_TABO_JUU);
+    j->ntabo = 0;
+    j->tabo = 0;
+    j->tabo_x256 = 0 - 1;
+    j->tabo_w256 = 0;
     j->panga = 0 - 1;
     j->panga_juu = 1;
     j->sogeza256 = 0;
@@ -143,6 +166,8 @@ Jedwali* jw_unda(n64 id) {
     j->buruta = 0;
     j->imeburutwa = 0;
     j->kiangazio = 0 - 1;
+    j->kitendo = 0;
+    j->px = 13;
     n64 c = 0;
     wakati (c < JW_SAFUWIMA_JUU) {
         j->c_mpangilio[c] = c;
@@ -197,8 +222,42 @@ Jedwali* jedwali_anza(n64 id, n64 x, n64 y, n64 w, n64 h, n64 nc) {
     j->hai = 1;
     j->bwawa_tumika = 0;
     j->kiangazio = 0 - 1;
+    j->kitendo = 0;
+    j->safu_h = 30;
+    j->px = 13;
+    j->ntabo = 0;
     rudisha j;
 }
+
+// Kichupo cha kuchuja: safu zenye kundi `kundi` tu (-1 = zote). Kichupo
+// kilichochaguliwa hukumbukwa; kubadilisha hukunja safu zisizofaa na
+// kuzisogeza zilizobaki mahali pao.
+w0 jedwali_tabo(Jedwali* j, n8* lebo, n64 kundi) {
+    kama (j->ntabo >= JW_TABO_JUU) { rudisha; }
+    j->t_lebo[j->ntabo] = lebo;
+    j->t_kundi[j->ntabo] = kundi;
+    j->ntabo = j->ntabo + 1;
+}
+
+w0 jedwali_kundi(Jedwali* j, n64 r, n64 kundi) {
+    kama (r < 0 || r >= j->nr) { rudisha; }
+    j->r_kundi[r] = kundi;
+}
+
+// Kundi la kichupo kilichochaguliwa (-1 = zote).
+n64 jedwali_tabo_kundi(Jedwali* j) {
+    kama (j->ntabo == 0 || j->tabo < 0 || j->tabo >= j->ntabo) { rudisha 0 - 1; }
+    rudisha j->t_kundi[j->tabo];
+}
+
+// Msongamano: kimo cha safu na ukubwa wa maandishi (vituo hutumia safu 22, px 11).
+w0 jedwali_mtindo(Jedwali* j, n64 safu_h, n64 px) {
+    j->safu_h = safu_h;
+    j->px = px;
+}
+
+// Kubofya safu huripotiwa kwa ukurasa kama eneo la bofya.swa: (kitendo, kiungo).
+w0 jedwali_kitendo(Jedwali* j, n64 kitendo) { j->kitendo = kitendo; }
 
 w0 jedwali_safuwima(Jedwali* j, n64 c, n8* lebo, n64 upana, n64 aina, n64 jumla, n64 umbizo) {
     kama (c < 0 || c >= j->nc) { rudisha; }
@@ -230,6 +289,7 @@ n64 jedwali_safu(Jedwali* j, n64 ufunguo, n64 kiungo, n64 rangi) {
     j->r_ufunguo[r] = ufunguo;
     j->r_kiungo[r] = kiungo;
     j->r_rangi[r] = rangi;
+    j->r_kundi[r] = 0 - 1;
     n64 c = 0;
     wakati (c < j->nc) {
         n64 k = r * JW_SAFUWIMA_JUU + c;
@@ -300,11 +360,18 @@ n64 jw_linganisha(Jedwali* j, n64 a, n64 b, n64 c) {
 // Panga safu (r_nafasi) kwa safuwima ya kupanga, au acha mpangilio wa ukurasa.
 w0 jw_panga(Jedwali* j) {
     n64* ord = tenga(8 * (j->nr + 1));
+    n64 kundi = jedwali_tabo_kundi(j);
+    n64 nv = 0;
     n64 i = 0;
-    wakati (i < j->nr) { ord[i] = i; i = i + 1; }
+    wakati (i < j->nr) {
+        j->r_inaonekana[i] = kundi < 0 || j->r_kundi[i] == kundi;
+        kama (j->r_inaonekana[i]) { ord[nv] = i; nv = nv + 1; }
+        i = i + 1;
+    }
+    j->nr_zinaonekana = nv;
     kama (j->panga >= 0 && j->panga < j->nc && j->c_aina[j->panga] != JW_NAFASI) {
         i = 1;
-        wakati (i < j->nr) {
+        wakati (i < nv) {
             n64 kk = ord[i];
             n64 q = i - 1;
             n32 bado = 1;
@@ -318,13 +385,18 @@ w0 jw_panga(Jedwali* j) {
         }
     }
     i = 0;
-    wakati (i < j->nr) { j->r_nafasi[ord[i]] = i; i = i + 1; }
+    wakati (i < j->nr) { j->r_nafasi[i] = 0 - 1; i = i + 1; }
+    i = 0;
+    wakati (i < nv) { j->r_nafasi[ord[i]] = i; i = i + 1; }
     achilia ord;
     // safu inayosafiri mbali sana huanzia ukingoni mwa eneo linaloonekana,
     // ili jedwali lijae mara moja badala ya kuwa tupu katikati ya mwendo
-    n64 upeo = (j->h - JW_KICHWA - JW_CHINI) * 256;
+    // (safu 5 zaidi: mwendo unaonekana lakini jedwali halibaki tupu)
+    n64 upeo = jw_mwili_h(j) * 256;
+    kama (upeo > 5 * j->safu_h * 256) { upeo = 5 * j->safu_h * 256; }
     n64 r = 0;
     wakati (r < j->nr) {
+        kama (j->r_nafasi[r] < 0) { r = r + 1; endelea; }
         n64 lengo = j->r_nafasi[r] * j->safu_h * 256;
         n64 a = jw_hali(j, j->r_ufunguo[r], lengo);
         kama (j->a_y256[a] > lengo + upeo) { j->a_y256[a] = lengo + upeo; }
@@ -345,10 +417,14 @@ w0 jedwali_maliza(Jedwali* j) {
 }
 
 
-n64 jw_mwili_y(Jedwali* j) { rudisha j->y + JW_KICHWA; }
-n64 jw_mwili_h(Jedwali* j) { rudisha j->h - JW_KICHWA - JW_CHINI; }
+n64 jw_kichwa_y(Jedwali* j) {
+    kama (j->ntabo > 0) { rudisha j->y + JW_TABO; }
+    rudisha j->y;
+}
+n64 jw_mwili_y(Jedwali* j) { rudisha jw_kichwa_y(j) + JW_KICHWA; }
+n64 jw_mwili_h(Jedwali* j) { rudisha j->y + j->h - JW_CHINI - jw_mwili_y(j); }
 n64 jw_sogeza_upeo(Jedwali* j) {
-    n64 u = j->nr * j->safu_h - jw_mwili_h(j);
+    n64 u = j->nr_zinaonekana * j->safu_h - jw_mwili_h(j);
     kama (u < 0) { u = 0; }
     rudisha u;
 }
@@ -417,26 +493,28 @@ w0 jw_chora_seli(Turubai* t, Jedwali* j, n64 r, n64 c, n64 x, n64 y, n64 w, n64 
     n64 k = r * JW_SAFUWIMA_JUU + c;
     n64 aina = j->c_aina[c];
     n8* s = j->s_maandishi[k];
-    n64 ty = y + (h - 16) / 2;
-    turubai_kata(t, x, j->y + JW_KICHWA, w, jw_mwili_h(j));
+    n64 ty = y + (h - j->px - 3) / 2;
+    turubai_kata(t, x, jw_mwili_y(j), w, jw_mwili_h(j));
     kama (aina == JW_NAFASI) {
         n8 m[16];
         sura_namba(m, j->r_nafasi[r] + 1);
         turubai_brashi(t, SURA_HAFIFU, 255);
-        maandishi_chora(t, sura_kawaida, m, x + 8, ty + 1, 12);
+        maandishi_chora(t, sura_kawaida, m, x + 8, ty + 1, j->px - 1);
     }
     kama (aina == JW_MAANDISHI) {
         turubai_brashi(t, j->s_rangi[k], 255);
-        maandishi_chora(t, sura_kawaida, s, x + 8, ty, 13);
+        maandishi_chora(t, sura_kawaida, s, x + 8, ty, j->px);
     }
     kama (aina == JW_TAIFA) {
-        bendera_chora(t, j->s_ziada[k], j->s_rangi[k], x + 6, y + (h - 14) / 2, 22, 14);
+        n64 bh = h - 12;
+        kama (bh > 14) { bh = 14; }
+        bendera_chora(t, j->s_ziada[k], j->s_rangi[k], x + 6, y + (h - bh) / 2, (bh * 11) / 7, bh);
         turubai_brashi(t, SURA_MAANDISHI, 255);
-        maandishi_chora(t, sura_kati, s, x + 36, ty, 13);
+        maandishi_chora(t, sura_kati, s, x + 36, ty, j->px);
     }
     kama (aina == JW_NAMBA || aina == JW_ALAMA) {
         turubai_brashi(t, j->s_rangi[k], 255);
-        maandishi_chora(t, sura_kawaida, s, x + w - 10 - maandishi_upana(sura_kawaida, s, 12), ty + 1, 12);
+        maandishi_chora(t, sura_kawaida, s, x + w - 10 - maandishi_upana(sura_kawaida, s, j->px - 1), ty + 1, j->px - 1);
     }
     kama (aina == JW_PAU) {
         n64 pw = w - 58;
@@ -454,7 +532,7 @@ w0 jw_chora_seli(Turubai* t, Jedwali* j, n64 r, n64 c, n64 x, n64 y, n64 w, n64 
         maandishi_chora(t, sura_kawaida, s, x + w - 10 - maandishi_upana(sura_kawaida, s, 11), ty + 1, 11);
     }
     kama (aina == JW_CHECHE && j->s_ziada[k] >= 2) {
-        fremu_cheche(t, x + 8, y + 6, w - 18, h - 12, &j->cheche[r * JW_CHECHE_UREFU], j->s_ziada[k], j->s_rangi[k]);
+        fremu_cheche(t, x + 8, y + 4, w - 18, h - 8, &j->cheche[r * JW_CHECHE_UREFU], j->s_ziada[k], j->s_rangi[k]);
     }
     turubai_kata_yote(t);
 }
@@ -462,30 +540,31 @@ w0 jw_chora_seli(Turubai* t, Jedwali* j, n64 r, n64 c, n64 x, n64 y, n64 w, n64 
 // Kichwa cha safuwima c kwenye x; `inainuliwa`: inaburutwa sasa.
 w0 jw_chora_kichwa(Turubai* t, Jedwali* j, n64 c, n64 x, n32 inainuliwa) {
     n64 w = j->c_w[c];
+    n64 ky = jw_kichwa_y(j);
     n8* l = j->c_lebo[c];
     n32 kulia = j->c_aina[c] == JW_NAMBA || j->c_aina[c] == JW_ALAMA || j->c_aina[c] == JW_PAU;
     n64 rangi = SURA_HAFIFU;
     kama (j->panga == c) { rangi = SURA_MAANDISHI; }
     kama (inainuliwa) {
         turubai_brashi(t, 0, 90);
-        turubai_mviringo(t, x + 2, j->y + 6, w, JW_KICHWA - 4, 8);
+        turubai_mviringo(t, x + 2, ky + 6, w, JW_KICHWA - 4, 8);
         turubai_brashi(t, SURA_PANELI_JUU, 255);
-        turubai_mviringo(t, x, j->y + 4, w, JW_KICHWA - 6, 8);
+        turubai_mviringo(t, x, ky + 4, w, JW_KICHWA - 6, 8);
         turubai_brashi(t, SURA_LAFUDHI, 120);
-        turubai_mpaka(t, x, j->y + 4, w, JW_KICHWA - 6, 8);
+        turubai_mpaka(t, x, ky + 4, w, JW_KICHWA - 6, 8);
         rangi = SURA_MAANDISHI;
     }
-    turubai_kata(t, x, j->y, w, JW_KICHWA);
+    turubai_kata(t, x, ky, w, JW_KICHWA);
     n64 lw = maandishi_upana(sura_kati, l, 10);
     n64 lx = x + 8;
     kama (kulia) { lx = x + w - 10 - lw; }
     kama (j->panga == c && kulia) { lx = lx - 14; }
     turubai_brashi(t, rangi, 255);
-    maandishi_chora(t, sura_kati, l, lx, j->y + 12, 10);
+    maandishi_chora(t, sura_kati, l, lx, ky + 12, 10);
     kama (j->panga == c) {
         n64 ik = SURA_ICON_ARROW_DOWN;
         kama (j->panga_juu == 0) { ik = SURA_ICON_ARROW_UP; }
-        sura_ikoni(lx + lw + 9, j->y + 18, 8, ik, SURA_LAFUDHI, 255);
+        sura_ikoni(lx + lw + 9, ky + 18, 8, ik, SURA_LAFUDHI, 255);
     }
     turubai_kata_yote(t);
 }
@@ -501,11 +580,14 @@ w0 jw_chora_chini(Turubai* t, Jedwali* j, n64* cx) {
         n64 c = j->c_mpangilio[p];
         n64 x = cx[c] / 256;
         n64 w = j->c_w[c];
-        kama (j->c_jumla[c] != JW_JUMLA_HAKUNA && j->nr > 0) {
+        kama (j->c_jumla[c] != JW_JUMLA_HAKUNA && j->nr_zinaonekana > 0) {
             n64 s = 0;
             n64 r = 0;
-            wakati (r < j->nr) { s = s + j->s_thamani[r * JW_SAFUWIMA_JUU + c]; r = r + 1; }
-            kama (j->c_jumla[c] == JW_WASTANI) { s = s / j->nr; }
+            wakati (r < j->nr) {
+                kama (j->r_inaonekana[r]) { s = s + j->s_thamani[r * JW_SAFUWIMA_JUU + c]; }
+                r = r + 1;
+            }
+            kama (j->c_jumla[c] == JW_WASTANI) { s = s / j->nr_zinaonekana; }
             n8 m[32];
             jw_umbiza(m, s, j->c_umbizo[c]);
             n8* awali = ui("total");
@@ -522,13 +604,68 @@ w0 jw_chora_chini(Turubai* t, Jedwali* j, n64* cx) {
             turubai_kata_yote(t);
         } sivyo kama (lebo_imewekwa == 0 && j->c_aina[c] != JW_NAFASI) {
             n8 idadi[48];
-            mfuatano_umbiza(idadi, 48, ui("%d rows"), j->nr, 0, 0, 0, 0, 0);
+            kama (j->nr_zinaonekana == j->nr) { mfuatano_umbiza(idadi, 48, ui("%d rows"), j->nr, 0, 0, 0, 0, 0); }
+            sivyo { mfuatano_umbiza(idadi, 48, ui("%d of %d rows"), j->nr_zinaonekana, j->nr, 0, 0, 0, 0); }
             turubai_brashi(t, SURA_HAFIFU, 255);
             maandishi_chora(t, sura_kawaida, idadi, x + 8, y + 11, 11);
             lebo_imewekwa = 1;
         }
         p = p + 1;
     }
+}
+
+// Kichupo i: x na upana wake kwenye ukanda wa vichupo.
+n64 jw_tabo_idadi(Jedwali* j, n64 i) {
+    n64 kundi = j->t_kundi[i];
+    kama (kundi < 0) { rudisha j->nr; }
+    n64 n = 0;
+    n64 r = 0;
+    wakati (r < j->nr) { kama (j->r_kundi[r] == kundi) { n = n + 1; } r = r + 1; }
+    rudisha n;
+}
+
+n64 jw_tabo_upana(Jedwali* j, n64 i) {
+    n8 m[16];
+    sura_namba(m, jw_tabo_idadi(j, i));
+    rudisha maandishi_upana(sura_kati, j->t_lebo[i], 12) + maandishi_upana(sura_kawaida, m, 11) + 34;
+}
+
+n64 jw_tabo_x(Jedwali* j, n64 i) {
+    n64 x = j->x + 8;
+    n64 k = 0;
+    wakati (k < i) { x = x + jw_tabo_upana(j, k) + 4; k = k + 1; }
+    rudisha x;
+}
+
+// Ukanda wa vichupo: kidonge cha kichupo kilichochaguliwa huteleza kwenda kipya.
+n64 jw_chora_tabo(Turubai* t, Jedwali* j, n64 k256) {
+    kama (j->ntabo == 0) { rudisha 0; }
+    kama (j->tabo >= j->ntabo) { j->tabo = 0; }
+    n64 inasonga = 0;
+    n64 lx = jw_tabo_x(j, j->tabo) * 256;
+    n64 lw = jw_tabo_upana(j, j->tabo) * 256;
+    kama (j->tabo_x256 < 0) { j->tabo_x256 = lx; j->tabo_w256 = lw; }
+    inasonga = inasonga | jw_karibia(&j->tabo_x256, lx, k256);
+    inasonga = inasonga | jw_karibia(&j->tabo_w256, lw, k256);
+    n64 y = j->y + 6;
+    turubai_brashi(t, SURA_PANELI_JUU, 255);
+    turubai_mviringo(t, j->tabo_x256 / 256, y, j->tabo_w256 / 256, 26, 13);
+    turubai_brashi(t, SURA_LAFUDHI, 110);
+    turubai_mpaka(t, j->tabo_x256 / 256, y, j->tabo_w256 / 256, 26, 13);
+    n8 m[16];
+    n64 i = 0;
+    wakati (i < j->ntabo) {
+        n64 x = jw_tabo_x(j, i);
+        n64 rangi = SURA_HAFIFU;
+        kama (i == j->tabo) { rangi = SURA_MAANDISHI; }
+        turubai_brashi(t, rangi, 255);
+        maandishi_chora(t, sura_kati, j->t_lebo[i], x + 13, y + 6, 12);
+        sura_namba(m, jw_tabo_idadi(j, i));
+        turubai_brashi(t, SKRINI_KIMYA_JW, 255);
+        maandishi_chora(t, sura_kawaida, m, x + 21 + maandishi_upana(sura_kati, j->t_lebo[i], 12), y + 7, 11);
+        i = i + 1;
+    }
+    rudisha inasonga;
 }
 
 // Chora jedwali moja kwa hali ya sasa ya mwendo. Hurudisha 1 ikiwa bado linasonga.
@@ -552,6 +689,7 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
     kama (j->sogeza_lengwa > upeo) { j->sogeza_lengwa = upeo; }
     kama (j->sogeza_lengwa < 0) { j->sogeza_lengwa = 0; }
     inasonga = inasonga | jw_karibia(&j->sogeza256, j->sogeza_lengwa * 256, k256);
+    inasonga = inasonga | jw_chora_tabo(t, j, k256);
     n64 my0 = jw_mwili_y(j);
     n64 mh = jw_mwili_h(j);
     // safu inayoelekezwa
@@ -560,15 +698,25 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
     turubai_kata(t, j->x, my0, j->w, mh);
     n64 r = 0;
     wakati (r < j->nr) {
-        n64 lengo_y = j->r_nafasi[r] * j->safu_h * 256;
-        n64 a = jw_hali(j, j->r_ufunguo[r], lengo_y);
-        inasonga = inasonga | jw_karibia(&j->a_y256[a], lengo_y, k256);
-        kama (j->a_alfa[a] < 256) { j->a_alfa[a] = j->a_alfa[a] + (k256 * 3) / 4 + 8; inasonga = 1; }
-        kama (j->a_alfa[a] > 256) { j->a_alfa[a] = 256; }
+        n32 ona = j->r_nafasi[r] >= 0;
+        n64 a = 0;
+        kama (ona) {
+            n64 lengo_y = j->r_nafasi[r] * j->safu_h * 256;
+            a = jw_hali(j, j->r_ufunguo[r], lengo_y);
+            inasonga = inasonga | jw_karibia(&j->a_y256[a], lengo_y, k256);
+            kama (j->a_alfa[a] < 256) { j->a_alfa[a] = j->a_alfa[a] + (k256 * 3) / 4 + 8; inasonga = 1; }
+            kama (j->a_alfa[a] > 256) { j->a_alfa[a] = 256; }
+        } sivyo {
+            // imechujwa: hukunjika mahali ilipo huku nyingine zikipanda juu yake
+            a = jw_hali(j, j->r_ufunguo[r], 0);
+            kama (j->a_alfa[a] > 0) { j->a_alfa[a] = j->a_alfa[a] - (k256 * 3) / 4 - 8; inasonga = 1; }
+            kama (j->a_alfa[a] < 0) { j->a_alfa[a] = 0; }
+        }
+        kama (ona == 0 && j->a_alfa[a] == 0) { r = r + 1; endelea; }
         n64 ry = my0 + (j->a_y256[a] - j->sogeza256) / 256;
         kama (ry + j->safu_h > my0 && ry < my0 + mh) {
             n32 juu_yake = mx >= j->x && mx < j->x + j->w && my >= ry && my < ry + j->safu_h && my >= my0 && my < my0 + mh;
-            kama (juu_yake && j->buruta == 0) { elea = j->r_ufunguo[r]; }
+            kama (juu_yake && j->buruta == 0 && ona) { elea = j->r_ufunguo[r]; }
             kama (j->r_nafasi[r] % 2 == 1) {
                 turubai_brashi(t, 16777215, 6);
                 turubai_jaza(t, j->x + 8, ry, j->w - 16, j->safu_h - 2);
@@ -592,6 +740,14 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
                 n32 inaburutwa = j->buruta && j->imeburutwa && cc == j->buruta_c;
                 kama (inaburutwa == 0) { jw_chora_seli(t, j, r, cc, cx, ry, j->c_w[cc], j->safu_h - 2); }
                 p = p + 1;
+            }
+            // safu inayoonekana ni eneo la bofya la ukurasa (kwa nafasi yake ya sasa)
+            kama (j->kitendo != 0 && ona) {
+                n64 by0 = ry;
+                n64 bh0 = j->safu_h - 2;
+                kama (by0 < my0) { bh0 = bh0 - (my0 - by0); by0 = my0; }
+                kama (by0 + bh0 > my0 + mh) { bh0 = my0 + mh - by0; }
+                kama (bh0 > 0) { bofya_ongeza(j->x + 8, by0, j->w - 16, bh0, j->kitendo, j->r_kiungo[r]); }
             }
             kama (j->a_alfa[a] < 256) {
                 // kuingia: funika kwa rangi ya paneli inayofifia
@@ -644,6 +800,7 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
         turubai_mviringo(t, bx, my0, bw, mh, 8);
         r = 0;
         wakati (r < j->nr) {
+            kama (j->r_nafasi[r] < 0) { r = r + 1; endelea; }
             n64 a2 = jw_hali(j, j->r_ufunguo[r], j->r_nafasi[r] * j->safu_h * 256);
             n64 ry2 = my0 + (j->a_y256[a2] - j->sogeza256) / 256;
             kama (ry2 + j->safu_h > my0 && ry2 < my0 + mh) { jw_chora_seli(t, j, r, bc, bx, ry2, bw, j->safu_h - 2); }
@@ -664,8 +821,8 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
             q = q + 1;
         }
         turubai_brashi(t, SURA_MAANDISHI, 230);
-        turubai_jaza(t, dx - 1, j->y + 6, 2, j->h - 12);
-        turubai_duara(t, dx, j->y + 6, 3);
+        turubai_jaza(t, dx - 1, jw_kichwa_y(j) + 6, 2, j->y + j->h - jw_kichwa_y(j) - 12);
+        turubai_duara(t, dx, jw_kichwa_y(j) + 6, 3);
     }
     rudisha inasonga;
 }
@@ -715,7 +872,24 @@ n64 jw_safuwima_chini_ya(Jedwali* j, n64 px) {
 // Bonyezo: 1 ikiwa kichwa kimeshikwa (jedwali hulishughulikia), 0 vinginevyo.
 n64 jedwali_bonyeza(n64 px, n64 py) {
     Jedwali* j = jw_chini_ya(px, py);
-    kama (j == 0 || py >= j->y + JW_KICHWA) { rudisha 0; }
+    kama (j == 0 || py >= jw_mwili_y(j)) { rudisha 0; }
+    kama (py < jw_kichwa_y(j)) {
+        // ukanda wa vichupo
+        n64 i = 0;
+        wakati (i < j->ntabo) {
+            n64 tx = jw_tabo_x(j, i);
+            kama (px >= tx && px < tx + jw_tabo_upana(j, i)) {
+                kama (i != j->tabo) {
+                    j->tabo = i;
+                    j->sogeza_lengwa = 0;
+                    jw_panga(j);
+                }
+                rudisha 1;
+            }
+            i = i + 1;
+        }
+        rudisha 0;
+    }
     n64 c = jw_safuwima_chini_ya(j, px);
     kama (c < 0) { rudisha 0; }
     j->buruta = 1;
@@ -808,6 +982,7 @@ n64 jedwali_safu_chini_ya(n64 id, n64 px, n64 py) {
     kama (py < my0 || py >= my0 + jw_mwili_h(j)) { rudisha 0 - 1; }
     n64 r = 0;
     wakati (r < j->nr) {
+        kama (j->r_nafasi[r] < 0) { r = r + 1; endelea; }
         n64 a = jw_hali(j, j->r_ufunguo[r], j->r_nafasi[r] * j->safu_h * 256);
         n64 ry = my0 + (j->a_y256[a] - j->sogeza256) / 256;
         kama (py >= ry && py < ry + j->safu_h) { rudisha j->r_kiungo[r]; }
