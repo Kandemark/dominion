@@ -39,7 +39,20 @@ n64 pm_idadi = 0;               // wiki zilizorekodiwa
 n64 pm_ofisi = -1;              // ofisi ya mchezaji iliyoonekana mwisho
 n64 pm_ofisi_tangu = 0;         // zamu ofisi hiyo ilipoanza
 n64 pm_mikutano = 0;            // mikutano iliyofanyika
-n64 pm_mshauri_tangu = -1;      // zamu mshauri wa sasa alipoajiriwa, au -1
+n64 pm_mshauri_tangu = -1;      // zamu mshauri wa kwanza aliyepo alipoajiriwa, au -1
+n64* pm_washauri_tangu = 0;     // kwa kila fani: zamu alipoajiriwa, au -1
+
+n64 pm_mshauri_tangu_wa(n64 f) {
+    kama (pm_washauri_tangu == 0 || f < 0 || f >= 4) { rudisha 0 - 1; }
+    rudisha pm_washauri_tangu[f];
+}
+
+w0 pm_washauri_andaa() {
+    kama (pm_washauri_tangu != 0) { rudisha; }
+    pm_washauri_tangu = tenga(8 * 4);
+    n64 f = 0;
+    wakati (f < 4) { pm_washauri_tangu[f] = 0 - 1; f = f + 1; }
+}
 n32 pm_imepakiwa = 0;           // 1: kumbukumbu imesomwa kutoka hifadhi
 
 // Dhahabu ya mchezaji kwa senti za sarafu ya nyumbani.
@@ -85,8 +98,14 @@ w0 pm_anza(n64 zamu) {
     pm_ofisi_tangu = zamu;
     pm_mikutano = 0;
     pm_mshauri_tangu = 0 - 1;
+    pm_washauri_andaa();
     Pochi* p = soko_pochi_pata();
-    kama (p != 0 && p->mshauri >= 0) { pm_mshauri_tangu = zamu; }
+    n64 f = 0;
+    wakati (f < 4) {
+        pm_washauri_tangu[f] = 0 - 1;
+        kama (p != 0 && soko_ameajiriwa(f)) { pm_washauri_tangu[f] = zamu; pm_mshauri_tangu = zamu; }
+        f = f + 1;
+    }
     pm_imepakiwa = 0;
 }
 
@@ -155,5 +174,20 @@ n64 pm_mfululizo(n64 k, n64 n, n64* nje) {
 w0 pm_mkutano() { pm_mikutano = pm_mikutano + 1; }
 
 // Mshauri ameajiriwa au amefukuzwa.
-w0 pm_mshauri_ameajiriwa(n64 zamu) { pm_mshauri_tangu = zamu; }
-w0 pm_mshauri_amefukuzwa() { pm_mshauri_tangu = 0 - 1; }
+w0 pm_mshauri_ameajiriwa(n64 f, n64 zamu) {
+    pm_washauri_andaa();
+    kama (f >= 0 && f < 4) { pm_washauri_tangu[f] = zamu; }
+    kama (pm_mshauri_tangu < 0) { pm_mshauri_tangu = zamu; }
+}
+w0 pm_mshauri_amefukuzwa(n64 f) {
+    pm_washauri_andaa();
+    kama (f >= 0 && f < 4) { pm_washauri_tangu[f] = 0 - 1; }
+    // tarehe ya mshauri wa kwanza aliyebaki
+    pm_mshauri_tangu = 0 - 1;
+    n64 k = 0;
+    wakati (k < 4) {
+        n64 t = pm_washauri_tangu[k];
+        kama (t >= 0 && (pm_mshauri_tangu < 0 || t < pm_mshauri_tangu)) { pm_mshauri_tangu = t; }
+        k = k + 1;
+    }
+}

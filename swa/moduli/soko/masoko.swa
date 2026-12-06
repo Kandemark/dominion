@@ -875,6 +875,7 @@ n64 MSHAURI_FEDHA = 0;          // huona mwelekeo wa bei
 n64 MSHAURI_SIASA = 1;          // +1 mtaji wa kisiasa kila wiki
 n64 MSHAURI_ULINZI = 2;         // hatari ya kashfa -1 kila wiki
 n64 MSHAURI_HABARI = 3;         // uhalali hupanda polepole
+n64 MSHAURI_IDADI = 4;
 
 n8* mshauri_jina_la_fani(n64 f) {
     kama (f == MSHAURI_FEDHA) { rudisha ui("Financial adviser"); }
@@ -899,9 +900,8 @@ muundo Pochi {
     n64* kampuni;
     n64* gharama;       // bei ya wastani ya kununua, senti
     n64 idadi;
-    n64 mshauri;        // fani ya mshauri aliyeajiriwa, au -1
-    n64 mshauri_ada;    // senti kwa wiki
-    n8* mshauri_jina;
+    n64 mshauri;        // washauri walioajiriwa: biti f kwa fani f (wowote, kwa pamoja)
+    n64 mshauri_ada;    // jumla ya ada zao, senti kwa wiki
     n64 faida_iliyopatikana;    // senti
 }
 
@@ -921,9 +921,8 @@ w0 soko_pochi_anzisha(n64 taifa, n64 ngazi) {
     p->kampuni = tenga(8 * POCHI_NAFASI);
     p->gharama = tenga(8 * POCHI_NAFASI);
     p->idadi = 0;
-    p->mshauri = 0 - 1;
+    p->mshauri = 0;
     p->mshauri_ada = 0;
-    p->mshauri_jina = 0;
     p->faida_iliyopatikana = 0;
     soko_pochi = p;
 }
@@ -1053,17 +1052,43 @@ n64 soko_thamani_ya_hisa() {
     rudisha s;
 }
 
-// Ajiri mshauri wa fani `fani`; ada hukatwa kila wiki.
-w0 soko_ajiri(n64 fani, n64 ada, n8* jina) {
-    soko_pochi->mshauri = fani;
-    soko_pochi->mshauri_ada = ada;
-    soko_pochi->mshauri_jina = jina;
+// Washauri ni wengi kwa wakati mmoja: kila fani ni biti moja ya
+// pochi->mshauri, na ada zao zote hukatwa kila wiki.
+n32 soko_ameajiriwa(n64 fani) {
+    kama (soko_pochi == 0 || fani < 0 || fani >= MSHAURI_IDADI) { rudisha 0; }
+    rudisha (soko_pochi->mshauri >> fani) & 1;
 }
 
-w0 soko_fukuza() {
-    soko_pochi->mshauri = 0 - 1;
+n64 soko_idadi_ya_washauri() {
+    n64 n = 0;
+    n64 f = 0;
+    wakati (f < MSHAURI_IDADI) { kama (soko_ameajiriwa(f)) { n = n + 1; } f = f + 1; }
+    rudisha n;
+}
+
+// Jumla ya ada za washauri walioajiriwa.
+w0 soko_washauri_ada_upya() {
+    n64 s = 0;
+    n64 f = 0;
+    wakati (f < MSHAURI_IDADI) { kama (soko_ameajiriwa(f)) { s = s + soko_ada_ya_mshauri(f); } f = f + 1; }
+    soko_pochi->mshauri_ada = s;
+}
+
+w0 soko_ajiri(n64 fani) {
+    kama (fani < 0 || fani >= MSHAURI_IDADI) { rudisha; }
+    soko_pochi->mshauri = soko_pochi->mshauri | (1 << fani);
+    soko_washauri_ada_upya();
+}
+
+w0 soko_fukuza(n64 fani) {
+    kama (fani < 0 || fani >= MSHAURI_IDADI) { rudisha; }
+    soko_pochi->mshauri = soko_pochi->mshauri & (15 - (1 << fani));
+    soko_washauri_ada_upya();
+}
+
+w0 soko_fukuza_wote() {
+    soko_pochi->mshauri = 0;
     soko_pochi->mshauri_ada = 0;
-    soko_pochi->mshauri_jina = 0;
 }
 
 // Ada ya mshauri wa fani kwa sarafu ya nyumbani (senti kwa wiki).
@@ -1075,7 +1100,7 @@ n64 soko_ada_ya_mshauri(n64 fani) {
 w0 soko_pochi_wiki() {
     kama (soko_pochi == 0) { rudisha; }
     soko_pochi->fedha = soko_pochi->fedha + soko_pochi->mshahara - soko_pochi->mshauri_ada;
-    kama (soko_pochi->fedha < 0) { soko_fukuza(); soko_pochi->fedha = 0; }
+    kama (soko_pochi->fedha < 0) { soko_fukuza_wote(); soko_pochi->fedha = 0; }
     n64 i = 0;
     wakati (i < soko_pochi->idadi) {
         Kampuni* c = soko_kampuni_pata(soko_pochi->kampuni[i]);

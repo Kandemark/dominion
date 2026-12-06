@@ -29,7 +29,7 @@ husisha { moduli/skrini/wizara.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 18;              // 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
+n64 HIFADHI_TOLEO = 19;              // 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -542,6 +542,10 @@ w0 hifadhi_andika_kumbukumbu_za_wiki() {
     mk_n64(pm_ofisi_tangu);
     mk_n64(pm_mikutano);
     mk_n64(pm_mshauri_tangu);
+    kama (HIFADHI_TOLEO >= 19) {
+        n64 fw = 0;
+        wakati (fw < 4) { mk_n64(pm_mshauri_tangu_wa(fw)); fw = fw + 1; }
+    }
 }
 
 w0 hifadhi_soma_kumbukumbu_za_wiki(Mchezo* g) {
@@ -580,6 +584,16 @@ w0 hifadhi_soma_kumbukumbu_za_wiki(Mchezo* g) {
     pm_ofisi_tangu = mk_soma();
     pm_mikutano = mk_soma();
     pm_mshauri_tangu = mk_soma();
+    pm_washauri_andaa();
+    n64 fs = 0;
+    wakati (fs < 4) {
+        kama (hifadhi_toleo_linalosomwa >= 19) { pm_washauri_tangu[fs] = mk_soma(); }
+        sivyo {
+            pm_washauri_tangu[fs] = 0 - 1;
+            kama (soko_ameajiriwa(fs)) { pm_washauri_tangu[fs] = pm_mshauri_tangu; }
+        }
+        fs = fs + 1;
+    }
     pm_imepakiwa = 1;
 }
 
@@ -1092,7 +1106,9 @@ w0 hifadhi_soma_makampuni() {
 w0 hifadhi_andika_pochi() {
     Pochi* p = soko_pochi_pata();
     mk_n64(p->taifa); mk_n64(p->fedha); mk_n64(p->dhahabu); mk_n64(p->mshahara);
-    mk_n64(p->mshauri); mk_n64(p->mshauri_ada); mk_mfuatano(p->mshauri_jina); mk_n64(p->faida_iliyopatikana);
+    mk_n64(p->mshauri); mk_n64(p->mshauri_ada);
+    kama (HIFADHI_TOLEO < 19) { mk_mfuatano(""); }       // jina la mshauri mmoja (matoleo ya zamani)
+    mk_n64(p->faida_iliyopatikana);
     mk_n64(p->idadi);
     n64 i = 0;
     wakati (i < p->idadi) { mk_n64(p->kampuni[i]); mk_n64(p->hisa[i]); mk_n64(p->gharama[i]); i = i + 1; }
@@ -1101,7 +1117,13 @@ w0 hifadhi_andika_pochi() {
 w0 hifadhi_soma_pochi() {
     Pochi* p = soko_pochi_pata();
     p->taifa = mk_soma(); p->fedha = mk_soma(); p->dhahabu = mk_soma(); p->mshahara = mk_soma();
-    p->mshauri = mk_soma(); p->mshauri_ada = mk_soma(); p->mshauri_jina = mk_soma_mfuatano(); p->faida_iliyopatikana = mk_soma();
+    p->mshauri = mk_soma(); p->mshauri_ada = mk_soma();
+    kama (hifadhi_toleo_linalosomwa < 19) { mk_soma_mfuatano(); }   // jina la mshauri mmoja: sasa hutokana na taifa na fani
+    p->faida_iliyopatikana = mk_soma();
+    // kabla ya toleo 19 mshauri alikuwa mmoja: faharisi ya fani, au -1
+    kama (hifadhi_toleo_linalosomwa < 19) {
+        kama (p->mshauri < 0) { p->mshauri = 0; } sivyo { p->mshauri = 1 << p->mshauri; }
+    }
     p->idadi = mk_soma();
     n64 i = 0;
     wakati (i < p->idadi) { p->kampuni[i] = mk_soma(); p->hisa[i] = mk_soma(); p->gharama[i] = mk_soma(); i = i + 1; }
