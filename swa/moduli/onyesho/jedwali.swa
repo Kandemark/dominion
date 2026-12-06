@@ -116,6 +116,7 @@ muundo Jedwali {
     n64 tabo_x256;              // kidonge cha kichupo kinachoteleza
     n64 tabo_w256;
     n64* t_upana;               // upana wa kila kichupo (jw_tabo_pima)
+    n32 bila_chini;             // 1: hakuna mstari wa jumla (jedwali_bila_chini)
     n64* nyuso;                 // sifa za uso kwa safu (USO_SIFA kwa kila safu), safuwima ya JW_MTU
 }
 
@@ -164,6 +165,7 @@ Jedwali* jw_unda(n64 id) {
     j->tabo_x256 = 0 - 1;
     j->tabo_w256 = 0;
     j->nyuso = 0;
+    j->bila_chini = 0;
     j->panga = 0 - 1;
     j->panga_juu = 1;
     j->sogeza256 = 0;
@@ -349,6 +351,9 @@ w0 jedwali_seli_kitufe(Jedwali* j, n64 r, n64 c, n8* lebo, n64 kitendo, n64 hoja
     jedwali_seli(j, r, c, lebo, hoja, SURA_MAANDISHI, kitendo);
 }
 
+// Jedwali dogo la orodha: bila mstari wa jumla na idadi ya safu.
+w0 jedwali_bila_chini(Jedwali* j) { j->bila_chini = 1; }
+
 Uso* jw_uso_kazi = 0;
 
 // Hali ya mwendo ya ufunguo; mpya huanza chini kidogo ya lengo, bila kuonekana.
@@ -453,7 +458,8 @@ n64 jw_kichwa_y(Jedwali* j) {
     rudisha j->y;
 }
 n64 jw_mwili_y(Jedwali* j) { rudisha jw_kichwa_y(j) + JW_KICHWA; }
-n64 jw_mwili_h(Jedwali* j) { rudisha j->y + j->h - JW_CHINI - jw_mwili_y(j); }
+n64 jw_chini_h(Jedwali* j) { kama (j->bila_chini) { rudisha 0; } rudisha JW_CHINI; }
+n64 jw_mwili_h(Jedwali* j) { rudisha j->y + j->h - jw_chini_h(j) - jw_mwili_y(j); }
 n64 jw_sogeza_upeo(Jedwali* j) {
     n64 u = j->nr_zinaonekana * j->safu_h - jw_mwili_h(j);
     kama (u < 0) { u = 0; }
@@ -884,7 +890,7 @@ n64 jw_chora(Turubai* t, Jedwali* j, n64 k256, n64 mx, n64 my) {
         turubai_brashi(t, 16777215, 40);
         turubai_mviringo(t, j->x + j->w - 6, ky, 3, kimo, 1);
     }
-    jw_chora_chini(t, j, j->c_x256);
+    kama (j->bila_chini == 0) { jw_chora_chini(t, j, j->c_x256); }
     // safuwima inayoburutwa: imeinuliwa juu ya zote, na mstari wa kudondosha
     kama (j->buruta && j->imeburutwa) {
         n64 bc = j->buruta_c;
