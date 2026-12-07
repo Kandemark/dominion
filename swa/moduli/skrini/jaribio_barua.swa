@@ -1,0 +1,86 @@
+husisha { moduli/skrini/baraza.swa }
+
+// jaribio_barua.swa -- barua kwa serikali na misimamo yake:
+//   1 barua huja kila wiki kutoka kampuni, balozi na magavana halisi
+//   2 bila msimamo barua husubiri mchezaji; msimamo huingia kama uamuzi
+//   3 barua zote za mada hiyo huwa tayari na hujibiwa kwa msimamo huo
+//   4 jibu husogeza msimamo halisi wa mtumaji (urafiki wa taifa)
+//   5 barua isiyojibiwa hupitwa na mtumaji hukasirika
+//   6 skrini huchora na vitufe vyake hubofyeka
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, mimi);
+    Wahusika* w = skrini_mkutano_watu(g, mimi);
+    uamuzi_anzisha();
+    soko_anzisha(g, 1900);
+
+    // 1: wiki kumi za barua
+    n64 z = 0;
+    wakati (z < 10) { g->zamu_ya_sasa = g->zamu_ya_sasa + 1; soko_wiki_moja(g, g->zamu_ya_sasa, 1); barua_wiki(g); z = z + 1; }
+    thibitisha("barua zimekuja", br_idadi > 0);
+    n64 aina_zilizoonekana = 0;
+    n64 i = 0;
+    wakati (i < br_idadi) { aina_zilizoonekana = aina_zilizoonekana | (1 << br_pata(i)->aina); i = i + 1; }
+    thibitisha("aina zote tatu za watumaji", aina_zilizoonekana == 7);
+
+    // 2-4: barua mbili kutoka taifa moja, msimamo mmoja
+    n64 t = (mimi + 1) % tm->idadi;
+    br_ongeza(BR_TAIFA, t, t, g->zamu_ya_sasa);
+    Barua* b1 = br_pata(br_idadi - 1);
+    thibitisha("bila msimamo inasubiri", br_inakuhitaji(b1) && br_tayari(b1) == 0);
+    thibitisha("haitumwi bila msimamo", br_tuma(g, w, b1) == 0);
+    n64 maamuzi_kabla = uamuzi_idadi;
+    n64 urafiki_kabla = diplomasia_urafiki(t);
+    br_weka_msimamo(g, d, b1, 0);
+    thibitisha("msimamo umekuwa uamuzi", uamuzi_idadi == maamuzi_kabla + 1);
+    thibitisha("uamuzi ni wa biashara", uamuzi_pata(uamuzi_idadi - 1)->aina == UAMUZI_BIASHARA && uamuzi_pata(uamuzi_idadi - 1)->lengwa == t);
+    br_ongeza(BR_TAIFA, t, t, g->zamu_ya_sasa);
+    Barua* b2 = br_pata(br_idadi - 1);
+    thibitisha("barua ijayo ya mada hiyo iko tayari", br_tayari(b2));
+    n64 urafiki_kati = diplomasia_urafiki(t);
+    thibitisha("uamuzi uliongeza urafiki", urafiki_kati > urafiki_kabla);
+    thibitisha("jibu limetumwa", br_tuma(g, w, b1) == 1 && b1->hali_b == BR_IMETUMWA && b1->msimamo == 0);
+    thibitisha("jibu la kupendeza limeongeza urafiki", diplomasia_urafiki(t) > urafiki_kati);
+    thibitisha("haitumwi mara mbili", br_tuma(g, w, b1) == 0);
+    thibitisha("mada moja ilihesabiwa mara mbili", br_mada_maombi[br_mada_ya(BR_TAIFA, t, 0)] >= 2);
+
+    // 5: kupitwa
+    n64 kabla = diplomasia_urafiki(t);
+    z = 0;
+    wakati (z < BR_WIKI_ZA_JIBU) { g->zamu_ya_sasa = g->zamu_ya_sasa + 1; barua_wiki(g); z = z + 1; }
+    thibitisha("isiyojibiwa imepitwa", b2->hali_b == BR_IMEPITWA);
+    thibitisha("kupitwa kumepunguza urafiki", diplomasia_urafiki(t) < kabla);
+
+    // 6: skrini
+    Turubai* tt = turubai_unda(1920, 1080);
+    br_ongeza(BR_TAIFA, t, t, g->zamu_ya_sasa);
+    bofya_anza();
+    kikasha_tabo = 2;
+    barua_teule = br_idadi - 1;
+    barua_chora(g, tt, d, w, mimi);
+    n64 tuma = 0 - 1;
+    i = 0;
+    wakati (i < bofya_idadi) { kama (bofya_kitendo(i) == BRB_TUMA) { tuma = i; } i = i + 1; }
+    thibitisha("kitufe cha kutuma kipo", tuma >= 0);
+    kama (tuma >= 0) {
+        barua_bofya(g, d, w, bofya_x(tuma) + 2, bofya_y(tuma) + 2);
+        thibitisha("kubofya kumetuma", br_pata(br_idadi - 1)->hali_b == BR_IMETUMWA);
+    }
+
+    kama (makosa > 0) { andika("barua: makosa %d\n", makosa, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("barua: sawa, barua %d, mada %d\n", br_idadi, br_mada_idadi, 0, 0, 0, 0);
+    rudisha 0;
+}

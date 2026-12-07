@@ -24,6 +24,7 @@ n64 DW_FUNGUA_MAAMUZI = 461;
 n64 DW_MSHAURI = 462;
 n64 DW_BAADAYE = 463;           // hoja: ufunguo wa kadi
 n64 DW_UJUMBE = 464;            // hoja: faharisi ya ujumbe kikashani
+n64 DW_BARUA = 466;             // hoja: faharisi ya barua (Inbox -> Letters)
 
 n64 DW_JUKWAA_HADITHI = 1;
 n64 DW_JUKWAA_KADI = 2;
@@ -379,6 +380,7 @@ n64 DW_K_SHAJARA = 2;
 n64 DW_K_HOJA = 3;
 n64 DW_K_TAHADHARI = 4;
 n64 DW_K_KARATASI = 5;
+n64 DW_K_BARUA = 6;
 
 // Kadi moja ndani ya picha yake (w x h). Hurudisha 1 ikiwa imechorwa.
 w0 dw_kadi(n8* juu, n64 rangi, n8* kichwa, n8* chini, n8* kidonge1, n8* kidonge2, n8* kitufe, n64 kitendo, n64 hoja, n64 ufunguo, n64 w, n64 h) {
@@ -412,6 +414,11 @@ n64 dw_kadi_orodha(Mchezo* g, n64* nje, n64 juu) {
         Hoja* hj = nguvu_hoja_pata(i);
         kama (hj->hatua == HOJA_INASUBIRI && hj->zamu_ya_kura >= zamu && dw_imeahirishwa(DW_K_HOJA * 1000000 + i) == 0) { nje[n * 2] = DW_K_HOJA; nje[n * 2 + 1] = i; n = n + 1; }
         i = i + 1;
+    }
+    i = br_idadi - 1;
+    wakati (i >= 0 && n < juu) {
+        kama (br_inakuhitaji(br[i]) && dw_imeahirishwa(DW_K_BARUA * 1000000 + i) == 0) { nje[n * 2] = DW_K_BARUA; nje[n * 2 + 1] = i; n = n + 1; }
+        i = i - 1;
     }
     i = kikasha_idadi - 1;
     wakati (i >= 0 && n < juu) {
@@ -477,6 +484,16 @@ w0 dw_kadi_chora(Mchezo* g, Dola* d, Wahusika* wh, n64 aina, n64 f, n64 w, n64 h
         n64 rangi = SURA_HASI;
         kama (hj->upande) { rangi = SURA_CHANYA; }
         dw_kadi(juu, rangi, hoja_jina(hj->aina), chini, k1, k2, ui("Lobby"), DB_FUNGUA, SKRINI_SIASA, ufunguo, w, h);
+        rudisha;
+    }
+    kama (aina == DW_K_BARUA) {
+        Barua* b = br_pata(f);
+        n64 siku = (b->zamu + BR_WIKI_ZA_JIBU - g->zamu_ya_sasa) * 7;
+        mfuatano_umbiza(juu, 96, ui("LETTER  ·  REPLY WITHIN %d DAYS"), siku, 0, 0, 0, 0, 0);
+        n8 swali[128];
+        br_swali(g, wh, b->aina, b->lengwa, swali, 128);
+        mfuatano_umbiza(chini, 160, "%s  ·  %s", br_mtumaji_jina(g, wh, b), br_aina_jina(b), 0, 0, 0, 0);
+        dw_kadi(juu, KADI_ZAMBARAU, swali, chini, ui("No government position yet"), 0, ui("Answer"), DW_BARUA, f, ufunguo, w, h);
         rudisha;
     }
     Ujumbe* u = kikasha_pata(f);
@@ -568,7 +585,7 @@ w0 dw_leo(Mchezo* g, Turubai* t, n64 taifa, n64 x0, n64 y, n64 w) {
     i = 0;
     wakati (i < nk) {
         n64 a = orodha[i * 2];
-        kama (a == DW_K_OMBI || a == DW_K_SHAJARA) { maamuzi = maamuzi + 1; }
+        kama (a == DW_K_OMBI || a == DW_K_SHAJARA || a == DW_K_BARUA) { maamuzi = maamuzi + 1; }
         kama (a == DW_K_HOJA) { kura = kura + 1; }
         kama (a == DW_K_TAHADHARI || a == DW_K_KARATASI) { tahadhari = tahadhari + 1; }
         i = i + 1;

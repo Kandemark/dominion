@@ -29,7 +29,7 @@ husisha { moduli/skrini/wizara.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 19;              // 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
+n64 HIFADHI_TOLEO = 20;              // 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -985,6 +985,71 @@ w0 hifadhi_andika_makampuni() {
     }
 }
 
+// 20: barua kwa serikali na misimamo yake (skrini/barua.swa)
+w0 hifadhi_andika_barua() {
+    br_andaa();
+    mk_n64(br_mada_idadi);
+    n64 i = 0;
+    wakati (i < br_mada_idadi) {
+        mk_n64(br_mada[i]);
+        mk_n64(br_mada_msimamo[i]);
+        mk_n64(br_mada_zamu[i]);
+        mk_n64(br_mada_maombi[i]);
+        i = i + 1;
+    }
+    mk_n64(br_idadi);
+    i = 0;
+    wakati (i < br_idadi) {
+        Barua* b = br[i];
+        mk_n64(b->aina);
+        mk_n64(b->mtumaji);
+        mk_n64(b->lengwa);
+        mk_n64(b->zamu);
+        mk_n64(b->hali_b);
+        mk_n64(b->msimamo);
+        mk_n64(b->athari);
+        mk_n64(b->zamu_mwisho);
+        i = i + 1;
+    }
+}
+
+w0 hifadhi_soma_barua() {
+    br_andaa();
+    n64 n = mk_soma();
+    br_mada_idadi = 0;
+    n64 i = 0;
+    wakati (i < n) {
+        n64 k = mk_soma();
+        n64 m = mk_soma();
+        n64 z = mk_soma();
+        n64 o = mk_soma();
+        kama (br_mada_idadi < BR_MADA_JUU) {
+            br_mada[br_mada_idadi] = k;
+            br_mada_msimamo[br_mada_idadi] = m;
+            br_mada_zamu[br_mada_idadi] = z;
+            br_mada_maombi[br_mada_idadi] = o;
+            br_mada_idadi = br_mada_idadi + 1;
+        }
+        i = i + 1;
+    }
+    n = mk_soma();
+    br_idadi = 0;
+    i = 0;
+    wakati (i < n) {
+        Barua* b = tenga(ukubwa(Barua));
+        b->aina = mk_soma();
+        b->mtumaji = mk_soma();
+        b->lengwa = mk_soma();
+        b->zamu = mk_soma();
+        b->hali_b = mk_soma();
+        b->msimamo = mk_soma();
+        b->athari = mk_soma();
+        b->zamu_mwisho = mk_soma();
+        kama (br_idadi < BR_JUU) { br[br_idadi] = b; br_idadi = br_idadi + 1; }
+        i = i + 1;
+    }
+}
+
 // 12: programu za wizara (skrini/wizara.swa)
 w0 hifadhi_andika_wizara() {
     mk_n64(wz_kumb);
@@ -1461,6 +1526,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
         n64 im = 0;
         wakati (im < TM_IMANI * TM_MIHIMILI) { n64 v = 0; kama (tm_imani_mihimili != 0) { v = tm_imani_mihimili[im]; } mk_n64(v); im = im + 1; }
     }
+    kama (HIFADHI_TOLEO >= 20) { hifadhi_andika_barua(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -1552,6 +1618,9 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
         wakati (im < TM_IMANI * TM_MIHIMILI) { tm_imani_mihimili[im] = mk_soma(); im = im + 1; }
         tm_imani_mihimili_ipo = ipo;
     }
+    br_idadi = 0;                       // zamani: hakuna barua wala misimamo
+    br_mada_idadi = 0;
+    kama (toleo >= 20) { hifadhi_soma_barua(); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;
