@@ -1,3 +1,4 @@
+husisha { moduli/onyesho/ingizo.swa }
 husisha { moduli/skrini/muhtasari.swa }
 husisha { moduli/akili/mshauri.swa }
 
@@ -145,19 +146,6 @@ w0 mipangilio_ufunguo_hifadhi() {
     mipangilio_akili_hali = 0;          // jaribu muunganisho upya
 }
 
-// Herufi ya ufunguo kwa msimbo wa kibodi (evdev): herufi, tarakimu, - _ . pekee.
-n64 mipangilio_herufi(n64 msimbo, n64 juu) {
-    n8* safu = 0;
-    n64 mwanzo = 0;
-    kama (msimbo >= 16 && msimbo <= 25) { safu = "qwertyuiop"; mwanzo = 16; }
-    kama (msimbo >= 30 && msimbo <= 38) { safu = "asdfghjkl"; mwanzo = 30; }
-    kama (msimbo >= 44 && msimbo <= 50) { safu = "zxcvbnm"; mwanzo = 44; }
-    kama (safu != 0) { n64 c = safu[msimbo - mwanzo]; kama (juu) { c = c - 32; } rudisha c; }
-    kama (msimbo >= 2 && msimbo <= 11 && juu == 0) { n8* tarakimu = "1234567890"; rudisha tarakimu[msimbo - 2]; }
-    kama (msimbo == 12) { kama (juu) { rudisha 95; } rudisha 45; }
-    kama (msimbo == 52 && juu == 0) { rudisha 46; }
-    rudisha 0;
-}
 
 // Kitufe wakati wa kuandika ufunguo. KEY_ESC = 1, Enter = 28, Backspace = 14, V = 47.
 w0 mipangilio_ufunguo_kibodi(n64 a, n64 shift, n64 ctrl) {
@@ -166,8 +154,10 @@ w0 mipangilio_ufunguo_kibodi(n64 a, n64 shift, n64 ctrl) {
     n64 j = urefu_wa_mfuatano(mipangilio_ufunguo_rasimu);
     kama (a == 14) { kama (j > 0) { mipangilio_ufunguo_rasimu[j - 1] = 0; } rudisha; }
     kama (ctrl && a == 47) { mipangilio_ufunguo_bandika(); rudisha; }
-    n64 c = mipangilio_herufi(a, shift);
-    kama (c == 0) { rudisha; }
+    // ufunguo wa API: herufi, tarakimu, - _ . tu
+    n64 c = ingizo_herufi(a, shift);
+    n32 halali = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46;
+    kama (halali == 0) { rudisha; }
     kama (j < 250) { mipangilio_ufunguo_rasimu[j] = c; mipangilio_ufunguo_rasimu[j + 1] = 0; }
 }
 

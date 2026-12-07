@@ -1,0 +1,124 @@
+husisha { moduli/onyesho/sura.swa }
+
+// ingizo.swa -- sehemu ya maandishi ya pamoja. Kila mahali mchezaji
+// huandika (mikutano, baraza, ufunguo wa API, maamuzi, Ctrl K) hutumia
+// ramani moja ya vitufe na muundo mmoja wa maandishi.
+//
+//   Ingizo* ingizo_mpya(uwezo)
+//   n64 ingizo_kibodi(i, msimbo, juu)   INGIZO_* (nini kimetokea)
+//   w0 ingizo_chora(i, kidokezo, x, y, w, h, px, hai)
+//
+// Misimbo ni ya evdev (KEY_*): Esc 1, Backspace 14, Enter 28, juu 103, chini 108.
+
+n64 INGIZO_HAKUNA = 0;
+n64 INGIZO_IMEBADILIKA = 1;
+n64 INGIZO_ENTER = 2;
+n64 INGIZO_ESC = 3;
+n64 INGIZO_JUU = 4;
+n64 INGIZO_CHINI = 5;
+n64 INGIZO_TAB = 6;
+
+muundo Ingizo {
+    n8* maandishi;
+    n64 urefu;
+    n64 uwezo;
+}
+
+Ingizo* ingizo_mpya(n64 uwezo) {
+    Ingizo* i = tenga(ukubwa(Ingizo));
+    i->maandishi = tenga(uwezo + 1);
+    i->maandishi[0] = 0;
+    i->urefu = 0;
+    i->uwezo = uwezo;
+    rudisha i;
+}
+
+w0 ingizo_safisha(Ingizo* i) { i->urefu = 0; i->maandishi[0] = 0; }
+
+w0 ingizo_weka(Ingizo* i, n8* s) {
+    ingizo_safisha(i);
+    n64 k = 0;
+    wakati (s[k] != 0 && i->urefu < i->uwezo) { i->maandishi[i->urefu] = s[k]; i->urefu = i->urefu + 1; k = k + 1; }
+    i->maandishi[i->urefu] = 0;
+}
+
+w0 ingizo_ongeza(Ingizo* i, n64 c) {
+    kama (c == 0 || i->urefu >= i->uwezo) { rudisha; }
+    i->maandishi[i->urefu] = c;
+    i->urefu = i->urefu + 1;
+    i->maandishi[i->urefu] = 0;
+}
+
+// Herufi ya kitufe (ramani ya Kiingereza ya Marekani), au 0.
+n64 ingizo_herufi(n64 msimbo, n64 juu) {
+    n8* safu = 0;
+    n64 mwanzo = 0;
+    kama (msimbo >= 16 && msimbo <= 25) { safu = "qwertyuiop"; mwanzo = 16; }
+    kama (msimbo >= 30 && msimbo <= 38) { safu = "asdfghjkl"; mwanzo = 30; }
+    kama (msimbo >= 44 && msimbo <= 50) { safu = "zxcvbnm"; mwanzo = 44; }
+    kama (safu != 0) {
+        n64 c = safu[msimbo - mwanzo];
+        kama (juu) { c = c - 32; }
+        rudisha c;
+    }
+    kama (msimbo >= 2 && msimbo <= 11) {
+        kama (juu) { n8* alama = "!@#$%^&*()"; rudisha alama[msimbo - 2]; }
+        n8* tarakimu = "1234567890";
+        rudisha tarakimu[msimbo - 2];
+    }
+    kama (msimbo == 57) { rudisha 32; }
+    kama (msimbo == 51) { rudisha 44; }
+    kama (msimbo == 52) { rudisha 46; }
+    kama (msimbo == 53) { kama (juu) { rudisha 63; } rudisha 47; }
+    kama (msimbo == 12) { kama (juu) { rudisha 95; } rudisha 45; }
+    kama (msimbo == 40) { kama (juu) { rudisha 34; } rudisha 39; }
+    kama (msimbo == 39) { kama (juu) { rudisha 58; } rudisha 59; }
+    rudisha 0;
+}
+
+n64 ingizo_kibodi(Ingizo* i, n64 msimbo, n64 juu) {
+    kama (msimbo == 1) { rudisha INGIZO_ESC; }
+    kama (msimbo == 28 || msimbo == 96) { rudisha INGIZO_ENTER; }
+    kama (msimbo == 103) { rudisha INGIZO_JUU; }
+    kama (msimbo == 108) { rudisha INGIZO_CHINI; }
+    kama (msimbo == 15) { rudisha INGIZO_TAB; }
+    kama (msimbo == 14) {
+        kama (i->urefu == 0) { rudisha INGIZO_HAKUNA; }
+        i->urefu = i->urefu - 1;
+        i->maandishi[i->urefu] = 0;
+        rudisha INGIZO_IMEBADILIKA;
+    }
+    n64 c = ingizo_herufi(msimbo, juu);
+    kama (c == 0 || i->urefu >= i->uwezo) { rudisha INGIZO_HAKUNA; }
+    ingizo_ongeza(i, c);
+    rudisha INGIZO_IMEBADILIKA;
+}
+
+// Sehemu ya kuandika: kidokezo kikiwa tupu, kielekezi kikiwa hai.
+w0 ingizo_chora(Ingizo* i, n8* kidokezo, n64 x, n64 y, n64 w, n64 h, n64 px, n32 hai) {
+    turubai_brashi(sura_t, 1121072, 255);                  // 111B30
+    turubai_mviringo(sura_t, x, y, w, h, 8);
+    kama (hai) { turubai_brashi(sura_t, fremu_changanya(SURA_PANELI, SURA_LAFUDHI, 120), 255); }
+    sivyo { turubai_brashi(sura_t, 2109000, 255); }       // 202E48
+    turubai_mpaka(sura_t, x, y, w, h, 8);
+    n64 ty = y + (h - px) / 2 - 1;
+    turubai_kata(sura_t, x + 10, y, w - 20, h);
+    n64 kx = x + 12;
+    kama (i->urefu == 0) {
+        turubai_brashi(sura_t, SURA_HAFIFU, 255);
+        maandishi_chora(sura_t, sura_kawaida, kidokezo, x + 12, ty, px);
+    } sivyo {
+        // maandishi marefu husogea kushoto ili mwisho uonekane
+        n64 upana = maandishi_upana(sura_kawaida, i->maandishi, px);
+        kama (upana > w - 30) { kx = x + w - 18 - upana; }
+        turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+        maandishi_chora(sura_t, sura_kawaida, i->maandishi, kx, ty, px);
+        kx = kx + upana;
+    }
+    kama (hai) {
+        kama (i->urefu == 0) { kx = x + 12; }
+        turubai_brashi(sura_t, SURA_LAFUDHI, 255);
+        turubai_jaza(sura_t, kx + 1, ty - 2, 2, px + 6);
+    }
+    turubai_kata_yote(sura_t);
+}
