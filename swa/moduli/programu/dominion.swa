@@ -2290,35 +2290,82 @@ n32 kuwasha_subiri_fremu(Dirisha* d) {
     rudisha 1;
 }
 
-// Nembo ya studio: hufifia kuingia, hukaa, hufifia kutoka (~sekunde 2.4).
-w0 kuwasha_nembo_ya_studio(Dirisha* d, Turubai* t) {
-    n64 f = 0;
-    wakati (f < 144 && d->imefungwa == 0) {
-        dirisha_soma(d, 16);
+// Utangulizi (moduli/skrini/utangulizi.swa): KAJARA, enzi, 1917, jina. Kitufe chochote huruka
+// onyesho la sasa (baada ya 0.4 s ndani yake); kwenye jina, kitufe huingia kwenye mchezo.
+// Esc huruka moja kwa moja hadi jina. Sanaa ikikosekana, utangulizi hurukwa kimya.
+w0 kuwasha_utangulizi(Dirisha* d, Turubai* t) {
+    kama (utangulizi_anza(d->upana, d->kimo) == 0) { utangulizi_maliza(); rudisha; }
+    n64 mwanzo = utangulizi_saa();
+    n64 ruka = 0;
+    n32 maliza = 0;
+    wakati (maliza == 0 && d->imefungwa == 0) {
+        n64 ms = utangulizi_saa() - mwanzo + ruka;
+        dirisha_soma(d, 0);
         wakati (dirisha_tukio(d)) {
-            // bonyezo lolote huruka nembo
-            kama ((d->t_aina == DIRISHA_KIBODI || d->t_aina == DIRISHA_KITUFE) && d->t_b == 1 && f < 110) { f = 110; }
+            kama ((d->t_aina == DIRISHA_KIBODI || d->t_aina == DIRISHA_KITUFE) && d->t_b == 1) {
+                kama (ms >= UTANG_JINA + 400) { maliza = 1; }
+                sivyo {
+                    kama (d->t_aina == DIRISHA_KIBODI && d->t_a == KEY_ESC) { ruka = ruka + (UTANG_JINA - ms); }
+                    sivyo {
+                        kama (ms - utangulizi_onyesho_mwanzo(ms) >= 400) { ruka = ruka + (utangulizi_onyesho_lijalo(ms) - ms); }
+                    }
+                }
+            }
         }
-        kama (kuwasha_subiri_fremu(d)) {
-            n64 uwazi = 255;
-            kama (f < 36) { uwazi = sura_alpha_ya_mpito(f, 36); }
-            kama (f >= 110) { uwazi = 255 - sura_alpha_ya_mpito(f - 110, 34); }
+        // panua picha zinazofuata kidogo kila fremu (safu 50)
+        utangulizi_kazi(50);
+        kama (maliza == 0 && kuwasha_subiri_fremu(d)) {
             turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
-            skrini_kuwasha_studio(t, uwazi);
-            dirisha_onyesha(d);
+            kama (t->upana != utang_upana || t->kimo != utang_kimo) { maliza = 1; }
+            sivyo {
+                utangulizi_chora(t, utangulizi_saa() - mwanzo + ruka);
+                kuwasha_mpito(t, 1);
+                dirisha_onyesha(d);
+            }
         }
-        f = f + 1;
     }
+    utangulizi_maliza();
 }
 
-// Fremu moja ya kupakia, kati ya hatua mbili za maandalizi.
+// Skrini za kuwaka hufifia kutoka moja hadi nyingine (bila kupanda): ukurasa ni mmoja,
+// "juu" ni skrini. Hurudisha 1 mpito ukiendelea (chora tena fremu inayofuata).
+n64 KUWASHA_SAINI = 77;
+n32 kuwasha_mpito(Turubai* t, n64 skrini) {
+    kama (mpito_ruhusa == 0) { rudisha 0; }
+    rudisha mpito_fremu(t, KUWASHA_SAINI, skrini, 0, 0);
+}
+
+// Maendeleo yanayoonekana sasa (0..1000).
+n64 kuwasha_onyeshwa = 0;
+
+// Kupakia hadi `maendeleo`: asilimia na viti husogea polepole kutoka pale vilipokuwa
+// (angalau 0.7 s, ms 7 kwa kila elfu), kisha kazi ya hatua inayofuata huendelea. Hivyo
+// bunge hujaa kiti kwa kiti badala ya kuruka. Majaribio (bila mpito) huchora fremu moja.
 w0 kuwasha_kupakia(Dirisha* d, Turubai* t, n64 maendeleo, n8* hatua, n64 tayari, n64 mpigo) {
-    dirisha_soma(d, 0);
-    wakati (dirisha_tukio(d)) { }
-    kama (kuwasha_subiri_fremu(d) == 0) { rudisha; }
-    turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
-    skrini_kuwasha_kupakia(t, maendeleo, hatua, tayari, mpigo);
-    dirisha_onyesha(d);
+    n64 kutoka = kuwasha_onyeshwa;
+    n64 muda = (maendeleo - kutoka) * 7;
+    kama (muda < 700) { muda = 700; }
+    kama (mpito_ruhusa == 0 || tayari) { muda = 0; }
+    n64 mwanzo = utangulizi_saa();
+    n32 imekwisha = 0;
+    wakati (imekwisha == 0 && d->imefungwa == 0) {
+        n64 ms = utangulizi_saa() - mwanzo;
+        n64 p = 1000;
+        kama (muda > 0) { p = utang_laini(utang_kipande(ms, 0, muda)); }
+        n64 sasa = kutoka + ((maendeleo - kutoka) * p) / 1000;
+        kama (tayari == 0) {
+            dirisha_soma(d, 0);
+            wakati (dirisha_tukio(d)) { }
+        }
+        kama (kuwasha_subiri_fremu(d)) {
+            turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
+            skrini_kuwasha_kupakia(t, sasa, hatua, tayari, mpigo);
+            kuwasha_mpito(t, 30);
+            dirisha_onyesha(d);
+        }
+        kama (ms >= muda) { imekwisha = 1; }
+    }
+    kuwasha_onyeshwa = maendeleo;
 }
 
 // Bunge limejaa: subiri mchezaji abonyeze kitufe au kipanya.
@@ -2350,8 +2397,9 @@ n64 uanz_kitanzi(Dirisha* d, Turubai* t, Mchezo* g, n64 skrini) {
             kama (skrini == 0) { uanz_mwaka_chora(t, dunia_halisi_ya_mchezo); }
             kama (skrini == 1) { uanz_taifa_chora(g, t); }
             kama (skrini == 2) { uanz_mhusika_chora(g, t); }
-            dirisha_onyesha(d);
             haja = 0;
+            kama (kuwasha_mpito(t, 20 + skrini)) { haja = 1; }
+            dirisha_onyesha(d);
         }
         dirisha_soma(d, 16);
         wakati (dirisha_tukio(d)) {
@@ -2515,10 +2563,12 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     jedwali_kitendo_taifa = JOPO_FUNGUA;
     Turubai* t = tenga(ukubwa(Turubai));
 
-    // majaribio (--fremu) huruka nembo na mwaliko; kupakia hubaki
+    // majaribio (--fremu) huruka utangulizi na mwaliko; kupakia hubaki
     n32 onyesha_kuwasha = 1;
     kama (fremu_upeo > 0) { onyesha_kuwasha = 0; }
-    kama (onyesha_kuwasha) { kuwasha_nembo_ya_studio(d, t); }
+    // skrini za kuwaka hufifia polepole zaidi kuliko kurasa za mchezo
+    kama (onyesha_kuwasha) { MPITO_US = 450000; }
+    kama (onyesha_kuwasha) { kuwasha_utangulizi(d, t); }
     // mchezo mpya: mwaka wa kuanza huchaguliwa kabla dunia haijajengwa
     kama (onyesha_kuwasha) {
         dunia_halisi_ya_mchezo = dunia_halisi_pakia("rasilimali/dunia.bin");
@@ -2652,7 +2702,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     }
     kuwasha_kupakia(d, t, 860, ui("Taking the census"), 0, 0);
     kuwasha_kupakia(d, t, 1000, ui("Swearing in the cabinet"), 0, 0);
-    kama (onyesha_kuwasha && ameanzisha == 0) { kuwasha_subiri_mchezaji(d, t); }
+    kama (onyesha_kuwasha) { kuwasha_subiri_mchezaji(d, t); }
+    MPITO_US = 240000;
     kama (bandika_mwanzoni) {
         // majaribio: bandika taifa la mchezaji katikati na ufungue droo yake
         h->bandika_taifa = h->taifa;

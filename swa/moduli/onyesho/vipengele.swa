@@ -833,3 +833,45 @@ w0 sura_maandishi_mapana(Fonti* f, n8* s, n64 cx, n64 y, n64 px, n64 pengo) {
         i = i + k;
     }
 }
+
+// Herufi kubwa za maandishi (ASCII na Latin-1 ya UTF-8: é -> É), kwa vichwa vya onyesho.
+w0 sura_herufi_kubwa(n8* nje, n64 uwezo, n8* s) {
+    n64 i = 0;
+    wakati (s[i] != 0 && i < uwezo - 1) {
+        n64 c = s[i] & 255;
+        kama (c >= 97 && c <= 122) { c = c - 32; }
+        kama (i > 0 && (s[i - 1] & 255) == 195 && c >= 160 && c <= 190 && c != 183) { c = c - 32; }
+        nje[i] = c;
+        i = i + 1;
+    }
+    nje[i] = 0;
+}
+
+// Kichwa kikuu cha skrini (lugha ya muundo): neno dogo la lafudhi juu, kisha kichwa
+// kwa herufi kubwa za Barlow Condensed. (x, y) ni kona ya juu-kushoto; px ni ukubwa wa
+// kichwa. Hurudisha y ya chini ya kichwa.
+n64 sura_kichwa_kuu(n8* juu, n8* kichwa, n64 x, n64 y, n64 px) {
+    n8 k[256];
+    n64 yy = y;
+    kama (juu != 0) {
+        sura_herufi_kubwa(k, 256, juu);
+        turubai_brashi(sura_t, SURA_LAFUDHI, 255);
+        n64 jx = x;
+        n64 i = 0;
+        n8 h[8];
+        wakati (k[i] != 0) {
+            n64 n = sura_urefu_wa_herufi(k[i] & 255);
+            n64 j = 0;
+            wakati (j < n && k[i + j] != 0) { h[j] = k[i + j]; j = j + 1; }
+            h[j] = 0;
+            maandishi_chora(sura_t, sura_onyesho_kati, h, jx, yy, (px * 42) / 100);
+            jx = jx + maandishi_upana(sura_onyesho_kati, h, (px * 42) / 100) + (px * 6) / 100;
+            i = i + j;
+        }
+        yy = yy + (px * 52) / 100;
+    }
+    sura_herufi_kubwa(k, 256, kichwa);
+    turubai_brashi(sura_t, 16777215, 255);
+    maandishi_chora(sura_t, sura_onyesho, k, x, yy, px);
+    rudisha yy + (px * 105) / 100;
+}

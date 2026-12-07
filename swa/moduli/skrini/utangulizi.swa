@@ -1,0 +1,632 @@
+husisha { moduli/onyesho/png.swa }
+husisha { moduli/onyesho/vipengele.swa }
+husisha { moduli/onyesho/maneno.swa }
+
+// utangulizi.swa -- utangulizi wa mchezo kabla ya ukurasa wa kwanza.
+//
+//   0.0 -  3.0 s  KAJARA   juu ya picha ya gari la farasi (yenye giza): shina la K hupanda,
+//                          mikono yake huteleza na kukutana kwenye ncha, jina KAJARA hupanda
+//                          kando yake (chini kwenda juu); kisha nembo huteleza hadi kona ya
+//                          juu-kushoto na picha hupata mwanga kamili
+//   3.0 - 12.0 s  ENZI     picha tatu za mchezaji: gari la farasi, chombo cha anga juu ya
+//                          Forum, ndege zisizo na rubani juu ya kuba; kila moja husogea polepole
+//                          na ifuatayo huingia kutoka kulia
+//  12.0 - 19.8 s  MAPINDUZI picha tatu halisi za 1917 (za umma), nyeusi na nyeupe, kama filamu
+//  19.8 -  ...    JINA     D ya mchezaji huchorwa, OMINION hufuata, mabano ya pembe hufunga,
+//                          BONYEZA KITUFE CHOCHOTE hupumua; hukaa mpaka mchezaji abonyeze
+//
+// Kutoka 2.3 s hadi jina, nembo ya KAJARA hukaa ndogo kona ya juu-kushoto: hafifu, ikipumua,
+// na ikififia kila picha inapobadilika ili isivute macho. K, jina KAJARA na D ni nyeupe.
+//
+// Kasi: picha hazipanuliwi kila fremu. Kila picha husimbuliwa mara moja, kisha hupanuliwa
+// mara moja kwa vipande (safu chache kila fremu) hadi turubai ya ukubwa wa skrini pamoja na
+// ukingo wa 8%; kila fremu hunakili tu safu za turubai hiyo (na kutia giza), ikisogeza
+// dirisha ndani ya ukingo. Nembo hupanuliwa mara moja kwa kila ukubwa.
+
+n64 UTANG_PICHA_IDADI = 6;         // gari, jukwaa, kuba, tiflis, askari, nevsky
+n64 UTANG_ENZI = 3000;              // ms: mwanzo wa enzi
+n64 UTANG_ENZI_PICHA = 3000;        // kila picha ya enzi hukaa s 3
+n64 UTANG_ENZI_MPITO = 900;         // na huyeyuka kuwa inayofuata kwa s 0.9
+n64 UTANG_MAPINDUZI = 12000;        // UTANG_ENZI + 3 * UTANG_ENZI_PICHA
+n64 UTANG_1917_PICHA = 2600;        // kila picha ya 1917 hukaa s 2.6
+n64 UTANG_1917_MPITO = 500;
+n64 UTANG_JINA = 19800;             // UTANG_MAPINDUZI + 3 * UTANG_1917_PICHA
+n64 UTANG_KONA_ANZA = 2300;         // nembo huanza kuteleza kwenda kona
+n64 UTANG_KONA_FIKA = 3000;
+
+n64* utang_picha = 0;               // Picha*: zilizosimbuliwa (huachiliwa baada ya kupanuliwa)
+n64* utang_akiba = 0;               // Turubai*: zilizopanuliwa, skrini + ukingo
+n64* utang_safu = 0;                // safu za akiba zilizokwisha kuchorwa
+n64* utang_k = 0;                   // Picha*: shina, mkono wa juu, mkono wa chini, jina (turubai moja)
+n64* utang_k_kubwa = 0;             // Picha*: ukubwa wa onyesho la kwanza
+n64* utang_k_ndogo = 0;             // Picha*: ukubwa wa kona
+Picha* utang_d = 0;
+Picha* utang_d_kubwa = 0;
+n64 utang_upana = 0;
+n64 utang_kimo = 0;
+n64 utang_ukingo_x = 0;
+n64 utang_ukingo_y = 0;
+
+// ---------- msaada ----------
+
+// Saa isiyorudi nyuma (CLOCK_MONOTONIC) kwa milisekunde.
+n64 utangulizi_saa() {
+    n64* b = tenga(16);
+    wito_wa_mfumo(228, 1, b, 0, 0, 0, 0);
+    n64 ms = b[0] * 1000 + b[1] / 1000000;
+    achilia b;
+    rudisha ms;
+}
+
+// Sehemu ya muda [a,b) kama 0..1000.
+n64 utang_kipande(n64 ms, n64 a, n64 b) {
+    kama (ms <= a) { rudisha 0; }
+    kama (ms >= b) { rudisha 1000; }
+    rudisha ((ms - a) * 1000) / (b - a);
+}
+
+// Kupungua kasi: 1 - (1 - x)^3, kwa elfu.
+n64 utang_toka(n64 x) {
+    n64 b = 1000 - x;
+    rudisha 1000 - (b * b * b) / 1000000;
+}
+
+// Laini pande zote: x^2 (3 - 2x), kwa elfu.
+n64 utang_laini(n64 x) {
+    rudisha (x * x * (3000 - 2 * x)) / 1000000;
+}
+
+// Kipimo cha skrini: px ya fremu ya 720 kuwa px za skrini hii.
+n64 utang_px(n64 v) { rudisha (v * utang_kimo) / 720; }
+
+// ---------- picha za nembo (alfa tu; zote ni nyeupe) ----------
+
+// Panua alfa ya picha hadi w x h (bilinear). Rangi hazihitajiki: nembo ni nyeupe.
+Picha* utang_picha_badili(Picha* p, n64 w, n64 h) {
+    kama (p == 0 || w <= 0 || h <= 0) { rudisha 0; }
+    Picha* q = tenga(ukubwa(Picha));
+    q->upana = w;
+    q->kimo = h;
+    q->rgba = tenga(w * h * 4);
+    weka_sifuri(q->rgba, w * h * 4);
+    n64 j = 0;
+    wakati (j < h) {
+        n64 sy = ((j * 2 + 1) * p->kimo * 128) / h - 128;
+        kama (sy < 0) { sy = 0; }
+        n64 y0 = sy >> 8;
+        n64 fy = sy & 255;
+        n64 y1 = y0 + 1;
+        kama (y1 >= p->kimo) { y1 = p->kimo - 1; }
+        n64 i = 0;
+        wakati (i < w) {
+            n64 sx = ((i * 2 + 1) * p->upana * 128) / w - 128;
+            kama (sx < 0) { sx = 0; }
+            n64 x0 = sx >> 8;
+            n64 fx = sx & 255;
+            n64 x1 = x0 + 1;
+            kama (x1 >= p->upana) { x1 = p->upana - 1; }
+            n64 a00 = p->rgba[(y0 * p->upana + x0) * 4 + 3] & 255;
+            n64 a01 = p->rgba[(y0 * p->upana + x1) * 4 + 3] & 255;
+            n64 a10 = p->rgba[(y1 * p->upana + x0) * 4 + 3] & 255;
+            n64 a11 = p->rgba[(y1 * p->upana + x1) * 4 + 3] & 255;
+            n64 v0 = a00 * (256 - fx) + a01 * fx;
+            n64 v1 = a10 * (256 - fx) + a11 * fx;
+            q->rgba[(j * w + i) * 4 + 3] = (v0 * (256 - fy) + v1 * fy) >> 16;
+            i = i + 1;
+        }
+        j = j + 1;
+    }
+    rudisha q;
+}
+
+// Bandika nembo kwa rangi ya brashi. safu_juu: safu za juu zinazofichwa (shina hupanda);
+// upana_wazi: safu wima zinazoonekana kutoka kushoto (D huchorwa kushoto kwenda kulia).
+w0 utang_bandika(Turubai* t, Picha* p, n64 x, n64 y, n64 uwazi, n64 safu_juu, n64 upana_wazi) {
+    kama (p == 0 || uwazi <= 0) { rudisha; }
+    n64 wmax = p->upana;
+    kama (upana_wazi < wmax) { wmax = upana_wazi; }
+    n64 j = safu_juu;
+    kama (j < 0) { j = 0; }
+    wakati (j < p->kimo) {
+        n64 ty = y + j;
+        kama (ty >= 0 && ty < t->kimo) {
+            n64 i = 0;
+            wakati (i < wmax) {
+                n64 a = p->rgba[(j * p->upana + i) * 4 + 3] & 255;
+                kama (a > 0) {
+                    n64 f = (a * uwazi) / 255;
+                    turubai_changanya(t, x + i, ty, f + (f >> 7));
+                }
+                i = i + 1;
+            }
+        }
+        j = j + 1;
+    }
+}
+
+// Bandika kwa ukubwa wowote kwa sampuli ya karibu (haraka; kwa nembo inayosogea).
+w0 utang_bandika_karibu(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 uwazi) {
+    kama (p == 0 || uwazi <= 0 || w <= 0 || h <= 0) { rudisha; }
+    n64 j = 0;
+    wakati (j < h) {
+        n64 ty = y + j;
+        kama (ty >= 0 && ty < t->kimo) {
+            n64 sy = (j * p->kimo) / h;
+            n64 i = 0;
+            wakati (i < w) {
+                n64 a = p->rgba[(sy * p->upana + (i * p->upana) / w) * 4 + 3] & 255;
+                kama (a > 0) {
+                    n64 f = (a * uwazi) / 255;
+                    turubai_changanya(t, x + i, ty, f + (f >> 7));
+                }
+                i = i + 1;
+            }
+        }
+        j = j + 1;
+    }
+}
+
+// ---------- picha za skrini nzima ----------
+
+n8* utang_njia(n64 k) {
+    kama (k == 0) { rudisha "rasilimali/sanaa/utangulizi/gari.png"; }
+    kama (k == 1) { rudisha "rasilimali/sanaa/utangulizi/jukwaa.png"; }
+    kama (k == 2) { rudisha "rasilimali/sanaa/utangulizi/kuba.png"; }
+    kama (k == 3) { rudisha "rasilimali/sanaa/utangulizi/tiflis.png"; }
+    kama (k == 4) { rudisha "rasilimali/sanaa/utangulizi/askari.png"; }
+    rudisha "rasilimali/sanaa/utangulizi/nevsky.png";
+}
+
+// Mwendo wa kila picha ndani ya ukingo: mwanzo (x, y) na mwisho (x, y), kwa elfu ya ukingo.
+n64 utang_mwendo(n64 k, n64 sehemu) {
+    n64 m[24];
+    m[0] = 300;  m[1] = 700;  m[2] = 750;  m[3] = 450;     // gari: kuelekea gari
+    m[4] = 600;  m[5] = 500;  m[6] = 250;  m[7] = 350;     // jukwaa: kuelekea chombo cha anga
+    m[8] = 650;  m[9] = 600;  m[10] = 200; m[11] = 300;    // kuba
+    m[12] = 500; m[13] = 800; m[14] = 500; m[15] = 200;    // tiflis: kupanda juu ya umati
+    m[16] = 200; m[17] = 600; m[18] = 800; m[19] = 300;    // askari: kando ya mabango
+    m[20] = 700; m[21] = 800; m[22] = 250; m[23] = 200;    // nevsky
+    rudisha m[k * 4 + sehemu];
+}
+
+// Kazi ya nyuma: panua safu `safu` zaidi za picha inayofuata ambayo haijakamilika.
+w0 utangulizi_kazi(n64 safu) {
+    n64 k = 0;
+    wakati (k < UTANG_PICHA_IDADI && safu > 0) {
+        Turubai* a = utang_akiba[k];
+        kama (utang_safu[k] < a->kimo) {
+            n64 n = safu;
+            kama (utang_safu[k] + n > a->kimo) { n = a->kimo - utang_safu[k]; }
+            turubai_kata(a, 0, utang_safu[k], a->upana, n);
+            Picha* chanzo = utang_picha[k];
+            picha_chora_jaza(a, chanzo, 0, 0, a->upana, a->kimo, 0);
+            turubai_kata_yote(a);
+            utang_safu[k] = utang_safu[k] + n;
+            safu = safu - n;
+            kama (utang_safu[k] >= a->kimo) {
+                picha_achilia(chanzo);
+                utang_picha[k] = 0;
+            }
+        }
+        k = k + 1;
+    }
+}
+
+// Hatua ya kwanza: pakia picha zote na nembo, panua picha ya kwanza. Hurudisha 0 ikiwa
+// sanaa haipo (utangulizi hurukwa; mchezo unaendelea).
+n32 utangulizi_anza(n64 upana, n64 kimo) {
+    utang_upana = upana;
+    utang_kimo = kimo;
+    utang_ukingo_x = (upana * 8) / 100;
+    utang_ukingo_y = (kimo * 8) / 100;
+    utang_picha = tenga(8 * UTANG_PICHA_IDADI);
+    utang_akiba = tenga(8 * UTANG_PICHA_IDADI);
+    utang_safu = tenga(8 * UTANG_PICHA_IDADI);
+    n64 k = 0;
+    wakati (k < UTANG_PICHA_IDADI) {
+        Picha* pk = png_pakia(utang_njia(k));
+        kama (pk == 0) { rudisha 0; }
+        utang_picha[k] = pk;
+        utang_akiba[k] = turubai_unda(upana + utang_ukingo_x, kimo + utang_ukingo_y);
+        utang_safu[k] = 0;
+        k = k + 1;
+    }
+    utang_k = tenga(8 * 4);
+    utang_k_kubwa = tenga(8 * 4);
+    utang_k_ndogo = tenga(8 * 4);
+    utang_k[0] = png_pakia("rasilimali/sanaa/utangulizi/k_shina.png");
+    utang_k[1] = png_pakia("rasilimali/sanaa/utangulizi/k_juu.png");
+    utang_k[2] = png_pakia("rasilimali/sanaa/utangulizi/k_chini.png");
+    utang_k[3] = png_pakia("rasilimali/sanaa/utangulizi/k_jina.png");
+    utang_d = png_pakia("rasilimali/sanaa/utangulizi/d.png");
+    kama (utang_k[0] == 0 || utang_k[1] == 0 || utang_k[2] == 0 || utang_k[3] == 0 || utang_d == 0) { rudisha 0; }
+
+    // turubai ya K ni ya kimo 400 ambapo K ina kimo 400
+    n64 hk = utang_px(250);
+    n64 hn = utang_px(46);
+    k = 0;
+    wakati (k < 4) {
+        Picha* kp = utang_k[k];
+        utang_k_kubwa[k] = utang_picha_badili(kp, (kp->upana * hk) / kp->kimo, hk);
+        utang_k_ndogo[k] = utang_picha_badili(kp, (kp->upana * hn) / kp->kimo, hn);
+        k = k + 1;
+    }
+    // D: kimo chake ni 434/410 ya kimo cha herufi kubwa
+    n64 herufi = utang_px(116);
+    n64 hd = (herufi * 434) / 410;
+    utang_d_kubwa = utang_picha_badili(utang_d, (utang_d->upana * hd) / utang_d->kimo, hd);
+    // picha ya kwanza inahitajika mara moja
+    Turubai* kwanza = utang_akiba[0];
+    utangulizi_kazi(kwanza->kimo);
+    rudisha 1;
+}
+
+// Achilia kila kitu baada ya utangulizi.
+w0 utangulizi_maliza() {
+    kama (utang_akiba == 0) { rudisha; }
+    n64 k = 0;
+    wakati (k < UTANG_PICHA_IDADI) {
+        Picha* p = utang_picha[k];
+        Turubai* a = utang_akiba[k];
+        kama (p != 0) { picha_achilia(p); }
+        kama (a != 0) { achilia a->pikseli; achilia a; }
+        k = k + 1;
+    }
+    achilia utang_picha;
+    achilia utang_akiba;
+    achilia utang_safu;
+    utang_akiba = 0;
+    kama (utang_k != 0) {
+        k = 0;
+        wakati (k < 4) {
+            Picha* p1 = utang_k[k];
+            Picha* p2 = utang_k_kubwa[k];
+            Picha* p3 = utang_k_ndogo[k];
+            picha_achilia(p1);
+            picha_achilia(p2);
+            picha_achilia(p3);
+            k = k + 1;
+        }
+        achilia utang_k;
+        achilia utang_k_kubwa;
+        achilia utang_k_ndogo;
+        utang_k = 0;
+    }
+    picha_achilia(utang_d);
+    picha_achilia(utang_d_kubwa);
+    utang_d = 0;
+    utang_d_kubwa = 0;
+}
+
+// Weka picha k kwenye skrini: mwendo p (0..1000) ndani ya ukingo, giza 0..255,
+// kuanzia safu wima x0 (kwa picha inayoingia kutoka kulia).
+w0 utang_weka(Turubai* t, n64 k, n64 p, n64 giza, n64 x0) {
+    Turubai* a = utang_akiba[k];
+    kama (p < 0) { p = 0; }
+    kama (p > 1000) { p = 1000; }
+    n64 mx = utang_mwendo(k, 0) + ((utang_mwendo(k, 2) - utang_mwendo(k, 0)) * p) / 1000;
+    n64 my = utang_mwendo(k, 1) + ((utang_mwendo(k, 3) - utang_mwendo(k, 1)) * p) / 1000;
+    n64 ox = (utang_ukingo_x * mx) / 1000;
+    n64 oy = (utang_ukingo_y * my) / 1000;
+    kama (x0 < 0) { x0 = 0; }
+    kama (x0 >= t->upana) { rudisha; }
+    n64 nuru = 256 - giza - (giza >> 7);
+    n64 j = 0;
+    wakati (j < t->kimo) {
+        n8* chanzo = a->pikseli + (oy + j) * a->hatua + (ox + x0) * 4;
+        n8* lengo = t->pikseli + j * t->hatua + x0 * 4;
+        nakili(lengo, chanzo, (t->upana - x0) * 4);
+        kama (giza > 0) {
+            n64 i = 0;
+            n64 n = (t->upana - x0) * 4;
+            wakati (i < n) {
+                lengo[i] = ((lengo[i] & 255) * nuru) >> 8;
+                lengo[i + 1] = ((lengo[i + 1] & 255) * nuru) >> 8;
+                lengo[i + 2] = ((lengo[i + 2] & 255) * nuru) >> 8;
+                i = i + 4;
+            }
+        }
+        j = j + 1;
+    }
+}
+
+// Changanya picha k juu ya skrini kwa uwazi 0..255 (mpito wa polepole).
+w0 utang_changanya_picha(Turubai* t, n64 k, n64 p, n64 uwazi) {
+    Turubai* a = utang_akiba[k];
+    n64 mx = utang_mwendo(k, 0) + ((utang_mwendo(k, 2) - utang_mwendo(k, 0)) * p) / 1000;
+    n64 my = utang_mwendo(k, 1) + ((utang_mwendo(k, 3) - utang_mwendo(k, 1)) * p) / 1000;
+    n64 ox = (utang_ukingo_x * mx) / 1000;
+    n64 oy = (utang_ukingo_y * my) / 1000;
+    n64 b = 256 - uwazi;
+    n64 j = 0;
+    wakati (j < t->kimo) {
+        n8* chanzo = a->pikseli + (oy + j) * a->hatua + ox * 4;
+        n8* lengo = t->pikseli + j * t->hatua;
+        n64 i = 0;
+        n64 n = t->upana * 4;
+        wakati (i < n) {
+            lengo[i] = ((chanzo[i] & 255) * uwazi + (lengo[i] & 255) * b) >> 8;
+            lengo[i + 1] = ((chanzo[i + 1] & 255) * uwazi + (lengo[i + 1] & 255) * b) >> 8;
+            lengo[i + 2] = ((chanzo[i + 2] & 255) * uwazi + (lengo[i + 2] & 255) * b) >> 8;
+            i = i + 4;
+        }
+        j = j + 1;
+    }
+}
+
+// ---------- nembo ----------
+
+// Nembo ndogo kona ya juu-kushoto (pamoja na kuteleza kutoka katikati).
+w0 utang_kona(Turubai* t, n64 ms) {
+    kama (ms < UTANG_KONA_ANZA || ms >= UTANG_JINA) { rudisha; }
+    n64 p = utang_laini(utang_kipande(ms, UTANG_KONA_ANZA, UTANG_KONA_FIKA));
+    // kupumua polepole (pembetatu iliyolainishwa, mzunguko wa 3.6 s)
+    n64 awamu = ms % 3600;
+    n64 pemb = awamu;
+    kama (pemb > 1800) { pemb = 3600 - pemb; }
+    n64 pumzi = 115 + (utang_laini((pemb * 1000) / 1800) * 50) / 1000;
+    // hufifia kila picha inapobadilika
+    // katikati ya kila mpito wa picha
+    n64 kata[5];
+    kata[0] = UTANG_ENZI + UTANG_ENZI_PICHA - UTANG_ENZI_MPITO / 2;
+    kata[1] = kata[0] + UTANG_ENZI_PICHA;
+    kata[2] = kata[1] + UTANG_ENZI_PICHA;
+    kata[3] = UTANG_MAPINDUZI + UTANG_1917_PICHA - UTANG_1917_MPITO / 2;
+    kata[4] = kata[3] + UTANG_1917_PICHA;
+    n64 fifia = 1000;
+    n64 c = 0;
+    wakati (c < 5) {
+        n64 umbali = ms - kata[c];
+        kama (umbali < 0) { umbali = 0 - umbali; }
+        n64 f = 250 + (750 * utang_laini(utang_kipande(umbali, 0, 600))) / 1000;
+        kama (f < fifia) { fifia = f; }
+        c = c + 1;
+    }
+    n64 uwazi = ((1000 - p) * 255 + p * ((pumzi * fifia) / 1000)) / 1000;
+    uwazi = (uwazi * (1000 - utang_laini(utang_kipande(ms, UTANG_JINA - 400, UTANG_JINA)))) / 1000;
+    turubai_brashi(t, 16777215, 255);
+    kama (p >= 1000) {
+        n64 x = utang_px(40);
+        n64 y = utang_px(34);
+        n64 k = 0;
+        wakati (k < 4) { Picha* kp = utang_k_ndogo[k]; utang_bandika(t, kp, x, y, uwazi, 0, 1 << 30); k = k + 1; }
+        rudisha;
+    }
+    // kuteleza: kutoka katikati (ukubwa mkubwa) hadi kona (ukubwa mdogo)
+    Picha* kb = utang_k_kubwa[0];
+    Picha* kn = utang_k_ndogo[0];
+    n64 w = kb->upana + ((kn->upana - kb->upana) * p) / 1000;
+    n64 h = kb->kimo + ((kn->kimo - kb->kimo) * p) / 1000;
+    n64 x0 = (t->upana - kb->upana) / 2;
+    n64 y0 = (t->kimo - kb->kimo) / 2;
+    n64 x = x0 + ((utang_px(40) - x0) * p) / 1000;
+    n64 y = y0 + ((utang_px(34) - y0) * p) / 1000;
+    n64 k = 0;
+    wakati (k < 4) { Picha* kp = utang_k_kubwa[k]; utang_bandika_karibu(t, kp, x, y, w, h, uwazi); k = k + 1; }
+}
+
+// Onyesho la kwanza: K hujengwa katikati.
+w0 utang_kajara(Turubai* t, n64 ms) {
+    n64 nuru = ((300 + (700 * utang_laini(utang_kipande(ms, UTANG_KONA_ANZA, UTANG_ENZI))) / 1000) * utang_toka(utang_kipande(ms, 0, 500))) / 1000;
+    utang_weka(t, 0, 0, 255 - (255 * nuru) / 1000, 0);
+    kama (ms >= UTANG_KONA_ANZA) { rudisha; }
+    Picha* s = utang_k_kubwa[0];
+    n64 x = (t->upana - s->upana) / 2;
+    n64 y = (t->kimo - s->kimo) / 2;
+    n64 kw = (s->kimo * 1318) / 1000;          // upana wa K yenyewe
+    turubai_brashi(t, 16777215, 255);
+    // shina hupanda kutoka chini
+    n64 shina = utang_toka(utang_kipande(ms, 250, 700));
+    kama (shina > 0) { utang_bandika(t, s, x, y, 255, s->kimo - (s->kimo * shina) / 1000, 1 << 30); }
+    // mikono huteleza kutoka kulia
+    n64 m = 1;
+    wakati (m <= 2) {
+        n64 pm = utang_kipande(ms, 500 + m * 100, 1050 + m * 100);
+        kama (pm > 0) {
+            n64 dx = (kw * 75 * (1000 - utang_toka(pm))) / 100000;
+            n64 uw = (pm * 255 * 5) / 2000;
+            kama (uw > 255) { uw = 255; }
+            Picha* mk = utang_k_kubwa[m];
+            utang_bandika(t, mk, x + dx, y, uw, 0, 1 << 30);
+        }
+        m = m + 1;
+    }
+    // cheche kwenye ncha mikono inapokutana
+    n64 ch = utang_kipande(ms, 1120, 1500);
+    kama (ch > 0 && ch < 1000) {
+        n64 cx = x + (kw * 336) / 1000;
+        n64 cy = y + (s->kimo * 494) / 1000;
+        n64 r = (utang_px(60) * (400 + utang_toka(ch))) / 1000;
+        turubai_brashi(t, 15400694, ((1000 - ch) * 90) / 1000);
+        turubai_mviringo(t, cx - r, cy - r / 6, 2 * r, r / 3, r / 6);
+        turubai_brashi(t, 16777215, ((1000 - ch) * 220) / 1000);
+        turubai_mviringo(t, cx - r / 3, cy - r / 16, (2 * r) / 3, r / 8, r / 16);
+    }
+    // KAJARA hupanda kando ya K, chini kwenda juu
+    n64 jina = utang_toka(utang_kipande(ms, 1350, 2200));
+    kama (jina > 0) {
+        Picha* j = utang_k_kubwa[3];
+        n64 dx = (utang_px(30) * (1000 - jina)) / 1000;
+        turubai_brashi(t, 16777215, 255);
+        utang_bandika(t, j, x + dx, y, (jina * 255) / 1000, j->kimo - (j->kimo * jina) / 1000, 1 << 30);
+    }
+}
+
+// ---------- maandishi ----------
+
+// Maandishi yenye uwazi; x ni ukingo wa kushoto.
+w0 utang_andika(Turubai* t, Fonti* f, n8* s, n64 x, n64 y, n64 px, n64 rangi, n64 uwazi) {
+    kama (uwazi <= 0) { rudisha; }
+    turubai_brashi(t, rangi, uwazi);
+    maandishi_chora(t, f, s, x, y, px);
+}
+
+// ---------- onyesho la pili: enzi ----------
+
+w0 utang_enzi(Turubai* t, n64 ms) {
+    n64 D = UTANG_ENZI_PICHA;
+    n64 M = UTANG_ENZI_MPITO;
+    n64 tt = ms - UTANG_ENZI;
+    n64 k = tt / D;
+    kama (k > 2) { k = 2; }
+    n64 tk = tt - k * D;
+    // picha husogea polepole kwa muda wake wote, pamoja na mpito
+    utang_weka(t, k, (tk * 1000) / (D + M), 0, 0);
+    // ifuatayo huyeyuka juu yake (ya mwisho huyeyuka kuwa picha ya kwanza ya 1917)
+    n64 xf = utang_laini(utang_kipande(tk, D - M, D));
+    kama (xf > 0) {
+        n64 ijayo = k + 1;
+        kama (k == 2) { ijayo = 3; }
+        utang_changanya_picha(t, ijayo, 0, (xf * 256) / 1000);
+    }
+    // maelezo: neno dogo juu ya neno kubwa; huingia polepole, hutoka kabla ya mpito
+    n64 a = utang_laini(utang_kipande(tk, 300, 1100));
+    a = (a * (1000 - utang_laini(utang_kipande(tk, D - M - 300, D - M + 200)))) / 1000;
+    n8* dogo = ui("RISE OF");
+    n8* kubwa = ui("EMPIRES");
+    kama (k == 1) { dogo = ui("AGE OF"); kubwa = ui("MACHINES"); }
+    kama (k == 2) { dogo = ui("WATCHED"); kubwa = ui("SKIES"); }
+    n64 panda = (utang_px(18) * (1000 - utang_toka(utang_kipande(tk, 300, 1400)))) / 1000;
+    sura_anzisha(t);
+    utang_andika(t, sura_onyesho_kati, dogo, utang_px(72), t->kimo - utang_px(156) + panda, utang_px(30), 16777215, (a * 255) / 1000);
+    utang_andika(t, sura_onyesho, kubwa, utang_px(72), t->kimo - utang_px(128) + panda, utang_px(72), 16777215, (a * 255) / 1000);
+}
+
+// ---------- onyesho la tatu: 1917 ----------
+
+w0 utang_mapinduzi(Turubai* t, n64 ms) {
+    n64 D = UTANG_1917_PICHA;
+    n64 M = UTANG_1917_MPITO;
+    n64 tt = ms - UTANG_MAPINDUZI;
+    n64 k = tt / D;
+    kama (k > 2) { k = 2; }
+    n64 tk = tt - k * D;
+    // ya kwanza ilianza kuonekana wakati wa mpito kutoka enzi
+    n64 p = ((tk + M) * 1000) / (D + 2 * M);
+    kama (k == 2) { p = ((tk + M) * 1000) / (D + 2 * M + 6000); }
+    utang_weka(t, 3 + k, p, 0, 0);
+    n64 xf = utang_laini(utang_kipande(tk, D - M, D));
+    kama (k < 2 && xf > 0) { utang_changanya_picha(t, 4 + k, 0, (xf * 256) / 1000); }
+    // mng'ao hafifu kama filamu ikishika mwanga, katikati ya mpito
+    n64 mw = utang_kipande(tk, D - M / 2, D + 1);
+    kama (k < 2 && mw > 0 && mw < 1000) {
+        n64 nguvu = mw;
+        kama (nguvu > 500) { nguvu = 1000 - nguvu; }
+        turubai_brashi(t, 16775920, (nguvu * 70) / 500);
+        turubai_jaza(t, 0, 0, t->upana, t->kimo);
+    }
+    n8* maelezo = ui("TIFLIS  ·  FEBRUARY 1917");
+    kama (k == 1) { maelezo = ui("PETROGRAD  ·  FEBRUARY 1917"); }
+    kama (k == 2) { maelezo = ui("PETROGRAD  ·  1917"); }
+    n64 a = utang_laini(utang_kipande(tk, 250, 900));
+    kama (k < 2) { a = (a * (1000 - utang_laini(utang_kipande(tk, D - M - 300, D - M + 100)))) / 1000; } sivyo { a = (a * (1000 - utang_laini(utang_kipande(tk, D - 600, D)))) / 1000; }
+    sura_anzisha(t);
+    utang_andika(t, sura_mono, maelezo, utang_px(56), t->kimo - utang_px(72), utang_px(13), 15461093, (a * 255) / 1000);
+}
+
+// ---------- onyesho la nne: jina ----------
+
+w0 utang_jina(Turubai* t, n64 ms) {
+    n64 tt = ms - UTANG_JINA;
+    // picha ya Nevsky huendelea kusogea, ikiwa na giza
+    n64 M = UTANG_1917_MPITO;
+    n64 p = ((ms - UTANG_MAPINDUZI - 2 * UTANG_1917_PICHA + M) * 1000) / (UTANG_1917_PICHA + 2 * M + 6000);
+    n64 mwanga = 420 + (300 * (1000 - utang_toka(utang_kipande(tt, 0, 600)))) / 1000;
+    utang_weka(t, 5, p, 255 - (255 * mwanga) / 1000, 0);
+    sura_anzisha(t);
+    n64 herufi = utang_px(116);
+    Fonti* f = sura_onyesho;
+    n64 px = (herufi * 1000) / 700;               // herufi kubwa za Barlow ni 0.70 ya em
+    n8* neno = "OMINION";
+    n64 pengo = utang_px(12);
+    // upana wa neno zima ili kulipanga katikati
+    n64 upana_neno = 0;
+    n64 i = 0;
+    n8 herufi_moja[2];
+    herufi_moja[1] = 0;
+    wakati (neno[i] != 0) {
+        herufi_moja[0] = neno[i];
+        upana_neno = upana_neno + maandishi_upana(f, herufi_moja, px) + pengo;
+        i = i + 1;
+    }
+    Picha* d = utang_d_kubwa;
+    n64 nafasi = (herufi * 6) / 100;
+    n64 jumla = d->upana + nafasi + upana_neno - pengo;
+    n64 x0 = (t->upana - jumla) / 2;
+    n64 juu = t->kimo / 2 - utang_px(40) - herufi / 2;
+    // D huchorwa kushoto kwenda kulia
+    n64 dp = utang_laini(utang_kipande(tt, 100, 750));
+    turubai_brashi(t, 16777215, 255);
+    kama (dp > 0) { utang_bandika(t, d, x0, juu, 255, 0, (d->upana * dp) / 1000); }
+    // OMINION: kila herufi huteleza kutoka kushoto na kuonekana
+    n64 x = x0 + d->upana + nafasi;
+    n64 y = juu + herufi - maandishi_mpando(f, px);
+    i = 0;
+    wakati (neno[i] != 0) {
+        herufi_moja[0] = neno[i];
+        n64 hp = utang_toka(utang_kipande(tt, 550 + i * 70, 950 + i * 70));
+        kama (hp > 0) {
+            n64 dx = ((herufi / 2) * (1000 - hp)) / 1000;
+            n64 uw = (hp * 255 * 3) / 2000;
+            kama (uw > 255) { uw = 255; }
+            utang_andika(t, f, herufi_moja, x - dx, y, px, 16777215, uw);
+        }
+        x = x + maandishi_upana(f, herufi_moja, px) + pengo;
+        i = i + 1;
+    }
+    // mabano ya pembe hufunga kuzunguka jina
+    n64 bp = utang_toka(utang_kipande(tt, 1000, 1500));
+    kama (bp > 0) {
+        n64 nje = utang_px(56) + (utang_px(140) * (1000 - bp)) / 1000;
+        n64 bx0 = x0 - nje;
+        n64 by0 = juu - (nje * 7) / 10;
+        n64 bx1 = x0 + jumla + nje;
+        n64 by1 = juu + d->kimo + (nje * 7) / 10;
+        n64 L = utang_px(46);
+        n64 u = utang_px(5);
+        turubai_brashi(t, 16777215, (bp * 255) / 1000);
+        turubai_jaza(t, bx0, by0, L, u);
+        turubai_jaza(t, bx0, by0, u, L);
+        turubai_jaza(t, bx1 - L, by0, L, u);
+        turubai_jaza(t, bx1 - u, by0, u, L);
+        turubai_jaza(t, bx0, by1 - u, L, u);
+        turubai_jaza(t, bx0, by1 - L, u, L);
+        turubai_jaza(t, bx1 - L, by1 - u, L, u);
+        turubai_jaza(t, bx1 - u, by1 - L, u, L);
+    }
+    // BONYEZA KITUFE CHOCHOTE hupumua
+    n64 a = utang_toka(utang_kipande(tt, 1400, 1900));
+    kama (a > 0) {
+        n64 awamu = tt % 1260;
+        kama (awamu > 630) { awamu = 1260 - awamu; }
+        n64 pumzi = 450 + (550 * awamu) / 630;
+        turubai_brashi(t, SURA_MAANDISHI, (a * pumzi * 255) / 1000000);
+        sura_maandishi_mapana(sura_kati, ui("PRESS ANY KEY"), t->upana / 2, t->kimo - utang_px(60), utang_px(14), utang_px(5));
+    }
+}
+
+// ---------- fremu ----------
+
+// Muda wa mwanzo wa onyesho lenye ms (kwa kuruka onyesho).
+n64 utangulizi_onyesho_mwanzo(n64 ms) {
+    kama (ms >= UTANG_JINA) { rudisha UTANG_JINA; }
+    kama (ms >= UTANG_MAPINDUZI) { rudisha UTANG_MAPINDUZI; }
+    kama (ms >= UTANG_ENZI) { rudisha UTANG_ENZI; }
+    rudisha 0;
+}
+
+// Mwanzo wa onyesho linalofuata.
+n64 utangulizi_onyesho_lijalo(n64 ms) {
+    kama (ms < UTANG_ENZI) { rudisha UTANG_ENZI; }
+    kama (ms < UTANG_MAPINDUZI) { rudisha UTANG_MAPINDUZI; }
+    rudisha UTANG_JINA;
+}
+
+// Chora fremu ya utangulizi kwa muda ms.
+w0 utangulizi_chora(Turubai* t, n64 ms) {
+    kama (ms < UTANG_ENZI) { utang_kajara(t, ms); }
+    kama (ms >= UTANG_ENZI && ms < UTANG_MAPINDUZI) { utang_enzi(t, ms); }
+    kama (ms >= UTANG_MAPINDUZI && ms < UTANG_JINA) { utang_mapinduzi(t, ms); }
+    kama (ms >= UTANG_JINA) { utang_jina(t, ms); }
+    utang_kona(t, ms);
+}
