@@ -36,6 +36,9 @@ n64 DIRISHA_KIBODI = 4;          // a = msimbo wa evdev, b = 1 bonyeza / 0 achia
 n64 DIRISHA_UKUBWA = 5;          // a = upana, b = kimo (bafa mpya tayari)
 n64 DIRISHA_FUNGA = 6;
 n64 DIRISHA_TOKA = 7;            // kielekezi kimetoka dirishani
+n64 DIRISHA_UMBO_KAWAIDA = 1;
+n64 DIRISHA_UMBO_KIDOLE = 4;
+n64 dirisha_umbo_sasa = 1;       // umbo la kielekezi lililowekwa mwisho
 n64 DIRISHA_GURUDUMU_MLALO = 8;  // a = hatua ya mlalo (+ kulia / - kushoto), kwa 1/256 (kutelezesha kwa vidole viwili)
 
 n64 DIRISHA_FOLENI = 512;
@@ -309,7 +312,7 @@ w0 dirisha_shughulikia(Dirisha* d, n64 kitu, n64 op, n64 m) {
             d->kielekezi_x = dirisha_i32(b, m + 16) >> 8;
             d->kielekezi_y = dirisha_i32(b, m + 20) >> 8;
             kama (d->umbo_kifaa_id != 0) {
-                dirisha_ombi(d, d->umbo_kifaa_id, 1, 2, d->kielekezi_serial, 1, 0, 0, 0, 0);
+                dirisha_ombi(d, d->umbo_kifaa_id, 1, 2, d->kielekezi_serial, dirisha_umbo_sasa, 0, 0, 0, 0);
             }
             dirisha_weka_tukio(d, DIRISHA_MWENDO, d->kielekezi_x, d->kielekezi_y);
         }
@@ -483,4 +486,14 @@ Dirisha* dirisha_bila_compositor(n64 upana, n64 kimo) {
     d->f_a = tenga(8 * DIRISHA_FOLENI);
     d->f_b = tenga(8 * DIRISHA_FOLENI);
     rudisha d;
+}
+
+// Umbo la kielekezi (wp_cursor_shape_v1): 1 kawaida, 4 kidole (kinachobofyeka).
+// Ombi hutumwa umbo likibadilika tu.
+w0 dirisha_kielekezi_umbo(Dirisha* d, n64 umbo) {
+    kama (d == 0 || umbo == dirisha_umbo_sasa) { rudisha; }
+    dirisha_umbo_sasa = umbo;
+    kama (d->umbo_kifaa_id != 0 && d->kielekezi_serial != 0) {
+        dirisha_ombi(d, d->umbo_kifaa_id, 1, 2, d->kielekezi_serial, umbo, 0, 0, 0, 0);
+    }
 }

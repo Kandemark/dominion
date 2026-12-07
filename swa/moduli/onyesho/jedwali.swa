@@ -31,6 +31,7 @@ n64 saa_us() {
 n64 JW_MAANDISHI = 0;          // maandishi kushoto
 n64 JW_NAMBA = 1;              // namba kulia
 n64 JW_PAU = 2;                // pau (ziada = kwa elfu) na namba kulia
+n64 jedwali_kitendo_taifa = 0;  // programu huweka kitendo cha "fungua ukurasa wa taifa": jina la taifa ni kiungo
 n64 JW_TAIFA = 3;              // bendera (ziada = taifa, rangi = rangi yake) na jina
 n64 JW_ALAMA = 4;              // maandishi kulia kwa rangi ya seli (+/-)
 n64 JW_CHECHE = 5;             // mstari mdogo wa mwenendo (jedwali_seli_cheche)
@@ -51,7 +52,8 @@ n64 JW_UMBIZO_ASILIMIA = 2;    // sura_asilimia (thamani kwa elfu kumi)
 
 n64 JW_SAFUWIMA_JUU = 16;
 n64 JW_SAFU_JUU = 1024;          // baraza kubwa lina viti 750
-n64 JW_HALI_JUU = 640;
+n64 JW_HALI_JUU = 2048;        // zaidi ya JW_SAFU_JUU: kila safu hubaki na hali yake
+n64 JW_HASHI = 4096;           // jedwali la hashi la ufunguo -> hali (nguvu ya 2)
 n64 JW_CHECHE_UREFU = 64;
 n64 JW_VYOMBO = 12;            // majedwali yanayokumbukwa (mpangilio na mwendo wa kila moja)
 n64 JW_BWAWA = 65536;
@@ -94,6 +96,7 @@ muundo Jedwali {
     n64* a_y256;
     n64* a_alfa;                // 0..256
     n64 a_idadi;
+    n64* a_hashi;               // JW_HASHI: faharisi ya hali + 1, 0 tupu
     n64 panga;                  // safuwima ya kupanga, -1 mpangilio wa ukurasa
     n64 panga_juu;              // 1: kubwa kwanza
     n64 sogeza256;
@@ -157,6 +160,7 @@ Jedwali* jw_unda(n64 id) {
     j->a_y256 = tenga(8 * JW_HALI_JUU);
     j->a_alfa = tenga(8 * JW_HALI_JUU);
     j->a_idadi = 0;
+    j->a_hashi = tenga(8 * JW_HASHI);
     j->r_kundi = tenga(8 * JW_SAFU_JUU);
     j->r_inaonekana = tenga(8 * JW_SAFU_JUU);
     j->nr_zinaonekana = 0;
@@ -415,18 +419,32 @@ w0 jedwali_bila_chini(Jedwali* j) { j->bila_chini = 1; }
 Uso* jw_uso_kazi = 0;
 
 // Hali ya mwendo ya ufunguo; mpya huanza chini kidogo ya lengo, bila kuonekana.
+n64 jw_hashi_ya(n64 ufunguo) {
+    n64 u = ufunguo;
+    kama (u < 0) { u = 0 - u; }
+    rudisha ((u * 40503) + (u / 4096) * 977) % JW_HASHI;
+}
+
 n64 jw_hali(Jedwali* j, n64 ufunguo, n64 lengo256) {
-    n64 i = 0;
-    wakati (i < j->a_idadi) {
-        kama (j->a_ufunguo[i] == ufunguo) { rudisha i; }
-        i = i + 1;
+    n64 h = jw_hashi_ya(ufunguo);
+    wakati (j->a_hashi[h] != 0) {
+        n64 i0 = j->a_hashi[h] - 1;
+        kama (j->a_ufunguo[i0] == ufunguo) { rudisha i0; }
+        h = (h + 1) % JW_HASHI;
     }
-    kama (j->a_idadi >= JW_HALI_JUU) { j->a_idadi = 0; }
-    i = j->a_idadi;
+    kama (j->a_idadi >= JW_HALI_JUU) {
+        // imejaa (haipaswi kutokea: JW_HALI_JUU > JW_SAFU_JUU): anza upya
+        j->a_idadi = 0;
+        n64 z = 0;
+        wakati (z < JW_HASHI) { j->a_hashi[z] = 0; z = z + 1; }
+        h = jw_hashi_ya(ufunguo);
+    }
+    n64 i = j->a_idadi;
     j->a_ufunguo[i] = ufunguo;
     j->a_y256[i] = lengo256 + 14 * 256;
     j->a_alfa[i] = 0;
     j->a_idadi = i + 1;
+    j->a_hashi[h] = i + 1;
     rudisha i;
 }
 
@@ -633,6 +651,17 @@ w0 jw_chora_seli(Turubai* t, Jedwali* j, n64 r, n64 c, n64 x, n64 y, n64 w, n64 
         bendera_chora(t, j->s_ziada[k], j->s_rangi[k], x + 6, y + (h - bh) / 2, (bh * 11) / 7, bh);
         turubai_brashi(t, SURA_MAANDISHI, 255);
         maandishi_chora(t, sura_kati, s, x + 36, ty, j->px);
+        // bendera na jina ni kiungo cha ukurasa wa taifa (juu ya kitendo cha safu)
+        kama (jedwali_kitendo_taifa != 0 && j->s_ziada[k] >= 0) {
+            n64 lw = 40 + maandishi_upana(sura_kati, s, j->px);
+            kama (lw > w - 2) { lw = w - 2; }
+            n64 my1 = jw_mwili_y(j);
+            n64 ly = y;
+            n64 lh = h;
+            kama (ly < my1) { lh = lh - (my1 - ly); ly = my1; }
+            kama (ly + lh > my1 + jw_mwili_h(j)) { lh = my1 + jw_mwili_h(j) - ly; }
+            kama (lh > 0) { bofya_ongeza(x + 2, ly, lw, lh, jedwali_kitendo_taifa, j->s_ziada[k]); }
+        }
     }
     kama (aina == JW_NAMBA || aina == JW_ALAMA) {
         turubai_brashi(t, j->s_rangi[k], 255);
