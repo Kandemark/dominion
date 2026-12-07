@@ -13,7 +13,7 @@ husisha { moduli/utamaduni/tamaduni.swa }
 husisha { moduli/skrini/mipangilio.swa }
 husisha { moduli/skrini/kuwasha.swa }
 husisha { moduli/skrini/mkutano.swa }
-husisha { moduli/skrini/dashibodi.swa }
+husisha { moduli/skrini/dawati.swa }
 husisha { moduli/skrini/kalenda.swa }
 husisha { moduli/skrini/kikasha.swa }
 husisha { moduli/skrini/dunia.swa }
@@ -133,7 +133,7 @@ w0 chora_skrini_ya_taifa(Mchezo* g, Turubai* t, n64 skrini, n64 taifa) {
     kama (skrini == SKRINI_KITU) { skrini_kitu_chora(g, t, taifa); rudisha; }
     kama (skrini == SKRINI_BARAZA) { skrini_baraza_chora(g, t, taifa); rudisha; }
     kama (skrini == SKRINI_MAKTABA) { skrini_maktaba_chora(g, t, taifa); rudisha; }
-    skrini_dashibodi_chora(g, t, taifa);
+    skrini_dawati_chora(g, t, taifa);
 }
 
 // ---------- hali ya programu ----------
@@ -820,7 +820,17 @@ w0 bofya_skrini(Mchezo* g, Hali* h, n64 skrini, n64 upana, n64 kimo, n64 px, n64
     kama (skrini == SKRINI_DUNIA_YOTE) { bofya_dunia(g, h, px, py); }
     kama (skrini == SKRINI_MUHTASARI) {
         n64 lengo = 0;
-        kama (bofya_tafuta(px, py, &lengo) == DB_FUNGUA) {
+        n64 kd = bofya_tafuta(px, py, &lengo);
+        kama (kd == DW_TABO) { dawati_tabo = lengo; chafua_ukurasa(h); rudisha; }
+        kama (kd == DW_SIKU) { kalenda_teule = lengo; fungua_ukurasa(h, SKRINI_KALENDA); rudisha; }
+        kama (kd == DW_BAADAYE) { dawati_ahirisha(lengo); chafua_ukurasa(h); rudisha; }
+        kama (kd == DW_FUNGUA_MAAMUZI) {
+            kama (maamuzi_kusanya(g->zamu_ya_sasa) > 0) { maamuzi_wazi = 1; chafua_msingi(h); chafua_ukurasa(h); }
+            rudisha;
+        }
+        kama (kd == DW_MSHAURI) { kikasha_tabo = 1; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
+        kama (kd == DW_UJUMBE) { kikasha_tabo = 0; kikasha_teule = lengo; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
+        kama (kd == DB_FUNGUA) {
             kama (lengo >= 1000) { np_fungua_taifa = lengo - 1000; rudisha; }
             kama (lengo >= 100) { kt_tabo = lengo - 100; skrini_wigo = WIGO_TAIFA; fungua_ukurasa(h, SKRINI_UCHUMI); rudisha; }
             kama (lengo == SKRINI_MKUTANO || lengo == SKRINI_KIKASHA) { h->taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji; }
@@ -1111,6 +1121,11 @@ w0 kitu_maombi(Mchezo* g, Hali* h) {
 // Bonyezo la kushoto, kisha maombi ya kurasa na historia.
 w0 bonyeza(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
     // kichwa cha jedwali hai: kupanga au kuburuta, bila kuchora ukurasa upya
+    // mishale na nukta za jukwaa: huteleza kwenye kifuniko, bila kuchora ukurasa upya
+    kama (h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && skrini_kipindi_wazi == 0 && jukwaa_bonyeza(px, py)) {
+        h->haja_elea = 1;
+        rudisha;
+    }
     kama (h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && skrini_kipindi_wazi == 0 && jedwali_bonyeza(px, py)) {
         h->haja_elea = 1;
         rudisha;
@@ -1705,6 +1720,10 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
             sivyo { achia(h, d, d->kielekezi_x, d->kielekezi_y); }
         }
         // gurudumu juu ya jedwali hai hulitembeza kwa ulaini
+        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jukwaa_gurudumu(d->kielekezi_x, d->kielekezi_y, a)) {
+            h->haja_elea = 1;
+            endelea;
+        }
         kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jedwali_gurudumu(d->kielekezi_x, d->kielekezi_y, a)) {
             h->haja_elea = 1;
             endelea;
@@ -1823,6 +1842,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
             elea_py = h->elea_y;
             bofya_anza();
             jedwali_anza_ukurasa();
+            jukwaa_anza_ukurasa();
             chora_skrini_ya_taifa(g, ak, h->skrini, h->taifa);
             bofya_msingi_idadi = bofya_idadi;
         }
@@ -1833,7 +1853,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         nakili_turubai(t, ak);
         sura_anzisha(t);
         // majedwali hai huchorwa juu ya akiba kila fremu (mwendo laini)
-        kama (maamuzi_wazi == 0) { jedwali_chora_zote(t, h->elea_x, h->elea_y); }
+        kama (maamuzi_wazi == 0) { jedwali_chora_zote(t, h->elea_x, h->elea_y); jukwaa_chora_zote(t); }
         chora_sanduku_la_mtu(g, t, h);
         skrini_kipindi_chora(t);
         h->elea_kitu = elea_tafuta(h->elea_x, h->elea_y);
@@ -1842,7 +1862,9 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         rudisha;
     }
     jedwali_anza_ukurasa();
+    jukwaa_anza_ukurasa();
     jedwali_inasonga = 0;
+    jukwaa_inasonga = 0;
     kama (h->haja_msingi || h->msingi == 0) { chora_msingi(g, h, d); }
     nakili_turubai(t, h->msingi);
     bofya_anza();
@@ -2258,7 +2280,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             }
         }
         // jedwali likiwa bado linasonga, fremu inayofuata huchorwa (~60 kwa sekunde)
-        n32 inahitajika = h->haja != 0 || h->haja_msingi != 0 || h->haja_elea != 0 || jedwali_inasonga != 0;
+        n32 inahitajika = h->haja != 0 || h->haja_msingi != 0 || h->haja_elea != 0 || jedwali_inasonga != 0 || jukwaa_inasonga != 0;
         kama (fremu_upeo > 0) { inahitajika = 1; }      // majaribio huchora kila fremu hadi N
         kama (inahitajika && d->fremu_tayari && d->imefungwa == 0) {
             turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);

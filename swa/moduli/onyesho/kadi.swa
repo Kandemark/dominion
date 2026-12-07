@@ -1,0 +1,132 @@
+husisha { moduli/onyesho/sura.swa }
+husisha { moduli/onyesho/bofya.swa }
+husisha { moduli/onyesho/bendera.swa }
+
+// kadi.swa -- vipande vya pamoja vya kadi za miundo mipya (Desk, barua,
+// kandarasi, programu...). Kila skrini hutumia hivi badala ya kuchora vyake:
+//
+//   kadi_kidonge        kidonge kidogo cha taarifa (chips)
+//   kadi_kitufe         kitufe kilichojazwa rangi (kitendo kikuu)
+//   kadi_kitufe_wazi    kitufe cha maandishi tu (Later, Ask the adviser)
+//   kadi_ya_ukanda      kadi ya paneli yenye ukanda wa rangi kushoto
+//   kadi_vipande        swichi ya vipande (Today / This week / Nation)
+//   kadi_sehemu         kichwa cha sehemu na kidonge cha muhtasari
+//   kadi_lebo_juu       lebo ndogo ya juu yenye rangi (MOTION 58 · 3 DAYS)
+//
+// Vyote huchora kwenye sura_t, hivyo hufanya kazi kwenye ukurasa na ndani
+// ya picha ya kadi ya jukwaa (jukwaa.swa).
+
+n64 KADI_DHAHABU = 15251770;    // E8B93A
+n64 KADI_ZAMBARAU = 11176688;   // AA89F0
+
+// Changanya rangi na giza la paneli: k = 0..255 (255 rangi kamili).
+n64 kadi_fifia(n64 rangi, n64 k) { rudisha fremu_changanya(SURA_PANELI, rangi, k); }
+
+n64 kadi_kidonge(n8* s, n64 x, n64 y, n64 rangi) {
+    n64 w = maandishi_upana(sura_kawaida, s, 10) + 16;
+    turubai_brashi(sura_t, kadi_fifia(rangi, 34), 255);
+    turubai_mviringo(sura_t, x, y, w, 22, 7);
+    turubai_brashi(sura_t, kadi_fifia(rangi, 70), 255);
+    turubai_mpaka(sura_t, x, y, w, 22, 7);
+    turubai_brashi(sura_t, rangi, 255);
+    maandishi_chora(sura_t, sura_kawaida, s, x + 8, y + 4, 10);
+    rudisha w;
+}
+
+n64 kadi_kitufe(n8* s, n64 x, n64 y, n64 rangi, n64 kitendo, n64 hoja) {
+    n64 w = maandishi_upana(sura_kati, s, 13) + 44;
+    kama (w < 96) { w = 96; }
+    turubai_brashi(sura_t, rangi, 255);
+    turubai_mviringo(sura_t, x, y, w, 34, 8);
+    turubai_brashi(sura_t, SURA_USULI, 255);
+    maandishi_chora(sura_t, sura_kati, s, x + (w - maandishi_upana(sura_kati, s, 13)) / 2, y + 8, 13);
+    kama (kitendo != 0) { bofya_ongeza(x, y, w, 34, kitendo, hoja); }
+    rudisha w;
+}
+
+n64 kadi_kitufe_wazi(n8* s, n64 x, n64 y, n64 rangi, n64 kitendo, n64 hoja) {
+    n64 w = maandishi_upana(sura_kati, s, 13) + 20;
+    turubai_brashi(sura_t, rangi, 255);
+    maandishi_chora(sura_t, sura_kati, s, x + 10, y + 8, 13);
+    kama (kitendo != 0) { bofya_ongeza(x, y, w, 34, kitendo, hoja); }
+    rudisha w;
+}
+
+w0 kadi_ya_ukanda(n64 x, n64 y, n64 w, n64 h, n64 rangi, n32 imeangaziwa) {
+    turubai_brashi(sura_t, SURA_PANELI, 255);
+    turubai_mviringo(sura_t, x, y, w, h, 16);
+    kama (imeangaziwa) { turubai_brashi(sura_t, kadi_fifia(rangi, 120), 255); }
+    sivyo { turubai_brashi(sura_t, 1845310, 255); }        // 1C283E
+    turubai_mpaka(sura_t, x, y, w, h, 16);
+    turubai_brashi(sura_t, rangi, 255);
+    turubai_mviringo(sura_t, x, y, 5, h, 2);
+}
+
+n64 kadi_lebo_juu(n8* s, n64 x, n64 y, n64 rangi) {
+    turubai_brashi(sura_t, rangi, 255);
+    maandishi_chora(sura_t, sura_kati, s, x, y, 10);
+    rudisha maandishi_upana(sura_kati, s, 10);
+}
+
+// Swichi ya vipande iliyo na ukingo wa kulia x_kulia. Kila kipande huripoti
+// (kitendo, i). Hurudisha upana wake.
+n64 kadi_vipande(n8** lebo, n64 n, n64 teule, n64 x_kulia, n64 y, n64 kitendo) {
+    n64 kipande = 98;
+    n64 i = 0;
+    wakati (i < n) {
+        n64 lw = maandishi_upana(sura_kati, lebo[i], 12) + 36;
+        kama (lw > kipande) { kipande = lw; }
+        i = i + 1;
+    }
+    n64 w = n * kipande + 8;
+    n64 x = x_kulia - w;
+    turubai_brashi(sura_t, 1121072, 255);                  // 111B30
+    turubai_mviringo(sura_t, x, y, w, 38, 10);
+    turubai_brashi(sura_t, 2109000, 255);                  // 202E48
+    turubai_mpaka(sura_t, x, y, w, 38, 10);
+    i = 0;
+    wakati (i < n) {
+        n64 kx = x + 4 + i * kipande;
+        kama (i == teule) {
+            turubai_brashi(sura_t, 2372688, 255);          // 243450
+            turubai_mviringo(sura_t, kx, y + 4, kipande - 2, 30, 8);
+            turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+        } sivyo { turubai_brashi(sura_t, SURA_HAFIFU, 255); }
+        maandishi_chora(sura_t, sura_kati, lebo[i], kx + (kipande - maandishi_upana(sura_kati, lebo[i], 12)) / 2, y + 11, 12);
+        bofya_ongeza(kx, y + 4, kipande - 2, 30, kitendo, i);
+        i = i + 1;
+    }
+    rudisha w;
+}
+
+// Kichwa cha sehemu: maandishi makubwa na kidonge cha muhtasari (au 0).
+w0 kadi_sehemu(n8* kichwa, n8* kidokezo, n64 x, n64 y) {
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_nene, kichwa, x, y, 20);
+    kama (kidokezo != 0 && kidokezo[0] != 0) {
+        kadi_kidonge(kidokezo, x + maandishi_upana(sura_nene, kichwa, 20) + 12, y + 3, SURA_HAFIFU);
+    }
+}
+
+// Mstari wa vipindi vya hadithi: n vipande, cha `sasa` kimejaa lafudhi.
+w0 kadi_vipindi(n64 x, n64 y, n64 w, n64 n, n64 sasa) {
+    kama (n <= 1) { rudisha; }
+    n64 kw = (w - (n - 1) * 8) / n;
+    n64 i = 0;
+    wakati (i < n) {
+        n64 kx = x + i * (kw + 8);
+        kama (i < sasa) { turubai_brashi(sura_t, 16777215, 200); }
+        sivyo kama (i == sasa) { turubai_brashi(sura_t, SURA_LAFUDHI, 255); }
+        sivyo { turubai_brashi(sura_t, 16777215, 50); }
+        turubai_mviringo(sura_t, kx, y, kw, 4, 2);
+        i = i + 1;
+    }
+}
+
+// Takwimu kubwa yenye maelezo madogo chini.
+w0 kadi_takwimu(n8* thamani, n8* maelezo, n64 x, n64 y, n64 rangi, n64 maelezo_rangi) {
+    turubai_brashi(sura_t, rangi, 255);
+    maandishi_chora(sura_t, sura_nene, thamani, x, y, 30);
+    turubai_brashi(sura_t, maelezo_rangi, 255);
+    maandishi_chora(sura_t, sura_kawaida, maelezo, x, y + 42, 11);
+}
