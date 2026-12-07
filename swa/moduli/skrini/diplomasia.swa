@@ -4,6 +4,8 @@ husisha { moduli/jeshi/vikosi.swa }
 husisha { moduli/skrini/jopo.swa }
 husisha { moduli/skrini/terminali.swa }
 husisha { moduli/soko/masoko.swa }
+husisha { moduli/diplomasia/urafiki.swa }
+husisha { moduli/skrini/biashara.swa }
 
 
 // diplomasia.swa -- kituo cha mambo ya nje (FRGN): ukurasa wa Diplomacy
@@ -56,10 +58,6 @@ n64* dp_dai_mwaka = 0;
 n64* dp_dai_jimbo = 0;          // mbegu ya jina la jimbo, au -1: nchi nzima
 n64 dp_madai_idadi = 0;
 
-n64 dp_kumbukumbu_ya(n64 b) {
-    kama (dp_kumbukumbu == 0 || b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
-    rudisha dp_kumbukumbu[b];
-}
 
 // Dai la karibuni la `mdai` dhidi ya `mshika`, au -1.
 n64 dp_dai_la(n64 mdai, n64 mshika) {
@@ -74,20 +72,6 @@ n64 dp_dai_la(n64 mdai, n64 mshika) {
     rudisha bora;
 }
 
-// Urafiki wa taifa b kwa mchezaji: matendo ya mchezo pamoja na kumbukumbu ya historia.
-n64 diplomasia_urafiki(n64 b) {
-    kama (b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
-    n64 v = dp_kumbukumbu_ya(b);
-    kama (uamuzi_urafiki != 0) { v = v + uamuzi_urafiki[b]; }
-    kama (v > 100) { v = 100; }
-    kama (v < 0 - 100) { v = 0 - 100; }
-    rudisha v;
-}
-
-n64 diplomasia_biashara(n64 b) {
-    kama (uamuzi_biashara == 0 || b < 0 || b >= MATAIFA_UWEZO) { rudisha 0; }
-    rudisha uamuzi_biashara[b];
-}
 
 // Historia kati ya mataifa mawili: "Former ruler", "Former territory", au tupu.
 n8* diplomasia_historia(n64 a, n64 b) {
@@ -123,13 +107,15 @@ w0 dp_amri(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
     n8 m[160];
     n8* kazi = "DESK";
     kama (dp_tabo == 1) { kazi = "REL"; }
+    kama (dp_tabo == 2) { kazi = "TRADE"; }
     n8* wigo = "NATION";
     kama (skrini_wigo == WIGO_MKOA) { wigo = "REGION"; }
     kama (skrini_wigo == WIGO_DUNIA) { wigo = "WORLD"; }
     mfuatano_umbiza(m, 160, "%s <FRGN> %s %s <GO>", soko_sarafu_ya(taifa)->msimbo, kazi, wigo, 0, 0, 0);
     n64 bx = kt_amri(m, x, y, w);
     bx = bx + kt_kitufe(ui("1 DESK"), bx, y + 5, dp_tabo == 0, DP_TABO, 0) + 4;
-    kt_kitufe(ui("2 RELATIONS"), bx, y + 5, dp_tabo == 1, DP_TABO, 1);
+    bx = bx + kt_kitufe(ui("2 RELATIONS"), bx, y + 5, dp_tabo == 1, DP_TABO, 1) + 4;
+    kt_kitufe(ui("3 TRADE"), bx, y + 5, dp_tabo == 2, DP_TABO, 2);
     kt_wigo(x + w, y, JOPO_WIGO);
 }
 
@@ -419,7 +405,9 @@ w0 skrini_diplomasia_chora(Mchezo* g, Turubai* t, n64 taifa) {
     y = y + 28;
     n64 h = t->kimo - y - 8;
     n64 p = 6;
-    kama (dp_tabo == 1) {
+    kama (dp_tabo == 2) {
+        biashara_chora(g, t, taifa, x, y, w, h);
+    } sivyo kama (dp_tabo == 1) {
         n = dp_orodha(g, taifa, 1, orodha, umbali);
         dp_jedwali(g, taifa, orodha, umbali, n, x, y, w, h, 1);
     } sivyo {
@@ -444,5 +432,6 @@ n32 skrini_diplomasia_bofya(n64 px, n64 py) {
     n64 hoja = 0;
     n64 k = bofya_tafuta(px, py, &hoja);
     kama (k == DP_TABO) { dp_tabo = hoja; rudisha 1; }
+    kama (dp_tabo == 2) { rudisha biashara_bofya(px, py); }
     rudisha 0;
 }

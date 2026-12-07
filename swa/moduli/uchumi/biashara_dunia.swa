@@ -1,0 +1,437 @@
+husisha { moduli/onyesho/sura.swa }
+husisha { moduli/soko/masoko.swa }
+husisha { moduli/akili/uamuzi.swa }
+husisha { moduli/jeshi/vikosi.swa }
+husisha { moduli/diplomasia/urafiki.swa }
+
+// biashara_dunia.swa -- biashara kati ya mataifa yote, kwa sekta.
+//
+// Kila wiki kila taifa husafirisha sehemu ya uzalishaji wake (pato la taifa
+// likigawanywa kwa sekta kulingana na mapato ya makampuni yake halisi) kwa
+// mataifa mengine. Mgao wa kila mnunuzi hufuata:
+//   ukubwa wa uchumi wake, kiasi ambacho yeye mwenyewe hakizalishi,
+//   umbali kati ya miji mikuu, na uhusiano (vita hukata, vikwazo hukata,
+//   urafiki na mchezaji huongeza; mikataba ya biashara huongezwa juu).
+// Kiasi ni mamilioni kwa mwaka.
+//
+// Picha ya mwaka uliopita huwekwa mwaka unapobadilika (au mwanzoni), pamoja
+// na vipimo vilivyosababisha (pato, uzalishaji, urafiki, vita), ili
+// mabadiliko makubwa yaelezwe kwa sababu zake halisi.
+
+n64 BD_SEKTA = 18;
+
+n64 bd_n = 0;                    // mataifa yaliyohesabiwa
+n64* bd_mt = 0;                  // [a * bd_n + b]: a huuzia b, mamilioni kwa mwaka
+n64* bd_sekta_mt = 0;            // [(a * bd_n + b) * BD_SEKTA + s]
+n64* bd_zamani = 0;              // picha ya bd_mt
+n64 bd_zamani_zamu = -1;         // zamu ya picha, -1 hakuna
+n64 bd_mwaka = -1;               // mwaka wa hesabu ya mwisho
+n64* bd_zamani_pato = 0;         // [taifa]
+n64* bd_zamani_ugavi = 0;        // [taifa]: bidhaa za kuuza nje
+n64* bd_zamani_urafiki = 0;      // [taifa]: urafiki na mchezaji
+n64* bd_zamani_adui = 0;         // [taifa]: adui wa vita, -1
+n64* bd_ugavi = 0;               // [taifa]: bidhaa za kuuza nje sasa
+n64 bd_imehesabiwa = 0;          // 0: mtiririko wa sasa bado haujahesabiwa (mwanzo au baada ya kupakia)
+
+// Sehemu ya uzalishaji wa sekta inayouzika nje, kwa elfu.
+n64 bd_inauzika(n64 s) {
+    // bidhaa: nguo, madini, kilimo, silaha, chuma, kemikali, mafuta, dawa, magari, ndege
+    kama (s == 3 || s == 4 || s == 5 || s == 7 || s == 10 || s == 11 || s == 12 || s == 14 || s == 15 || s == 16) { rudisha 300; }
+    rudisha 80;
+}
+
+w0 bd_andaa(n64 n) {
+    kama (bd_mt != 0 && bd_n == n) { rudisha; }
+    bd_n = n;
+    bd_mt = tenga(8 * n * n);
+    weka_sifuri(bd_mt, 8 * n * n);
+    bd_sekta_mt = tenga(8 * n * n * BD_SEKTA);
+    weka_sifuri(bd_sekta_mt, 8 * n * n * BD_SEKTA);
+    bd_zamani = tenga(8 * n * n);
+    weka_sifuri(bd_zamani, 8 * n * n);
+    bd_zamani_pato = tenga(8 * n);
+    bd_zamani_ugavi = tenga(8 * n);
+    bd_zamani_urafiki = tenga(8 * n);
+    bd_zamani_adui = tenga(8 * n);
+    bd_ugavi = tenga(8 * n);
+    weka_sifuri(bd_zamani_pato, 8 * n);
+    weka_sifuri(bd_zamani_ugavi, 8 * n);
+    weka_sifuri(bd_zamani_urafiki, 8 * n);
+    weka_sifuri(bd_ugavi, 8 * n);
+    n64 i = 0;
+    wakati (i < n) { bd_zamani_adui[i] = -1; i = i + 1; }
+    bd_zamani_zamu = -1;
+    bd_mwaka = -1;
+}
+
+n64 bd_pato(TaifaMfumo* tm, n64 a) {
+    TaifaNchi* t = dunia_taifa_mfumo_pata_kwa_faharisi(tm, a);
+    kama (t == 0) { rudisha 0; }
+    d64 p = t->uchumi.pato_ghafi;
+    n64 v = p;
+    kama (v < 0) { v = 0; }
+    rudisha v;
+}
+
+n64 bd_adui(n64 a) {
+    kama (vk_vita_adui == 0 || a >= vk_mataifa) { rudisha -1; }
+    rudisha vk_vita_adui[a];
+}
+
+n32 bd_vitani(n64 a, n64 b) { rudisha bd_adui(a) == b || bd_adui(b) == a; }
+
+// Je, mchezaji ana vikwazo hai dhidi ya `l`?
+n32 bd_vikwazo(n64 l, n64 zamu) {
+    n64 i = 0;
+    wakati (i < uamuzi_idadi) {
+        Uamuzi* u = uamuzi_pata(i);
+        kama (u->aina == UAMUZI_VIKWAZO && u->lengwa == l && uamuzi_uko_hai(u, zamu)) { rudisha 1; }
+        i = i + 1;
+    }
+    rudisha 0;
+}
+
+// Uzito wa uhusiano kati ya a na b, kwa elfu (0 hukata biashara).
+n64 bd_uhusiano(n64 a, n64 b, n64 mimi, n64 zamu) {
+    kama (bd_vitani(a, b)) { rudisha 0; }
+    n64 o = -1;
+    kama (a == mimi) { o = b; }
+    kama (b == mimi) { o = a; }
+    kama (o < 0) { rudisha 1000; }
+    kama (bd_vikwazo(o, zamu)) { rudisha 0; }
+    n64 v = 1000 + diplomasia_urafiki(o) * 1000 / 150;
+    kama (v < 100) { v = 100; }
+    rudisha v;
+}
+
+// Umbali kati ya miji mikuu, km.
+n64 bd_umbali(TaifaMfumo* tm, n64 a, n64 b) {
+    TaifaNchi* ta = dunia_taifa_mfumo_pata_kwa_faharisi(tm, a);
+    TaifaNchi* tb = dunia_taifa_mfumo_pata_kwa_faharisi(tm, b);
+    d64 lat = (ta->mji_mkuu_lat + tb->mji_mkuu_lat) * 0.5 * 0.0174533;
+    d64 dx = (ta->mji_mkuu_lon - tb->mji_mkuu_lon) * cos_hesabu(lat) * 111.0;
+    d64 dy = (ta->mji_mkuu_lat - tb->mji_mkuu_lat) * 111.0;
+    d64 d = mzizi_hesabu(dx * dx + dy * dy);
+    n64 km = d;
+    rudisha km;
+}
+
+// Mgao wa sekta wa kila taifa (kwa elfu kumi) kutoka mapato ya makampuni hai.
+w0 bd_mgao_wa_sekta(n64 n, n64* mgao) {
+    weka_sifuri(mgao, 8 * n * BD_SEKTA);
+    n64* jumla = tenga(8 * n);
+    weka_sifuri(jumla, 8 * n);
+    n64* dunia = tenga(8 * BD_SEKTA);
+    weka_sifuri(dunia, 8 * BD_SEKTA);
+    n64 dunia_jumla = 0;
+    n64 k = 0;
+    wakati (k < soko_kampuni_idadi) {
+        Kampuni* c = soko_kampuni_pata(k);
+        kama (c->hai && c->taifa >= 0 && c->taifa < n && c->sekta >= 0 && c->sekta < BD_SEKTA && c->mapato > 0) {
+            // mapato kwa sarafu ya taifa: mgao ndani ya taifa haubadiliki kwa sarafu
+            n64 m = c->mapato / 1000;
+            mgao[c->taifa * BD_SEKTA + c->sekta] = mgao[c->taifa * BD_SEKTA + c->sekta] + m;
+            jumla[c->taifa] = jumla[c->taifa] + m;
+        }
+        k = k + 1;
+    }
+    n64 a = 0;
+    wakati (a < n) {
+        kama (jumla[a] > 0) {
+            n64 s = 0;
+            wakati (s < BD_SEKTA) {
+                mgao[a * BD_SEKTA + s] = mgao[a * BD_SEKTA + s] * 10000 / jumla[a];
+                dunia[s] = dunia[s] + mgao[a * BD_SEKTA + s];
+                s = s + 1;
+            }
+            dunia_jumla = dunia_jumla + 10000;
+        }
+        a = a + 1;
+    }
+    // taifa lisilo na makampuni hufuata mgao wa wastani wa dunia
+    a = 0;
+    wakati (a < n) {
+        kama (jumla[a] == 0) {
+            n64 s = 0;
+            wakati (s < BD_SEKTA) {
+                kama (dunia_jumla > 0) { mgao[a * BD_SEKTA + s] = dunia[s] * 10000 / dunia_jumla; }
+                sivyo { mgao[a * BD_SEKTA + s] = 10000 / BD_SEKTA; }
+                s = s + 1;
+            }
+        }
+        a = a + 1;
+    }
+    achilia jumla;
+    achilia dunia;
+}
+
+// Picha ya hali ya sasa kwa kulinganisha baadaye.
+w0 bd_piga_picha(TaifaMfumo* tm, n64 zamu) {
+    n64 n = bd_n;
+    n64 i = 0;
+    wakati (i < n * n) { bd_zamani[i] = bd_mt[i]; i = i + 1; }
+    i = 0;
+    wakati (i < n) {
+        bd_zamani_pato[i] = bd_pato(tm, i);
+        bd_zamani_ugavi[i] = bd_ugavi[i];
+        bd_zamani_urafiki[i] = diplomasia_urafiki(i);
+        bd_zamani_adui[i] = bd_adui(i);
+        i = i + 1;
+    }
+    bd_zamani_zamu = zamu;
+}
+
+// Hesabu biashara yote ya wiki hii.
+w0 biashara_dunia_wiki(Mchezo* g) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 n = tm->idadi;
+    kama (n > MATAIFA_UWEZO) { n = MATAIFA_UWEZO; }
+    kama (n < 2) { rudisha; }
+    bd_andaa(n);
+    n64 zamu = g->zamu_ya_sasa;
+    n64 mwaka = vk_mwaka(zamu);
+    // mwaka mpya: hesabu za mwaka uliopita ndizo picha ya kulinganisha
+    kama (bd_mwaka >= 0 && mwaka != bd_mwaka) { bd_piga_picha(tm, zamu - 1); }
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    n64* mgao = tenga(8 * n * BD_SEKTA);
+    bd_mgao_wa_sekta(n, mgao);
+    n64* pato = tenga(8 * n);
+    n64 a = 0;
+    wakati (a < n) { pato[a] = bd_pato(tm, a); a = a + 1; }
+    // uzito wa jozi (umbali na uhusiano), kwa milioni
+    n64* uzito = tenga(8 * n * n);
+    a = 0;
+    wakati (a < n) {
+        n64 b = 0;
+        wakati (b < n) {
+            n64 u = 0;
+            kama (a != b) {
+                n64 km = bd_umbali(tm, a, b);
+                // mvuto: 1 / (1 + km/800)^2, kwa milioni
+                n64 k = 1000 + km * 1000 / 800;
+                u = 1000000000 / k * 1000 / k;
+                u = u * bd_uhusiano(a, b, mimi, zamu) / 1000;
+            }
+            uzito[a * n + b] = u;
+            b = b + 1;
+        }
+        a = a + 1;
+    }
+    weka_sifuri(bd_mt, 8 * n * n);
+    weka_sifuri(bd_sekta_mt, 8 * n * n * BD_SEKTA);
+    n64* w = tenga(8 * n);
+    a = 0;
+    wakati (a < n) {
+        bd_ugavi[a] = 0;
+        n64 s = 0;
+        wakati (s < BD_SEKTA) {
+            n64 ugavi = pato[a] * mgao[a * BD_SEKTA + s] / 10000 * bd_inauzika(s) / 1000;
+            kama (ugavi > 0) {
+                n64 jumla = 0;
+                n64 b = 0;
+                wakati (b < n) {
+                    // mnunuzi hununua asichokizalisha mwenyewe
+                    n64 haja = 10000 - mgao[b * BD_SEKTA + s];
+                    w[b] = uzito[a * n + b] / 1000 * (pato[b] / 10 + 1) / 1000 * haja / 10000;
+                    jumla = jumla + w[b];
+                    b = b + 1;
+                }
+                kama (jumla > 0) {
+                    bd_ugavi[a] = bd_ugavi[a] + ugavi;
+                    b = 0;
+                    wakati (b < n) {
+                        kama (w[b] > 0) {
+                            n64 f = ugavi * w[b] / jumla;
+                            bd_mt[a * n + b] = bd_mt[a * n + b] + f;
+                            bd_sekta_mt[(a * n + b) * BD_SEKTA + s] = f;
+                        }
+                        b = b + 1;
+                    }
+                }
+            }
+            s = s + 1;
+        }
+        a = a + 1;
+    }
+    // mikataba ya biashara ya mchezaji: kiasi cha wiki, nusu kila upande
+    kama (uamuzi_biashara != 0) {
+        n64 o = 0;
+        wakati (o < n) {
+            kama (o != mimi && uamuzi_biashara[o] > 0 && bd_vitani(mimi, o) == 0) {
+                n64 nusu = uamuzi_biashara[o] * 52 / 2;
+                bd_mt[mimi * n + o] = bd_mt[mimi * n + o] + nusu;
+                bd_mt[o * n + mimi] = bd_mt[o * n + mimi] + nusu;
+                bd_sekta_mt[(mimi * n + o) * BD_SEKTA + 6] = bd_sekta_mt[(mimi * n + o) * BD_SEKTA + 6] + nusu;
+                bd_sekta_mt[(o * n + mimi) * BD_SEKTA + 6] = bd_sekta_mt[(o * n + mimi) * BD_SEKTA + 6] + nusu;
+            }
+            o = o + 1;
+        }
+    }
+    achilia w;
+    achilia uzito;
+    achilia pato;
+    achilia mgao;
+    kama (bd_zamani_zamu < 0) { bd_piga_picha(tm, zamu); }
+    bd_mwaka = mwaka;
+    bd_imehesabiwa = 1;
+}
+
+// a huuzia b (kipindi cha sasa, au picha ya zamani).
+n64 bd_mtiririko(n64 a, n64 b, n32 zamani) {
+    kama (bd_mt == 0 || a < 0 || b < 0 || a >= bd_n || b >= bd_n) { rudisha 0; }
+    kama (zamani) { rudisha bd_zamani[a * bd_n + b]; }
+    rudisha bd_mt[a * bd_n + b];
+}
+
+n64 bd_nje(n64 a, n32 zamani) {
+    n64 s = 0;
+    n64 b = 0;
+    wakati (b < bd_n) { s = s + bd_mtiririko(a, b, zamani); b = b + 1; }
+    rudisha s;
+}
+
+n64 bd_ndani(n64 a, n32 zamani) {
+    n64 s = 0;
+    n64 b = 0;
+    wakati (b < bd_n) { s = s + bd_mtiririko(b, a, zamani); b = b + 1; }
+    rudisha s;
+}
+
+// Mshirika mkubwa wa biashara wa a (pande zote mbili), au -1.
+n64 bd_mshirika_mkuu(n64 a, n32 zamani) {
+    n64 bora = -1;
+    n64 kiasi = 0;
+    n64 b = 0;
+    wakati (b < bd_n) {
+        n64 v = bd_mtiririko(a, b, zamani) + bd_mtiririko(b, a, zamani);
+        kama (b != a && v > kiasi) { kiasi = v; bora = b; }
+        b = b + 1;
+    }
+    rudisha bora;
+}
+
+// Washirika wakuu wa a, kwa mpangilio: a kwanza, kisha hadi n-1 wengine.
+n64 bd_kundi(n64 a, n64* nje, n64 uwezo, n32 zamani) {
+    kama (bd_n == 0 || uwezo < 1) { rudisha 0; }
+    nje[0] = a;
+    n64 idadi = 1;
+    wakati (idadi < uwezo) {
+        n64 bora = -1;
+        n64 kiasi = 0;
+        n64 b = 0;
+        wakati (b < bd_n) {
+            n64 tayari = 0;
+            n64 j = 0;
+            wakati (j < idadi) { kama (nje[j] == b) { tayari = 1; } j = j + 1; }
+            n64 v = bd_mtiririko(a, b, zamani) + bd_mtiririko(b, a, zamani);
+            kama (tayari == 0 && v > kiasi) { kiasi = v; bora = b; }
+            b = b + 1;
+        }
+        kama (bora < 0) { rudisha idadi; }
+        nje[idadi] = bora;
+        idadi = idadi + 1;
+    }
+    rudisha idadi;
+}
+
+// Mauzo na manunuzi ya a kwa sekta (kipindi cha sasa).
+w0 bd_sekta_za(n64 a, n64* mauzo, n64* manunuzi) {
+    weka_sifuri(mauzo, 8 * BD_SEKTA);
+    weka_sifuri(manunuzi, 8 * BD_SEKTA);
+    kama (bd_sekta_mt == 0 || a < 0 || a >= bd_n) { rudisha; }
+    n64 b = 0;
+    wakati (b < bd_n) {
+        n64 s = 0;
+        wakati (s < BD_SEKTA) {
+            mauzo[s] = mauzo[s] + bd_sekta_mt[(a * bd_n + b) * BD_SEKTA + s];
+            manunuzi[s] = manunuzi[s] + bd_sekta_mt[(b * bd_n + a) * BD_SEKTA + s];
+            s = s + 1;
+        }
+        b = b + 1;
+    }
+}
+
+n64 bd_kamili(n64 v) { kama (v < 0) { rudisha 0 - v; } rudisha v; }
+
+// Badiliko la asilimia, kwa elfu kumi.
+n64 bd_badiliko(n64 sasa, n64 zamani) {
+    kama (zamani <= 0) { rudisha 0; }
+    rudisha (sasa - zamani) * 10000 / zamani;
+}
+
+// Sababu ya mtiririko a -> b kubadilika tangu picha, kwa maneno.
+w0 bd_sababu(Mchezo* g, n64 a, n64 b, n8* nje, n64 uwezo) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    n8* ja = dunia_taifa_mfumo_pata_kwa_faharisi(tm, a)->jina;
+    n8* jb = dunia_taifa_mfumo_pata_kwa_faharisi(tm, b)->jina;
+    n32 vita_sasa = bd_vitani(a, b);
+    n32 vita_zamani = bd_zamani_adui[a] == b || bd_zamani_adui[b] == a;
+    kama (vita_sasa && vita_zamani == 0) { mfuatano_umbiza(nje, uwezo, ui("war between %s and %s"), ja, jb, 0, 0, 0, 0); rudisha; }
+    kama (vita_sasa == 0 && vita_zamani) { mfuatano_umbiza(nje, uwezo, ui("peace between %s and %s"), ja, jb, 0, 0, 0, 0); rudisha; }
+    n64 o = -1;
+    kama (a == mimi) { o = b; }
+    kama (b == mimi) { o = a; }
+    kama (o >= 0 && bd_vikwazo(o, g->zamu_ya_sasa)) { mfuatano_umbiza(nje, uwezo, ui("your sanctions on %s"), dunia_taifa_mfumo_pata_kwa_faharisi(tm, o)->jina, 0, 0, 0, 0, 0); rudisha; }
+    kama (o >= 0 && uamuzi_biashara != 0 && uamuzi_biashara[o] > 0) {
+        n8 v[32];
+        sura_namba(v, uamuzi_biashara[o] * 52);
+        mfuatano_umbiza(nje, uwezo, ui("trade agreement, %s a year"), v, 0, 0, 0, 0, 0);
+        rudisha;
+    }
+    kama (o >= 0) {
+        n64 du = diplomasia_urafiki(o) - bd_zamani_urafiki[o];
+        kama (du >= 10) { mfuatano_umbiza(nje, uwezo, ui("relations with %s warmed by %d"), dunia_taifa_mfumo_pata_kwa_faharisi(tm, o)->jina, du, 0, 0, 0, 0); rudisha; }
+        kama (du <= -10) { mfuatano_umbiza(nje, uwezo, ui("relations with %s cooled by %d"), dunia_taifa_mfumo_pata_kwa_faharisi(tm, o)->jina, 0 - du, 0, 0, 0, 0); rudisha; }
+    }
+    // uzalishaji wa muuzaji au uchumi wa mnunuzi: lile lililobadilika zaidi
+    n64 ug = bd_badiliko(bd_ugavi[a], bd_zamani_ugavi[a]);
+    n64 pt = bd_badiliko(bd_pato(tm, b), bd_zamani_pato[b]);
+    n64 ug_m = bd_kamili(ug);
+    n64 pt_m = bd_kamili(pt);
+    n8 asi[24];
+    kama (ug_m >= pt_m) {
+        sura_asilimia(asi, ug_m, 0);
+        kama (ug >= 0) { mfuatano_umbiza(nje, uwezo, ui("%s's output for export up %s"), ja, asi, 0, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(nje, uwezo, ui("%s's output for export down %s"), ja, asi, 0, 0, 0, 0); }
+        rudisha;
+    }
+    sura_asilimia(asi, pt_m, 0);
+    kama (pt >= 0) { mfuatano_umbiza(nje, uwezo, ui("%s's economy grew %s"), jb, asi, 0, 0, 0, 0); }
+    sivyo { mfuatano_umbiza(nje, uwezo, ui("%s's economy shrank %s"), jb, asi, 0, 0, 0, 0); }
+}
+
+// Mabadiliko makubwa kati ya mataifa ya kundi tangu picha: hadi `uwezo`
+// jozi (a, b, badiliko), kubwa zaidi kwanza.
+n64 bd_mabadiliko(n64* kundi, n64 nk, n64* a_nje, n64* b_nje, n64* d_nje, n64 uwezo) {
+    n64 idadi = 0;
+    n64 i = 0;
+    wakati (i < nk) {
+        n64 j = 0;
+        wakati (j < nk) {
+            kama (i != j) {
+                n64 a = kundi[i];
+                n64 b = kundi[j];
+                n64 d = bd_mtiririko(a, b, 0) - bd_mtiririko(a, b, 1);
+                n64 dm = bd_kamili(d);
+                kama (dm > 0) {
+                    // weka mahali pake kwa ukubwa
+                    n64 p = idadi;
+                    wakati (p > 0 && bd_kamili(d_nje[p - 1]) < dm) { p = p - 1; }
+                    kama (p < uwezo) {
+                        n64 q = idadi;
+                        kama (q >= uwezo) { q = uwezo - 1; }
+                        wakati (q > p) { a_nje[q] = a_nje[q - 1]; b_nje[q] = b_nje[q - 1]; d_nje[q] = d_nje[q - 1]; q = q - 1; }
+                        a_nje[p] = a;
+                        b_nje[p] = b;
+                        d_nje[p] = d;
+                        kama (idadi < uwezo) { idadi = idadi + 1; }
+                    }
+                }
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    rudisha idadi;
+}

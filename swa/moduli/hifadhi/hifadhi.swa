@@ -7,6 +7,7 @@ husisha { moduli/teknolojia/utafiti.swa }
 husisha { moduli/utamaduni/tamaduni.swa }
 husisha { moduli/soko/kina.swa }
 husisha { moduli/skrini/wizara.swa }
+husisha { moduli/uchumi/biashara_dunia.swa }
 
 // hifadhi.swa -- kuhifadhi na kupakia mchezo mzima katika nafasi.
 //
@@ -29,7 +30,7 @@ husisha { moduli/skrini/wizara.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 20;              // 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
+n64 HIFADHI_TOLEO = 21;              // 21: picha ya biashara ya dunia ya kulinganisha; 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -985,6 +986,44 @@ w0 hifadhi_andika_makampuni() {
     }
 }
 
+// 21: picha ya biashara ya dunia (uchumi/biashara_dunia.swa). Mtiririko wa sasa
+// huhesabiwa upya kutoka hali ya mchezo; picha ya mwaka na vipimo vyake
+// haviwezi kuhesabiwa upya, kwa hiyo huhifadhiwa.
+w0 hifadhi_andika_biashara() {
+    mk_n64(bd_n);
+    kama (bd_n == 0) { rudisha; }
+    mk_n64(bd_zamani_zamu);
+    mk_n64(bd_mwaka);
+    n64 i = 0;
+    wakati (i < bd_n * bd_n) { mk_n64(bd_zamani[i]); i = i + 1; }
+    i = 0;
+    wakati (i < bd_n) {
+        mk_n64(bd_zamani_pato[i]);
+        mk_n64(bd_zamani_ugavi[i]);
+        mk_n64(bd_zamani_urafiki[i]);
+        mk_n64(bd_zamani_adui[i]);
+        i = i + 1;
+    }
+}
+
+w0 hifadhi_soma_biashara() {
+    n64 n = mk_soma();
+    kama (n == 0) { rudisha; }
+    bd_andaa(n);
+    bd_zamani_zamu = mk_soma();
+    bd_mwaka = mk_soma();
+    n64 i = 0;
+    wakati (i < n * n) { bd_zamani[i] = mk_soma(); i = i + 1; }
+    i = 0;
+    wakati (i < n) {
+        bd_zamani_pato[i] = mk_soma();
+        bd_zamani_ugavi[i] = mk_soma();
+        bd_zamani_urafiki[i] = mk_soma();
+        bd_zamani_adui[i] = mk_soma();
+        i = i + 1;
+    }
+}
+
 // 20: barua kwa serikali na misimamo yake (skrini/barua.swa)
 w0 hifadhi_andika_barua() {
     br_andaa();
@@ -1527,6 +1566,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
         wakati (im < TM_IMANI * TM_MIHIMILI) { n64 v = 0; kama (tm_imani_mihimili != 0) { v = tm_imani_mihimili[im]; } mk_n64(v); im = im + 1; }
     }
     kama (HIFADHI_TOLEO >= 20) { hifadhi_andika_barua(); }
+    kama (HIFADHI_TOLEO >= 21) { hifadhi_andika_biashara(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -1621,6 +1661,10 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     br_idadi = 0;                       // zamani: hakuna barua wala misimamo
     br_mada_idadi = 0;
     kama (toleo >= 20) { hifadhi_soma_barua(); }
+    bd_imehesabiwa = 0;                 // biashara huhesabiwa upya; zamani: picha mpya
+    bd_zamani_zamu = -1;
+    bd_mwaka = -1;
+    kama (toleo >= 21) { hifadhi_soma_biashara(); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;
