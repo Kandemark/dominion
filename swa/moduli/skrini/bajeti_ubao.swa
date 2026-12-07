@@ -2,6 +2,7 @@ husisha { moduli/onyesho/kadi.swa }
 husisha { moduli/onyesho/jedwali.swa }
 husisha { moduli/uchumi/hazina_kuu.swa }
 husisha { moduli/skrini/bajeti_kuu.swa }
+husisha { moduli/skrini/zabuni.swa }
 
 // bajeti_ubao.swa -- Economy > Budget: hazina, mapato na matumizi ya wiki,
 // na bajeti ya mwaka kama ubao wa safu nne (Money in, Ministries, Reserves,
@@ -21,10 +22,13 @@ n64 HZU_D_MWAKA = 516;
 n64 HZU_D_WEKA = 517;
 n64 HZU_D_ACHA = 518;
 n64 HZU_NDANI = 519;
+n64 HZU_ZABUNI = 520;
+n64 HZU_AMRI = 521;
+n64 HZU_FUTA_AMRI = 522;          // hoja: amri
 n64 HZU_GRIDI = 133;
 
 n64 hzu_tazama = 0;
-n32 hzu_dirisha = 0;
+n32 hzu_dirisha = 0;             // 1 akiba, 2 zabuni, 3 amri ya kudumu
 n64 hzu_d_aina = 0;
 n64 hzu_d_lengo = 1;
 n64 hzu_d_mwaka = 1;
@@ -244,9 +248,7 @@ w0 hzu_safu_chini(Turubai* t, n8* s, n64 x, n64 y, n64 w, n64 h, n64 kitendo, n6
 
 // ---------- ubao ----------
 
-w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
-    n64 p = 16;
-    n64 sw = (w - 3 * p) / 4;
+w0 hzu_safu_mapato(Mchezo* g, Turubai* t, n64 x, n64 y, n64 sw, n64 h) {
     n64 kh = 150;
     n64 kw = sw - 20;
     n8 l[64];
@@ -255,13 +257,17 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
     n8 b[64];
     n8 c[64];
     n64 mwaka = vk_mwaka(g->zamu_ya_sasa);
+    n64 k = 0;
+    n64 r = 0;
+    n64 nafasi = 0;
+    n64 cy = 0;
     // ---- Money in: kodi kwa ukubwa, na mkopo/akiba ikiwa ipo ----
     n64 orodha[9];
     n64 n = 0;
     n32 imetumika[7];
-    n64 k = 0;
+    k = 0;
     wakati (k < 7) { imetumika[k] = 0; k = k + 1; }
-    n64 r = 0;
+    r = 0;
     wakati (r < 7) {
         n64 bora = -1;
         k = 0;
@@ -273,8 +279,8 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
     n64 ziada_za_juu = 0;
     kama (hz_mkopo > 0) { ziada_za_juu = ziada_za_juu + 1; }
     kama (hz_tolewa > 0) { ziada_za_juu = ziada_za_juu + 1; }
-    n64 nafasi = hzu_safu_anza(t, ui("Money in"), n + ziada_za_juu, x, y, sw, h);
-    n64 cy = y + 52;
+    nafasi = hzu_safu_anza(t, ui("Money in"), n + ziada_za_juu, x, y, sw, h);
+    cy = y + 52;
     n64 onyeshwa = 0;
     kama (hz_mkopo > 0 && onyeshwa < nafasi) {
         hz_pesa(hz_mkopo, v, 48, 1);
@@ -319,8 +325,22 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
         mfuatano_umbiza(l, 64, ui("%d more in Every line"), baki, 0, 0, 0, 0, 0);
         hzu_safu_chini(t, l, x, y, sw, h, HZU_TAZAMA, 1);
     }
+}
+
+w0 hzu_safu_wizara(Mchezo* g, Turubai* t, n64 x2, n64 y, n64 sw, n64 h) {
+    n64 kh = 150;
+    n64 kw = sw - 20;
+    n8 l[64];
+    n8 v[48];
+    n8 a[48];
+    n8 b[64];
+    n8 c[64];
+    n64 mwaka = vk_mwaka(g->zamu_ya_sasa);
+    n64 k = 0;
+    n64 r = 0;
+    n64 nafasi = 0;
+    n64 cy = 0;
     // ---- Ministries: kategoria saba kwa ukubwa ----
-    n64 x2 = x + sw + p;
     n64 km[7];
     n64 kn = 0;
     n32 kt[7];
@@ -335,8 +355,65 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
         kama (hz_kat[bora] > 0) { km[kn] = bora; kn = kn + 1; }
         r = r + 1;
     }
-    nafasi = hzu_safu_anza(t, ui("Ministries"), kn, x2, y, sw, h);
+    // zabuni na kandarasi hai, na amri za kudumu, kabla ya kategoria
+    n64 zh[32];
+    n64 zhn = 0;
+    k = 0;
+    wakati (k < zb_n) { kama (zb_hali[k] == ZB_WAZI || zb_hali[k] == ZB_IMETOLEWA) { zh[zhn] = k; zhn = zhn + 1; } k = k + 1; }
+    nafasi = hzu_safu_anza(t, ui("Ministries"), kn + zhn + akd_n, x2, y, sw, h);
     cy = y + 52;
+    n64 juu_ya_kat = 0;
+    k = 0;
+    wakati (k < zhn && juu_ya_kat < nafasi) {
+        n64 z = zh[k];
+        Programu* pz = kd_programu(zb_kumb[z]);
+        n8 kz[200];
+        kz[0] = 0;
+        kama (pz != 0) { wizara_kichwa(g, pz, kz, 200); }
+        kama (zb_hali[z] == ZB_WAZI) {
+            hz_pesa(zb_makadirio[z], a, 48, 0);
+            mfuatano_umbiza(v, 48, ui("est. %s"), a, 0, 0, 0, 0, 0);
+            n8 tr[48];
+            tarehe_maandishi_mafupi(tarehe_siku_ya_zamu(zb_kufunga[z]), tr, 48);
+            mfuatano_umbiza(b, 64, ui("Bids open %s"), tr, 0, 0, 0, 0, 0);
+            mfuatano_umbiza(c, 64, ui("%d invited"), zb_n_wateule[z], 0, 0, 0, 0, 0);
+            hzu_kadi(x2 + 10, cy, kw, kh, ui("TENDER"), ui("Waiting"), KADI_DHAHABU, kz, v, SURA_MAANDISHI, 0, -1, 0, b, SURA_MAANDISHI, c);
+        } sivyo {
+            hz_pesa(zb_imelipwa[z], v, 48, 0);
+            hz_pesa(zb_bei_ya_mshindi[z], a, 48, 0);
+            mfuatano_umbiza(l, 64, ui("of %s"), a, 0, 0, 0, 0, 0);
+            n64 m = 0;
+            kama (zb_bei_ya_mshindi[z] > 0) { m = (zb_imelipwa[z] * 1000) / zb_bei_ya_mshindi[z]; }
+            n8* kd = ui("On time");
+            n64 kr = SURA_CHANYA;
+            kama (zb_kuchelewa[z] > 0) { kd = ui("Late"); kr = SURA_HASI; }
+            Kampuni* cz = soko_kampuni_pata(zb_mshindi[z]);
+            mfuatano_umbiza(b, 64, ui("%d weeks promised"), zb_wiki[z], 0, 0, 0, 0, 0);
+            hzu_kadi(x2 + 10, cy, kw, kh, ui("CONTRACT"), kd, kr, kz, v, SURA_MAANDISHI, l, m, kr, b, SURA_MAANDISHI, cz->jina);
+        }
+        cy = cy + kh + 10;
+        juu_ya_kat = juu_ya_kat + 1;
+        k = k + 1;
+    }
+    k = 0;
+    wakati (k < akd_n && juu_ya_kat < nafasi) {
+        hz_pesa(0 - akd_kiasi[k], v, 48, 1);
+        mfuatano_umbiza(l, 64, "%s, %s", kd_jina_la_amri(akd_aina[k]), kd_jina_la_kipindi(akd_kila[k]), 0, 0, 0, 0);
+        hz_pesa(akd_jumla[k], a, 48, 0);
+        mfuatano_umbiza(b, 64, ui("%s in %d runs"), a, akd_mara[k], 0, 0, 0, 0);
+        hzu_kadi(x2 + 10, cy, kw, kh, ui("STANDING ORDER"), ui("Active"), SURA_LAFUDHI, l, v, SURA_MAANDISHI, 0, -1, 0, b, SURA_MAANDISHI, "");
+        n8* ft = ui("Cancel order");
+        n64 fw = maandishi_upana(sura_kawaida, ft, 11);
+        n64 fx = x2 + 10 + kw - 16 - fw;
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, ft, fx, cy + kh - 24, 11);
+        bofya_ongeza(fx - 8, cy + kh - 30, fw + 16, 26, HZU_FUTA_AMRI, k);
+        cy = cy + kh + 10;
+        juu_ya_kat = juu_ya_kat + 1;
+        k = k + 1;
+    }
+    nafasi = nafasi - juu_ya_kat;
+    kama (nafasi < 0) { nafasi = 0; }
     n64 mg_jumla = 0;
     k = 0;
     wakati (k < 7) { mg_jumla = mg_jumla + hz_kat[k]; k = k + 1; }
@@ -367,12 +444,26 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
         cy = cy + kh + 10;
         k = k + 1;
     }
-    kama (kn > nafasi) {
-        mfuatano_umbiza(l, 64, ui("%d more in Every line"), kn - nafasi, 0, 0, 0, 0, 0);
+    kama (kn > nafasi || zhn + akd_n > juu_ya_kat) {
+        mfuatano_umbiza(l, 64, ui("%d more in Every line"), kn - nafasi + zhn + akd_n - juu_ya_kat, 0, 0, 0, 0, 0);
         hzu_safu_chini(t, l, x2, y, sw, h, HZU_TAZAMA, 1);
     }
+}
+
+w0 hzu_safu_akiba(Mchezo* g, Turubai* t, n64 x3, n64 y, n64 sw, n64 h) {
+    n64 kh = 150;
+    n64 kw = sw - 20;
+    n8 l[64];
+    n8 v[48];
+    n8 a[48];
+    n8 b[64];
+    n8 c[64];
+    n64 mwaka = vk_mwaka(g->zamu_ya_sasa);
+    n64 k = 0;
+    n64 r = 0;
+    n64 nafasi = 0;
+    n64 cy = 0;
     // ---- Reserves ----
-    n64 x3 = x2 + sw + p;
     nafasi = hzu_safu_anza(t, ui("Reserves"), hzb_n, x3, y, sw, h);
     cy = y + 52;
     k = 0;
@@ -414,8 +505,22 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
         skrini_mkutano_aya(ui("No money is set aside. A reserve takes a fixed sum from the treasury every week until it reaches its target."), x3 + 16, y + 60, sw - 32, 12, y + 140);
     }
     kama (hzb_n < HZB_JUU) { hzu_safu_chini(t, ui("+ Add a target"), x3, y, sw, h, HZU_AKIBA_MPYA, 0); }
+}
+
+w0 hzu_safu_madeni(Mchezo* g, Turubai* t, n64 x4, n64 y, n64 sw, n64 h) {
+    n64 kh = 150;
+    n64 kw = sw - 20;
+    n8 l[64];
+    n8 v[48];
+    n8 a[48];
+    n8 b[64];
+    n8 c[64];
+    n64 mwaka = vk_mwaka(g->zamu_ya_sasa);
+    n64 k = 0;
+    n64 r = 0;
+    n64 nafasi = 0;
+    n64 cy = 0;
     // ---- Debts ----
-    n64 x4 = x3 + sw + p;
     nafasi = hzu_safu_anza(t, ui("Debts"), hzd_n + 1, x4, y, sw, h);
     cy = y + 52;
     hz_pesa(0 - hz_riba, v, 48, 1);
@@ -469,6 +574,16 @@ w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
         mfuatano_umbiza(l, 64, ui("%d more in Every line"), dn + 1 - nafasi, 0, 0, 0, 0, 0);
         hzu_safu_chini(t, l, x4, y, sw, h, HZU_TAZAMA, 1);
     } sivyo { hzu_safu_chini(t, ui("Nothing spare to repay early"), x4, y, sw, h, 0, 0); }
+
+}
+
+w0 hzu_ubao(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
+    n64 p = 16;
+    n64 sw = (w - 3 * p) / 4;
+    hzu_safu_mapato(g, t, x, y, sw, h);
+    hzu_safu_wizara(g, t, x + sw + p, y, sw, h);
+    hzu_safu_akiba(g, t, x + 2 * (sw + p), y, sw, h);
+    hzu_safu_madeni(g, t, x + 3 * (sw + p), y, sw, h);
 }
 
 // ---------- kila mstari ----------
@@ -523,6 +638,8 @@ w0 hzu_kila_mstari(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
     }
     kama (hz_riba > 0 || hz_mw_riba > 0) { hzu_mstari(j, 40, ui("Debt"), ui("Interest on bonds"), 0 - hz_riba, hz_mw_riba, ui("all bond series"), SURA_HASI); }
     kama (hz_lipwa > 0) { hzu_mstari(j, 41, ui("Debt"), ui("Bonds repaid"), 0 - hz_lipwa, 0, ui("oldest bonds first"), SURA_MAANDISHI); }
+    kama (zb_wiki_hii > 0 || zb_mwaka > 0) { hzu_mstari(j, 44, ui("Contracts"), ui("Paid to contractors"), 0 - zb_wiki_hii, zb_mwaka, ui("public works out to tender"), SURA_MAANDISHI); }
+    kama (akd_wiki_hii > 0 || akd_mwaka > 0) { hzu_mstari(j, 45, ui("Standing orders"), ui("Paid by standing orders"), 0 - akd_wiki_hii, akd_mwaka, ui("reserves, bonds and programmes"), SURA_MAANDISHI); }
     kama (hz_tengwa > 0) { hzu_mstari(j, 42, ui("Reserves"), ui("Set aside"), 0 - hz_tengwa, 0, ui("into reserve funds"), SURA_MAANDISHI); }
     kama (hz_ziada > 0) { hzu_mstari(j, 43, ui("Treasury"), ui("Surplus kept"), hz_ziada - (hz_ziada * 7) / 10, 0, ui("after repaying bonds"), SURA_CHANYA); }
     jedwali_maliza(j);
@@ -546,7 +663,13 @@ w0 bajeti_ubao_chora(Mchezo* g, Turubai* t, n64 taifa, n64 x, n64 y, n64 w, n64 
     kadi_vipande(lebo, 3, hzu_tazama, vx + vw, sy, HZU_TAZAMA);
     n8 s[32];
     mfuatano_umbiza(s, 32, "%d", vk_mwaka(g->zamu_ya_sasa), 0, 0, 0, 0, 0);
-    kadi_kidonge(s, x + w - maandishi_upana(sura_kawaida, s, 10) - 16, sy + 8, SURA_HAFIFU);
+    n64 yw = maandishi_upana(sura_kawaida, s, 10) + 16;
+    kadi_kidonge(s, x + w - yw, sy + 8, SURA_HAFIFU);
+    n64 bx = x + w - yw - 16;
+    bx = bx - maandishi_upana(sura_kati, ui("New standing order"), 13) - 20;
+    kadi_kitufe_wazi(ui("New standing order"), bx, sy, SURA_LAFUDHI, HZU_AMRI, 0);
+    bx = bx - maandishi_upana(sura_kati, ui("Put work out to tender"), 13) - 32;
+    kadi_kitufe_wazi(ui("Put work out to tender"), bx, sy, SURA_LAFUDHI, HZU_ZABUNI, 0);
     kama (hzu_ujumbe != 0 && hzu_ujumbe[0] != 0) {
         turubai_brashi(t, SURA_HAFIFU, 255);
         maandishi_chora(t, sura_kawaida, hzu_ujumbe, vx + vw + 24, sy + 12, 11);
@@ -571,6 +694,13 @@ n64 hzu_wiki_za_lengo(n64 i) {
 w0 hzu_juu_chora(Mchezo* g, Turubai* t) {
     kama (hzu_dirisha == 0) { rudisha; }
     sura_anzisha(t);
+    kama (hzu_dirisha >= 2) {
+        n64 taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+        Dola* d = skrini_siasa_dola(g, taifa);
+        Wahusika* w = skrini_mkutano_watu(g, taifa);
+        kama (hzu_dirisha == 2) { zbu_chora(g, t, d, w); } sivyo { ado_chora(g, t, w); }
+        rudisha;
+    }
     n64 wd = 680;
     n64 h = 620;
     n64 x = (t->upana - wd) / 2;
@@ -666,8 +796,27 @@ w0 hzu_juu_chora(Mchezo* g, Turubai* t) {
 n32 bajeti_ubao_bofya(Mchezo* g, n64 px, n64 py) {
     n64 hoja = 0;
     n64 k = bofya_tafuta(px, py, &hoja);
-    kama (k == HZU_NDANI) { rudisha 0; }
+    kama (k == HZU_NDANI || k == ZBU_NDANI) { rudisha 0; }
+    kama (hzu_dirisha >= 2) {
+        n32 funga = 0;
+        n8* ujumbe = 0;
+        Wahusika* w = skrini_mkutano_watu(g, mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji);
+        n32 r = zbu_bofya(g, w, k, hoja, &funga, &ujumbe);
+        kama (funga) { hzu_dirisha = 0; }
+        kama (ujumbe != 0) { hzu_ujumbe = ujumbe; }
+        rudisha r;
+    }
     kama (k == HZU_TAZAMA) { hzu_tazama = hoja; rudisha 1; }
+    kama (k == HZU_ZABUNI) { zbu_fungua(g); hzu_dirisha = 2; hzu_ujumbe = 0; rudisha 1; }
+    kama (k == HZU_AMRI) { ado_aina = 0; ado_lengwa = 0; hzu_dirisha = 3; hzu_ujumbe = 0; rudisha 1; }
+    kama (k == HZU_FUTA_AMRI) {
+        kama (hoja >= 0 && hoja < akd_n) {
+            hzu_ujumbe = tenga(160);
+            mfuatano_umbiza(hzu_ujumbe, 160, ui("Standing order cancelled: %s."), kd_jina_la_amri(akd_aina[hoja]), 0, 0, 0, 0, 0);
+            kd_amri_futa(hoja);
+        }
+        rudisha 1;
+    }
     kama (k == HZU_AKIBA_MPYA) { hzu_dirisha = 1; hzu_ujumbe = 0; rudisha 1; }
     kama (k == HZU_D_AINA) { hzu_d_aina = hoja; rudisha 1; }
     kama (k == HZU_D_LENGO) { hzu_d_lengo = hoja; rudisha 1; }
@@ -688,7 +837,9 @@ n32 bajeti_ubao_bofya(Mchezo* g, n64 px, n64 py) {
             hz_pesa(hzb_kiasi[hoja], a, 32, 0);
             hzu_ujumbe = tenga(160);
             mfuatano_umbiza(hzu_ujumbe, 160, ui("%s released; %s returns to the treasury."), hz_jina_la_akiba(hzb_aina[hoja]), a, 0, 0, 0, 0);
+            n64 wa_mwisho = hzb_n - 1;
             hz_funga_akiba(hoja);
+            kd_mfuko_umefungwa(hoja, wa_mwisho);
         }
         rudisha 1;
     }
