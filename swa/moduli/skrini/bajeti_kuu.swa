@@ -1,5 +1,6 @@
 husisha { moduli/skrini/uchumi.swa }
 husisha { moduli/jeshi/vikosi.swa }
+husisha { moduli/uchumi/hazina_kuu.swa }
 
 // bajeti_kuu.swa -- kichupo cha BUDGET cha kituo cha uchumi: mapato na
 // matumizi ya taifa kama Sankey ya ukurasa mzima.
@@ -20,16 +21,6 @@ husisha { moduli/jeshi/vikosi.swa }
 
 n64 BK_KODI_JINA_IDADI = 7;
 
-n8* bk_jina_la_kodi(n64 a) {
-    kama (a == 0) { rudisha ui("Income tax"); }
-    kama (a == 1) { rudisha ui("Corporate tax"); }
-    kama (a == 2) { rudisha ui("Property tax"); }
-    kama (a == 3) { rudisha ui("Sales tax"); }
-    kama (a == 4) { rudisha ui("Customs duties"); }
-    kama (a == 5) { rudisha ui("Luxury tax"); }
-    rudisha ui("Inheritance tax");
-}
-
 n64 bk_rangi_ya_kodi(n64 a) {
     kama (a == 0) { rudisha 15124326; }     // dhahabu
     kama (a == 1) { rudisha 13662537; }     // shaba
@@ -38,27 +29,6 @@ n64 bk_rangi_ya_kodi(n64 a) {
     kama (a == 4) { rudisha 6596315; }      // buluu
     kama (a == 5) { rudisha 13469132; }     // waridi
     rudisha 10194592;                       // kijivu-zambarau
-}
-
-// Kodi ya aina `a` kwa taifa (pato kwa mamilioni, watu): kiasi kinachokusanywa
-// na (kwenye *uwezekano) kiasi kamili bila upotevu wa ukusanyaji na ukwepaji.
-d64 bk_kodi_ya_aina(KodiMfumo* t, n64 a, d64 pato, d64 watu, d64* uwezekano) {
-    uwezekano[0] = 0.0;
-    KodiSera* s = kodi_pata_sera(t, a);
-    kama (s->inafanya_kazi == 0) { rudisha 0.0; }
-    d64 kamili = 0.0;
-    kama (a == 0) {
-        kama (t->idadi_ya_vizingiti == 0 || watu <= 0.0) { rudisha 0.0; }
-        kamili = kodi_hesabu_kodi_ya_mapato(t, pato / watu) * watu;
-    }
-    kama (a == 1) { kamili = pato * 0.15 * s->kiwango_gorofa; }
-    kama (a == 3) { kamili = pato * 0.65 * s->kiwango_gorofa; }
-    kama (a == 2) { kamili = pato * 0.02 * s->kiwango_gorofa; }
-    kama (a == 4) { kamili = pato * 0.05 * s->kiwango_gorofa; }
-    kama (a == 5) { kamili = pato * 0.01 * s->kiwango_gorofa; }
-    kama (a == 6) { kamili = pato * 0.005 * s->kiwango_gorofa; }
-    uwezekano[0] = kamili;
-    rudisha kamili * s->ufanisi_wa_ukusanyaji * (1.0 - s->kiwango_cha_ukwepaji);
 }
 
 // Gawanya `jumla` kwa uzito, ukiongeza nodi kwenye safu 4 na viungo kutoka
@@ -133,7 +103,7 @@ w0 bk_jenga_juu(Mchezo* g, TaifaNchi* tn, n64* kategoria_nodi, n64* kategoria_ki
     wakati (a < 7) {
         d64 u = 0.0;
         kusanywa[a] = 0.0;
-        kama (kd != 0) { kusanywa[a] = bk_kodi_ya_aina(kd, a, pato, watu, &u); }
+        kama (kd != 0) { kusanywa[a] = hz_kodi_ya_aina(kd, a, pato, watu, &u); }
         kamili[a] = u;
         jumla_k = jumla_k + kusanywa[a];
         a = a + 1;
@@ -149,7 +119,7 @@ w0 bk_jenga_juu(Mchezo* g, TaifaNchi* tn, n64* kategoria_nodi, n64* kategoria_ki
             n64 k_n = kusanywa[a] * kipimo;
             n64 p_n = (kamili[a] - kusanywa[a]) * kipimo;
             kama (k_n + p_n > 0) {
-                n64 na = sankey_nodi(bk_jina_la_kodi(a), 0, bk_rangi_ya_kodi(a));
+                n64 na = sankey_nodi(hz_jina_la_kodi(a), 0, bk_rangi_ya_kodi(a));
                 sankey_kiungo(na, nk, k_n);
                 sankey_kiungo(na, np, p_n);
                 kodi_jumla = kodi_jumla + k_n;
