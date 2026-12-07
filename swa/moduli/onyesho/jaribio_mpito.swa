@@ -1,0 +1,94 @@
+husisha { moduli/onyesho/vipengele.swa }
+husisha { moduli/onyesho/jedwali.swa }
+husisha { moduli/onyesho/mpito.swa }
+
+// jaribio_mpito.swa -- mpito wa kurasa:
+//   1 fremu ya kwanza huhifadhiwa bila mpito
+//   2 saini ya ukurasa ikibadilika mpito huanza; mwanzoni fremu ni ya zamani
+//   3 uchanganyaji wa nusu ni wastani wa kila njia ya rangi
+//   4 maudhui hupanda: mwanzoni yako chini ya mahali pake, fremu haipandi
+//   5 mpito huisha baada ya MPITO_US na fremu ni mpya kabisa
+//   6 fremu moja ya 1920x1080 huchanganywa ndani ya ms 12
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+n64 pikseli(Turubai* t, n64 x, n64 y) {
+    n32* r = t->pikseli + y * t->hatua;
+    rudisha r[x] & 4294967295;
+}
+
+w0 jaza(Turubai* t, n64 rangi) {
+    turubai_kata_yote(t);
+    turubai_brashi(t, rangi, 255);
+    turubai_jaza(t, 0, 0, t->upana, t->kimo);
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Turubai* t = turubai_unda(200, 100);
+    // 1
+    jaza(t, 2105376);                                   // 202020
+    thibitisha("hakuna mpito mwanzoni", mpito_fremu(t, 1, 0, 40, 20) == 0 && mpito_hai == 0);
+    // 2
+    jaza(t, 14737632);                                  // E0E0E0
+    mpito_fremu(t, 2, 0, 40, 20);
+    thibitisha("mpito umeanza", mpito_hai == 1 && mpito_panda == 1);
+    n64 rangi = pikseli(t, 10, 10) & 16777215;
+    thibitisha("mwanzoni ni ya zamani", (rangi & 255) < 48);
+    // 3
+    n64 a[2];
+    n64 b[2];
+    n64 c[2];
+    a[0] = 16777215;
+    b[0] = 0;
+    mpito_safu(c, a, b, 1, 128);
+    n64 r = (c[0] >> 16) & 255;
+    thibitisha("nusu ni wastani", r >= 126 && r <= 129 && (c[0] & 255) >= 126 && (c[0] & 255) <= 129);
+    // 4: mstari mweupe katikati ya maudhui; mwanzoni unaonekana chini yake
+    jaza(t, 0);
+    mpito_hai = 0;
+    mpito_nakili(mpito_zamani, t);
+    mpito_saini_ukurasa = 3;
+    mpito_saini_juu = 0;
+    turubai_brashi(t, 16777215, 255);
+    turubai_jaza(t, 0, 50, 200, 1);
+    mpito_fremu(t, 4, 0, 40, 20);
+    thibitisha("ukurasa mpya huanza mpito", mpito_hai == 1 && mpito_panda == 1);
+    mpito_anza = saa_us() - MPITO_US / 3;
+    jaza(t, 0);
+    turubai_brashi(t, 16777215, 255);
+    turubai_jaza(t, 0, 50, 200, 1);
+    mpito_fremu(t, 4, 0, 40, 20);
+    n64 e = mpito_e();
+    n64 dy = (MPITO_PANDA * (256 - e)) / 256;
+    thibitisha("mstari uko chini ya mahali pake", dy > 0 && (pikseli(t, 100, 50 + dy) & 255) > 0 && (pikseli(t, 100, 50) & 255) == 0);
+    thibitisha("fremu ya kushoto haipandi", (pikseli(t, 10, 50) & 255) > 0);
+    // 5
+    mpito_anza = saa_us() - MPITO_US - 1000;
+    jaza(t, 14737632);
+    thibitisha("mpito umekwisha", mpito_fremu(t, 4, 0, 40, 20) == 0 && mpito_hai == 0 && (pikseli(t, 10, 10) & 255) == 224);
+    // 6
+    Turubai* k = turubai_unda(1920, 1080);
+    jaza(k, 0);
+    mpito_hai = 0;
+    mpito_fremu(k, 10, 0, 232, 68);
+    jaza(k, 16777215);
+    mpito_anza = saa_us();
+    mpito_fremu(k, 11, 0, 232, 68);
+    n64 t0 = saa_us();
+    n64 i = 0;
+    wakati (i < 10) {
+        mpito_anza = saa_us();
+        mpito_saini_ukurasa = 11;
+        mpito_fremu(k, 11, 0, 232, 68);
+        i = i + 1;
+    }
+    n64 kila = (saa_us() - t0) / 10;
+    thibitisha("fremu moja ndani ya ms 12", kila < 12000);
+    kama (makosa == 0) { andika("mpito: sawa, fremu ya 1080p kwa us %d\n", kila, 0, 0, 0, 0, 0); }
+    sivyo { andika("mpito: fremu ya 1080p kwa us %d\n", kila, 0, 0, 0, 0, 0); }
+    rudisha makosa;
+}

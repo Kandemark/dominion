@@ -4,9 +4,9 @@ husisha { moduli/onyesho/elea.swa }
 
 // terminali.swa -- vipande vya pamoja vya vituo (terminals) vya mchezo:
 // Economy (kituo.swa), Politics, Military na Diplomacy. Kituo hutofautiana na
-// ukurasa wa kawaida kwa fonti ya mono, wingi wa namba na mpangilio mnene:
-//   mstari wa amri   "GLD <GOVT> PARL <GO>", vichupo vya kazi, wigo
-//   mstari unaopita  bei/hali zinazosonga
+// ukurasa wa kawaida kwa wingi wa namba na mpangilio mnene (fonti ni zile za
+// kawaida za mchezo, muundo wa X):
+//   kichwa           sehemu, jina la kichupo hai, vichupo kama vidonge, wigo
 //   jedwali          safu za mono, vichwa vya lafudhi, safu mbadala hafifu
 // Rangi ni za mandhari ya mchezo; hakuna rangi mpya.
 
@@ -14,17 +14,17 @@ husisha { moduli/onyesho/elea.swa }
 
 w0 kt_maandishi(n8* s, n64 x, n64 y, n64 px, n64 rangi) {
     turubai_brashi(sura_t, rangi, 255);
-    maandishi_chora(sura_t, sura_mono, s, x, y, px);
+    maandishi_chora(sura_t, sura_kawaida, s, x, y, px);
 }
 
 w0 kt_maandishi_kulia(n8* s, n64 x_kulia, n64 y, n64 px, n64 rangi) {
     turubai_brashi(sura_t, rangi, 255);
-    maandishi_chora(sura_t, sura_mono, s, x_kulia - maandishi_upana(sura_mono, s, px), y, px);
+    maandishi_chora(sura_t, sura_kawaida, s, x_kulia - maandishi_upana(sura_kawaida, s, px), y, px);
 }
 
 w0 kt_nene(n8* s, n64 x, n64 y, n64 px, n64 rangi) {
     turubai_brashi(sura_t, rangi, 255);
-    maandishi_chora(sura_t, sura_mono_nene, s, x, y, px);
+    maandishi_chora(sura_t, sura_nene, s, x, y, px);
 }
 
 // Paneli ya kituo ni paneli ya kawaida ya mchezo.
@@ -47,22 +47,32 @@ w0 kt_asilimia(n8* nje, n64 bps) {
     mfuatano_umbiza(nje, 24, "%s%d.%d%d%%", ishara, a / 100, (a / 10) % 10, a % 10, 0, 0);
 }
 
-// Kitufe cha kituo: kidonge cha mandhari (lafudhi kikiwa hai); hujiandikisha.
+// Kitufe cha ukurasa: kidonge cha maandishi ya kawaida (muundo wa X), lebo
+// ikigeuzwa kuwa herufi za sentensi ("OPEN PAGE" -> "Open page"). Kikiwa
+// hai kina rangi ya lafudhi. Hujiandikisha; hurudisha upana wake.
+n64 kt_kitufe_upana(n8* lebo) {
+    n8 s[96];
+    kt_lebo_safi(s, 96, lebo);
+    rudisha maandishi_upana(sura_kati, s, 12) + 22;
+}
+
 n64 kt_kitufe(n8* lebo, n64 x, n64 y, n32 hai, n64 kitendo, n64 hoja) {
-    n64 w = maandishi_upana(sura_mono_nene, lebo, 11) + 18;
+    n8 s[96];
+    kt_lebo_safi(s, 96, lebo);
+    n64 w = maandishi_upana(sura_kati, s, 12) + 22;
     kama (hai) {
         turubai_brashi(sura_t, SURA_LAFUDHI, 255);
-        turubai_mviringo(sura_t, x, y, w, 20, 6);
+        turubai_mviringo(sura_t, x, y - 2, w, 24, 7);
         turubai_brashi(sura_t, CHATI_GIZA, 255);
     } sivyo {
-        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
-        turubai_mviringo(sura_t, x, y, w, 20, 6);
-        turubai_brashi(sura_t, 16777215, 26);
-        turubai_mpaka(sura_t, x, y, w, 20, 6);
+        turubai_brashi(sura_t, 1780294, 255);              // 1B2A46
+        turubai_mviringo(sura_t, x, y - 2, w, 24, 7);
+        turubai_brashi(sura_t, 2898786, 255);              // 2C3B62
+        turubai_mpaka(sura_t, x, y - 2, w, 24, 7);
         turubai_brashi(sura_t, SURA_MAANDISHI, 255);
     }
-    maandishi_chora(sura_t, sura_mono_nene, lebo, x + 9, y + 3, 11);
-    bofya_ongeza(x, y, w, 20, kitendo, hoja);
+    maandishi_chora(sura_t, sura_kati, s, x + 11, y + 3, 12);
+    bofya_ongeza(x, y - 2, w, 24, kitendo, hoja);
     rudisha w;
 }
 
@@ -133,11 +143,13 @@ w0 kt_panga_kwa_funguo(n64* orodha, n64* funguo, n64 n, n32 ndogo_kwanza) {
 
 // Kitufe cha kituo kisichoweza kubonyezwa (k.m. fedha hazitoshi): hafifu, bila kujiandikisha.
 n64 kt_kitufe_zima(n8* lebo, n64 x, n64 y) {
-    n64 w = maandishi_upana(sura_mono_nene, lebo, 11) + 18;
-    turubai_brashi(sura_t, SURA_PANELI_JUU, 120);
-    turubai_mviringo(sura_t, x, y, w, 20, 6);
-    turubai_brashi(sura_t, SURA_HAFIFU, 160);
-    maandishi_chora(sura_t, sura_mono_nene, lebo, x + 9, y + 3, 11);
+    n8 s[96];
+    kt_lebo_safi(s, 96, lebo);
+    n64 w = maandishi_upana(sura_kati, s, 12) + 22;
+    turubai_brashi(sura_t, 1780294, 110);
+    turubai_mviringo(sura_t, x, y - 2, w, 24, 7);
+    turubai_brashi(sura_t, SURA_HAFIFU, 150);
+    maandishi_chora(sura_t, sura_kati, s, x + 11, y + 3, 12);
     rudisha w;
 }
 
@@ -147,57 +159,170 @@ n64 kt_kitufe_kama(n8* lebo, n64 x, n64 y, n32 inawezekana, n64 kitendo, n64 hoj
     rudisha kt_kitufe_zima(lebo, x, y);
 }
 
-// Mstari wa amri: kisanduku, maandishi ya amri na kielekezi. Hurudisha x ya
-// kwanza baada ya amri (kwa vichupo).
-n64 kt_amri(n8* amri, n64 x, n64 y, n64 w) {
-    turubai_brashi(sura_t, SURA_PANELI, 255);
-    turubai_mviringo(sura_t, x, y, w, 30, 8);
-    turubai_brashi(sura_t, 16777215, 20);
-    turubai_mpaka(sura_t, x, y, w, 30, 8);
-    kt_nene(amri, x + 8, y + 7, 13, SURA_LAFUDHI);
-    n64 wm = maandishi_upana(sura_mono_nene, amri, 13);
-    turubai_brashi(sura_t, SURA_LAFUDHI, 255);
-    turubai_jaza(sura_t, x + 12 + wm, y + 7, 8, 16);
-    rudisha x + 40 + wm;
-}
+// ---------- kichwa cha ukurasa ----------
+// Kichwa cha kila ukurasa (muundo wa X): lebo ndogo ya sehemu juu, jina kubwa
+// la kichupo kilicho hai, kisha vichupo kama vidonge. Ukurasa huita kt_amri
+// (sehemu), kt_tabo kwa kila kichupo, kisha kt_kichwa_maliza; vichupo
+// hukusanywa kwanza ili jina (kichupo hai) lichorwe kabla yake.
+// Kimo cha kichwa ni KT_KICHWA_H; maudhui huanza y + KT_KICHWA_H.
 
-// Vitufe vya wigo (REGION, NATION, WORLD) kulia mwa mstari wa amri.
-w0 kt_wigo(n64 x_kulia, n64 y, n64 kitendo) {
-    n64 rx = x_kulia - 8;
-    rx = rx - maandishi_upana(sura_mono_nene, ui("WORLD"), 11) - 16;
-    kt_kitufe(ui("WORLD"), rx, y + 5, skrini_wigo == WIGO_DUNIA, kitendo, WIGO_DUNIA);
-    rx = rx - maandishi_upana(sura_mono_nene, ui("NATION"), 11) - 20;
-    kt_kitufe(ui("NATION"), rx, y + 5, skrini_wigo == WIGO_TAIFA, kitendo, WIGO_TAIFA);
-    rx = rx - maandishi_upana(sura_mono_nene, ui("REGION"), 11) - 20;
-    kt_kitufe(ui("REGION"), rx, y + 5, skrini_wigo == WIGO_MKOA, kitendo, WIGO_MKOA);
-    kt_maandishi_kulia(ui("SCOPE"), rx - 8, y + 8, 11, SURA_HAFIFU);
-}
+n64 KT_KICHWA_H = 60;
+n64 KT_TABO_JUU = 8;
+n64 kt_k_x = 0;
+n64 kt_k_y = 0;
+n64 kt_k_w = 0;
+n64 kt_k_n = 0;
+n8* kt_k_lebo = 0;              // KT_TABO_JUU x 80
+n64 kt_k_hai[8];
+n64 kt_k_kitendo[8];
+n64 kt_k_hoja[8];
+n8 kt_k_jina[120];
+n8 kt_k_sehemu[80];
 
-// Mstari unaopita: kisanduku; vipande huongezwa kwa kt_kipande.
-n64 kt_mstari_anza(n64 x, n64 y, n64 w) {
-    turubai_brashi(sura_t, SURA_PANELI, 255);
-    turubai_mviringo(sura_t, x, y, w, 24, 6);
-    turubai_kata(sura_t, x + 4, y, w - 8, 24);
-    rudisha x + 8;
-}
-
-// Kipande cha mstari unaopita: lebo (lafudhi), thamani, na badiliko lenye
-// rangi; hurudisha x inayofuata.
-n64 kt_kipande(n64 xx, n64 y, n8* lebo, n8* thamani, n64 badiliko, n32 onyesha_badiliko) {
-    kt_maandishi(lebo, xx, y + 5, 12, SURA_BAHARI);
-    xx = xx + maandishi_upana(sura_mono, lebo, 12) + 6;
-    kt_maandishi(thamani, xx, y + 5, 12, SURA_MAANDISHI);
-    xx = xx + maandishi_upana(sura_mono, thamani, 12) + 6;
-    kama (onyesha_badiliko) {
-        n8 b[24];
-        kt_badiliko(b, badiliko);
-        kt_maandishi(b, xx, y + 5, 12, kt_rangi_ya_badiliko(badiliko));
-        xx = xx + maandishi_upana(sura_mono, b, 12) + 6;
+// Lebo ya kichupo kwa maandishi ya kawaida: "2 PAPERS FOR YOU  4" ->
+// "Papers for you  4". Namba ya mwanzo huondolewa; lebo fupi (FX) hubaki.
+w0 kt_lebo_safi(n8* nje, n64 uwezo, n8* s) {
+    n64 i = 0;
+    wakati (s[i] >= 48 && s[i] <= 57) { i = i + 1; }
+    kama (i > 0 && s[i] == 32) { i = i + 1; } sivyo { i = 0; }
+    n64 j = 0;
+    n64 n = 0;
+    wakati (s[i + n] != 0) { n = n + 1; }
+    n32 fupi = n <= 3;
+    n32 kwanza = 1;
+    wakati (s[i] != 0 && j < uwezo - 2) {
+        n64 c = s[i] & 255;
+        kama (c == 195 && s[i + 1] != 0) {
+            n64 b = s[i + 1] & 255;
+            kama (kwanza == 0 && fupi == 0 && b >= 128 && b <= 158 && b != 151) { b = b + 32; }
+            nje[j] = c;
+            nje[j + 1] = b;
+            j = j + 2;
+            i = i + 2;
+            kwanza = 0;
+        } sivyo {
+            kama (kwanza == 0 && fupi == 0 && c >= 65 && c <= 90) { c = c + 32; }
+            kama (c >= 65 && c <= 90 || c >= 97 && c <= 122) { kwanza = 0; }
+            nje[j] = c;
+            j = j + 1;
+            i = i + 1;
+        }
     }
-    rudisha xx + 16;
+    nje[j] = 0;
 }
 
-w0 kt_mstari_maliza() { turubai_kata_yote(sura_t); }
+// Huanza kichwa: sehemu (k.m. "Economy") huchorwa juu kwa herufi kubwa.
+// Hurudisha x (vichupo hukusanywa; x yao haitumiki tena).
+n64 kt_amri(n8* sehemu, n64 x, n64 y, n64 w) {
+    kt_k_x = x;
+    kt_k_y = y;
+    kt_k_w = w;
+    kt_k_n = 0;
+    kt_k_jina[0] = 0;
+    skrini_herufi_kubwa(kt_k_sehemu, 80, sehemu);
+    kama (kt_k_lebo == 0) { kt_k_lebo = tenga(KT_TABO_JUU * 80); }
+    rudisha x;
+}
+
+// Jina la kichwa badala ya kichupo hai (k.m. jina la kampuni).
+w0 kt_kichwa_jina(n8* s) { nakili_mfuatano(kt_k_jina, s); }
+
+// Kichupo: hukusanywa; huchorwa na kt_kichwa_maliza. Hurudisha 0.
+n64 kt_kichupo(n8* lebo, n64 x, n64 y, n32 hai, n64 kitendo, n64 hoja) {
+    kama (kt_k_n >= KT_TABO_JUU) { rudisha 0; }
+    kt_lebo_safi(kt_k_lebo + kt_k_n * 80, 80, lebo);
+    kt_k_hai[kt_k_n] = hai;
+    kt_k_kitendo[kt_k_n] = kitendo;
+    kt_k_hoja[kt_k_n] = hoja;
+    kt_k_n = kt_k_n + 1;
+    rudisha 0;
+}
+
+// Kidonge kimoja cha kichupo (kinatumika pia na wigo). Hurudisha upana.
+n64 kt_kidonge_cha_tabo(n8* s, n64 x, n64 y, n32 hai, n64 kitendo, n64 hoja) {
+    n64 w = maandishi_upana(sura_kati, s, 13) + 28;
+    kama (hai) {
+        turubai_brashi(sura_t, 1780294, 255);              // 1B2A46
+        turubai_mviringo(sura_t, x, y, w, 30, 8);
+        turubai_brashi(sura_t, 2898786, 255);              // 2C3B62
+        turubai_mpaka(sura_t, x, y, w, 30, 8);
+        turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    } sivyo {
+        turubai_brashi(sura_t, SURA_HAFIFU, 255);
+    }
+    maandishi_chora(sura_t, sura_kati, s, x + 14, y + 8, 13);
+    bofya_ongeza(x, y, w, 30, kitendo, hoja);
+    rudisha w;
+}
+
+// Huchora jina (kichupo hai au kt_kichwa_jina) na vidonge vya vichupo.
+w0 kt_kichwa_maliza() {
+    n64 x = kt_k_x + 4;
+    n64 y = kt_k_y;
+    turubai_brashi(sura_t, SURA_HAFIFU, 255);
+    maandishi_chora(sura_t, sura_kati, kt_k_sehemu, x, y + 2, 11);
+    kama (kt_k_jina[0] == 0) {
+        n64 i = 0;
+        wakati (i < kt_k_n) {
+            kama (kt_k_hai[i]) {
+                n8* l = kt_k_lebo + i * 80;
+                n64 j = 0;
+                // jina bila hesabu ya mwisho ("Papers for you  4" -> "Papers for you")
+                wakati (l[j] != 0 && (l[j] != 32 || l[j + 1] != 32) && j < 118) { kt_k_jina[j] = l[j]; j = j + 1; }
+                kt_k_jina[j] = 0;
+            }
+            i = i + 1;
+        }
+    }
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_nene, kt_k_jina, x, y + 18, 26);
+    n64 tx = x + maandishi_upana(sura_nene, kt_k_jina, 26) + 32;
+    kama (kt_k_n < 2) { rudisha; }
+    n64 i = 0;
+    wakati (i < kt_k_n) {
+        tx = tx + kt_kidonge_cha_tabo(kt_k_lebo + i * 80, tx, y + 20, kt_k_hai[i], kt_k_kitendo[i], kt_k_hoja[i]) + 6;
+        i = i + 1;
+    }
+}
+
+// Kitufe cha upande wa kulia wa kichwa (ukingo wa kulia x_kulia).
+n64 kt_kichwa_kitufe(n8* lebo, n64 x_kulia, n64 kitendo, n64 hoja) {
+    n8 s[80];
+    kt_lebo_safi(s, 80, lebo);
+    n64 w = maandishi_upana(sura_kati, s, 13) + 28;
+    kt_kidonge_cha_tabo(s, x_kulia - w, kt_k_y + 20, 0, kitendo, hoja);
+    rudisha w;
+}
+
+// Wigo (Region, Nation, World) kama swichi ya vipande kulia mwa kichwa.
+w0 kt_wigo(n64 x_kulia, n64 y, n64 kitendo) {
+    n8* lebo[3];
+    lebo[0] = ui("Region");
+    lebo[1] = ui("Nation");
+    lebo[2] = ui("World");
+    n64 teule = 1;
+    kama (skrini_wigo == WIGO_MKOA) { teule = 0; }
+    kama (skrini_wigo == WIGO_DUNIA) { teule = 2; }
+    n64 w = 0;
+    n64 i = 0;
+    wakati (i < 3) { w = w + maandishi_upana(sura_kati, lebo[i], 13) + 28; i = i + 1; }
+    w = w + 8;
+    n64 x = x_kulia - 4 - w;
+    turubai_brashi(sura_t, 1121072, 255);                  // 111B30
+    turubai_mviringo(sura_t, x, y + 16, w, 38, 10);
+    turubai_brashi(sura_t, 2109000, 255);                  // 202E48
+    turubai_mpaka(sura_t, x, y + 16, w, 38, 10);
+    n64 kx = x + 4;
+    n64 hoja[3];
+    hoja[0] = WIGO_MKOA;
+    hoja[1] = WIGO_TAIFA;
+    hoja[2] = WIGO_DUNIA;
+    i = 0;
+    wakati (i < 3) {
+        kx = kx + kt_kidonge_cha_tabo(lebo[i], kx, y + 20, i == teule, kitendo, hoja[i]);
+        i = i + 1;
+    }
+}
 
 // Badiliko la namba nzima lenye ishara: "+3", "-12", "0".
 w0 kt_badiliko(n8* nje, n64 v) {

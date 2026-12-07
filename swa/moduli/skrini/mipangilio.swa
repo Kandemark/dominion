@@ -1,6 +1,7 @@
 husisha { moduli/onyesho/ingizo.swa }
 husisha { moduli/skrini/muhtasari.swa }
 husisha { moduli/akili/mshauri.swa }
+husisha { moduli/skrini/mwonekano.swa }
 
 // mipangilio.swa -- skrini ya mipangilio: lugha ya kiolesura na mshauri wa AI.
 //
@@ -14,8 +15,13 @@ husisha { moduli/akili/mshauri.swa }
 
 n64 SKRINI_MIPANGILIO_SAFU = 56;        // kimo cha safu moja ya lugha
 
-n64 skrini_mipangilio_x() { rudisha SKRINI_UPANA_WA_PEMBENI + 25; }
-n64 skrini_mipangilio_y() { rudisha SKRINI_UPAU_WA_JUU + 25 + 66 + 40; }
+// Sehemu za ukurasa (orodha upande wa kushoto, muundo wa X 13a).
+n64 MP_SEHEMU = 570;
+n64 mp_sehemu = 0;                       // 0 Appearance, 1 Language, 2 Adviser, 3 Saves
+n64 MP_ORODHA_W = 300;
+
+n64 skrini_mipangilio_x() { rudisha SKRINI_UPANA_WA_PEMBENI + 25 + MP_ORODHA_W + 20; }
+n64 skrini_mipangilio_y() { rudisha SKRINI_UPAU_WA_JUU + 110; }
 n64 skrini_mipangilio_w(n64 upana) {
     n64 w = upana - skrini_mipangilio_x() - 24;
     kama (w > 560) { w = 560; }
@@ -79,7 +85,7 @@ AkiliUsanidi* mipangilio_akili_pata() {
 }
 
 n64 skrini_mipangilio_akili_y() {
-    rudisha skrini_mipangilio_y() + SKRINI_MIPANGILIO_SAFU * MANENO_LUGHA_IDADI + 76;
+    rudisha skrini_mipangilio_y();
 }
 
 n8* skrini_mipangilio_mtoa_jina(n64 m) {
@@ -324,20 +330,77 @@ w0 skrini_mipangilio_akili_chora(Turubai* t, n64 x, n64 w) {
     }
 }
 
+n8* mp_sehemu_jina(n64 i) {
+    kama (i == 1) { rudisha ui("Language"); }
+    kama (i == 2) { rudisha ui("Adviser"); }
+    kama (i == 3) { rudisha ui("Saves"); }
+    rudisha ui("Appearance");
+}
+
+n8* mp_sehemu_maelezo(n64 i) {
+    kama (i == 1) { rudisha ui("English, Kiswahili, Français"); }
+    kama (i == 2) { rudisha ui("Local model, server or off"); }
+    kama (i == 3) { rudisha ui("Five slots and an autosave"); }
+    rudisha ui("Accent, side bar, top bar, motion");
+}
+
+// Kichwa cha sehemu ya kulia (Language / Adviser).
+w0 mp_kichwa(Turubai* t, n8* jina, n8* maelezo, n64 x) {
+    n64 y = SKRINI_UPAU_WA_JUU + 22;
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_nene, jina, x, y, 26);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, maelezo, x, y + 38, 13);
+}
+
 w0 skrini_mipangilio_chora(Mchezo* g, Turubai* t) {
     sura_anzisha(t);
     turubai_brashi(t, SURA_USULI, 255);
     turubai_jaza(t, 0, 0, t->upana, t->kimo);
     skrini_upau_wa_juu(g, t);
     skrini_urambazaji(t, 8);
-
+    bofya_anza();
+    // orodha ya sehemu
+    n64 lx = SKRINI_UPANA_WA_PEMBENI + 25;
+    n64 ly = SKRINI_UPAU_WA_JUU + 22;
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_nene, ui("Settings"), lx + 12, ly, 26);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, ui("Saved for every game on this computer"), lx + 12, ly + 38, 13);
+    n64 i = 0;
+    wakati (i < 4) {
+        n64 sy = ly + 84 + i * 66;
+        kama (i == mp_sehemu) {
+            turubai_brashi(t, SURA_PANELI_JUU, 255);
+            turubai_mviringo(t, lx, sy, MP_ORODHA_W, 58, 8);
+            turubai_brashi(t, 2898786, 255);
+            turubai_mpaka(t, lx, sy, MP_ORODHA_W, 58, 8);
+            turubai_brashi(t, SURA_LAFUDHI, 255);
+            turubai_mviringo(t, lx, sy + 14, 3, 30, 1);
+        }
+        turubai_brashi(t, SURA_MAANDISHI, 255);
+        maandishi_chora(t, sura_kati, mp_sehemu_jina(i), lx + 16, sy + 10, 16);
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, mp_sehemu_maelezo(i), lx + 16, sy + 33, 12);
+        bofya_ongeza(lx, sy, MP_ORODHA_W, 58, MP_SEHEMU, i);
+        i = i + 1;
+    }
     n64 x = skrini_mipangilio_x();
+    kama (mp_sehemu == 0) {
+        mwonekano_chora(t, x, SKRINI_UPAU_WA_JUU + 22, t->upana - x - 24);
+        rudisha;
+    }
+    // 3 Saves: huchorwa na dominion.swa (skrini/hifadhi_kituo.swa hutegemea hifadhi.swa,
+    // ambayo ikihusishwa hapa ingeunda mzunguko)
+    kama (mp_sehemu == 3) { rudisha; }
     n64 w = skrini_mipangilio_w(t->upana);
-    skrini_kichwa_fm(g, t, ui("Settings"), ui("Language and adviser"), x, SKRINI_UPAU_WA_JUU + 17);
-
+    kama (mp_sehemu == 2) {
+        mp_kichwa(t, ui("Adviser"), ui("The adviser who weighs every choice against your goals."), x);
+        skrini_mipangilio_akili_chora(t, x, w);
+        rudisha;
+    }
+    mp_kichwa(t, ui("Language"), ui("Every screen and message changes at once."), x);
     n64 y = skrini_mipangilio_y();
-    sura_rangi(SURA_HAFIFU);
-    sura_lebo_kati(ui("LANGUAGE"), x + 4, y - 26, 12);
     sura_paneli(x, y, w, SKRINI_MIPANGILIO_SAFU * MANENO_LUGHA_IDADI, 0);
     n64 l = 0;
     wakati (l < MANENO_LUGHA_IDADI) {
@@ -365,5 +428,4 @@ w0 skrini_mipangilio_chora(Mchezo* g, Turubai* t) {
     sura_rangi(SURA_HAFIFU);
     sura_lebo(ui("Names of nations, cities and rivers stay in their own languages."), x + 4,
               y + SKRINI_MIPANGILIO_SAFU * MANENO_LUGHA_IDADI + 14, 12);
-    skrini_mipangilio_akili_chora(t, x, w);
 }

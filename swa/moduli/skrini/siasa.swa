@@ -185,71 +185,19 @@ Wahusika* pt_watu(Mchezo* g, n64 taifa) {
     rudisha wahusika_wa_taifa(taifa, d, tn->idadi_ya_watu);
 }
 
-// Mstari wa amri: "GLD <GOVT> DESK NATION <GO>", vichupo na wigo.
+// Kichwa cha ukurasa: Politics, vichupo na wigo.
 w0 pt_amri(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
-    n8 m[160];
-    n8* kazi = "DESK";
-    kama (pt_tabo == 1) { kazi = "MON"; }
-    n8* wigo = "NATION";
-    kama (skrini_wigo == WIGO_MKOA) { wigo = "REGION"; }
-    kama (skrini_wigo == WIGO_DUNIA) { wigo = "WORLD"; }
-    mfuatano_umbiza(m, 160, "%s <GOVT> %s %s <GO>", soko_sarafu_ya(taifa)->msimbo, kazi, wigo, 0, 0, 0);
-    n64 bx = kt_amri(m, x, y, w);
-    bx = bx + kt_kitufe(ui("1 DESK"), bx, y + 5, pt_tabo == 0, PT_TABO, 0) + 4;
-    kt_kitufe(ui("2 MONITOR"), bx, y + 5, pt_tabo == 1, PT_TABO, 1);
+    n64 bx = kt_amri(ui("Politics"), x, y, w);
+    bx = bx + kt_kichupo(ui("1 DESK"), bx, y + 5, pt_tabo == 0, PT_TABO, 0) + 4;
+    kt_kichupo(ui("2 MONITOR"), bx, y + 5, pt_tabo == 1, PT_TABO, 1);
+    kt_kichwa_maliza();
     kt_wigo(x + w, y, JOPO_WIGO);
-}
-
-// Mstari unaopita: viashiria vya taifa, kisha utulivu wa mataifa makubwa ya wigo.
-w0 pt_mstari(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    n64 xx = kt_mstari_anza(x, y, w);
-    n8 m[32];
-    sura_namba(m, hs_pata(taifa, HS_UTULIVU, 0));
-    xx = kt_kipande(xx, y, ui("STAB"), m, hs_badiliko(taifa, HS_UTULIVU, 1), 1);
-    sura_namba(m, hs_pata(taifa, HS_UHALALI, 0));
-    xx = kt_kipande(xx, y, ui("LEGIT"), m, hs_badiliko(taifa, HS_UHALALI, 1), 1);
-    sura_namba(m, hs_pata(taifa, HS_HAZINA, 0));
-    xx = kt_kipande(xx, y, ui("TREAS"), m, hs_badiliko(taifa, HS_HAZINA, 1), 1);
-    kama (taifa == tm->faharisi_ya_taifa_la_mchezaji) {
-        sura_namba(m, nguvu_mtaji);
-        xx = kt_kipande(xx, y, ui("CAPITAL"), m, 0, 0);
-        sura_namba(m, nguvu_hatari);
-        xx = kt_kipande(xx, y, ui("SCANDAL"), m, 0, 0);
-    }
-    xx = xx + 12;
-    // mataifa ya wigo kwa pato, utulivu na badiliko la wiki 4
-    n64* mp = tenga(8 * tm->idadi + 8);
-    n64 n = 0;
-    n64 i = 0;
-    wakati (i < tm->idadi) {
-        kama (i != taifa && jopo_inafaa(i)) {
-            n64 p = n;
-            wakati (p > 0 && hs_pata(mp[p - 1], HS_PATO, 0) < hs_pata(i, HS_PATO, 0)) { mp[p] = mp[p - 1]; p = p - 1; }
-            mp[p] = i;
-            n = n + 1;
-        }
-        i = i + 1;
-    }
-    i = 0;
-    wakati (i < n && xx < x + w) {
-        n64 t = mp[i];
-        kama (t >= 0) {
-            sura_namba(m, hs_pata(t, HS_UTULIVU, 0));
-            xx = kt_kipande(xx, y, soko_sarafu_ya(t)->msimbo, m, hs_badiliko(t, HS_UTULIVU, 4), 1);
-        }
-        i = i + 1;
-    }
-    achilia mp;
-    kt_mstari_maliza();
 }
 
 // GOVT DES: maelezo ya dola.
 w0 pt_maelezo(Mchezo* g, Dola* d, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), taifa);
-    n8 k[96];
-    mfuatano_umbiza(k, 96, "%s <GOVT> DES", soko_sarafu_ya(taifa)->msimbo, 0, 0, 0, 0, 0);
-    kt_paneli(x, y, w, h, k);
+    kt_paneli(x, y, w, h, ui("The state"));
     kt_nene(tn->jina, x + 12, y + 32, 18, SURA_MAANDISHI);
     kt_maandishi(dola_aina_jina(d->aina), x + 12, y + 56, 11, SURA_BAHARI);
     n64 yy = y + 80;
@@ -703,9 +651,7 @@ w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
     n64 y = SKRINI_UPAU_WA_JUU + 6;
     n64 w = t->upana - x - 8;
     pt_amri(g, taifa, x, y, w);
-    y = y + 32;
-    pt_mstari(g, taifa, x, y, w);
-    y = y + 28;
+    y = y + KT_KICHWA_H;
     n64 h = t->kimo - y - 8;
     n64 p = 6;
     kama (pt_tabo == 1) { pt_monitor(g, taifa, x, y, w, h); rudisha; }

@@ -153,16 +153,81 @@ w0 sura_rangi(n64 rangi) {
 
 // Kadi: uso ulioinuka wenye pembe za mviringo na ukingo mwembamba hafifu.
 // Kichwa (kama kipo) ni herufi nzito ndogo zenye alama ya lafudhi kushoto.
+// Kichwa cha paneli kwa herufi za sentensi (muundo wa X): "WORLD GDP --
+// HISTORY" -> "World GDP -- history". Neno fupi (herufi 3 au chini) lenye
+// herufi kubwa zote ni kifupisho (GDP, GLD, 1W) na hubaki, isipokuwa maneno
+// ya kawaida (for, the, of ...).
+n8* sura_maneno_mafupi() { rudisha " OF TO BY IN ON AT OR AN AS IS IT BE FOR THE AND PER YOU ALL NEW OUR ITS WHO HOW TOP WAR LAW TAX AGE AID OIL LOW SET MAP DAY NOW NOT ARE HAS OWN OUT END WAY SEA AIR KEY ONE TWO BIG USE MAY CAN HIS HER OLD RAW NET "; }
+
+n32 sura_neno_la_kawaida(n8* s, n64 n) {
+    n8* SURA_MANENO_MAFUPI = sura_maneno_mafupi();
+    n64 i = 0;
+    wakati (SURA_MANENO_MAFUPI[i] != 0) {
+        kama (SURA_MANENO_MAFUPI[i] == 32 && SURA_MANENO_MAFUPI[i + n + 1] == 32) {
+            n64 k = 0;
+            n32 sawa = 1;
+            wakati (k < n) { kama (SURA_MANENO_MAFUPI[i + 1 + k] != s[k]) { sawa = 0; } k = k + 1; }
+            kama (sawa) { rudisha 1; }
+        }
+        i = i + 1;
+    }
+    rudisha 0;
+}
+
+w0 sura_kichwa_safi(n8* nje, n64 uwezo, n8* s) {
+    n64 i = 0;
+    n64 j = 0;
+    n32 kwanza = 1;
+    wakati (s[i] != 0 && j < uwezo - 2) {
+        // neno moja
+        n64 a = i;
+        wakati (s[i] != 0 && s[i] != 32) { i = i + 1; }
+        n64 n = i - a;
+        n32 kubwa_zote = 1;
+        n32 herufi = 0;
+        n64 k = a;
+        wakati (k < i) {
+            n64 c = s[k] & 255;
+            kama (c >= 97 && c <= 122) { kubwa_zote = 0; }
+            kama (c >= 65 && c <= 90 || c >= 97 && c <= 122) { herufi = 1; }
+            k = k + 1;
+        }
+        n32 bakia = kubwa_zote == 0 || (n <= 3 && sura_neno_la_kawaida(&s[a], n) == 0);
+        k = a;
+        wakati (k < i && j < uwezo - 2) {
+            n64 c = s[k] & 255;
+            kama (c == 195 && k + 1 < i) {
+                n64 b = s[k + 1] & 255;
+                kama (bakia == 0 && kwanza == 0 && b >= 128 && b <= 158 && b != 151) { b = b + 32; }
+                nje[j] = c;
+                nje[j + 1] = b;
+                j = j + 2;
+                k = k + 2;
+                kwanza = 0;
+            } sivyo {
+                kama (bakia == 0 && kwanza == 0 && c >= 65 && c <= 90) { c = c + 32; }
+                kama (c >= 65 && c <= 90 || c >= 97 && c <= 122) { kwanza = 0; }
+                nje[j] = c;
+                j = j + 1;
+                k = k + 1;
+            }
+        }
+        kama (herufi) { kwanza = 0; }
+        kama (s[i] == 32) { nje[j] = 32; j = j + 1; i = i + 1; }
+    }
+    nje[j] = 0;
+}
+
 w0 sura_paneli(n64 x, n64 y, n64 w, n64 h, n8* kichwa) {
     turubai_brashi(sura_t, SURA_PANELI, 255);
     turubai_mviringo(sura_t, x, y, w, h, 8);
     turubai_brashi(sura_t, 16777215, 20);
     turubai_mpaka(sura_t, x, y, w, h, 8);
     kama (kichwa != 0) {
-        turubai_brashi(sura_t, SURA_BAHARI, 255);
-        turubai_jaza(sura_t, x + 12, y + 13, 3, 11);
+        n8 k[160];
+        sura_kichwa_safi(k, 160, kichwa);
         turubai_brashi(sura_t, SURA_MAANDISHI, 255);
-        maandishi_chora(sura_t, sura_nene, kichwa, x + 22, y + 11, 11);
+        maandishi_chora(sura_t, sura_kati, k, x + 14, y + 9, 13);
     }
 }
 
@@ -263,6 +328,12 @@ n64 sura_tabo(n8* s, n64 x, n64 y, n64 hai) {
 // Chati ya mstari: thamani `idadi` (n64) ndani ya mstatili, mistari minne
 // ya gridi, eneo hafifu chini ya mstari, na nukta kwenye thamani ya mwisho.
 w0 sura_chati_mstari(n64 x0_wa_paneli, n64 y, n64 w_wa_paneli, n64 h, n64* thamani, n64 idadi) {
+    turubai_kuza_anza(sura_t, x0_wa_paneli, w_wa_paneli);
+    sura_chati_mstari_ndani(x0_wa_paneli, y, w_wa_paneli, h, thamani, idadi);
+    turubai_kuza_maliza(sura_t);
+}
+
+w0 sura_chati_mstari_ndani(n64 x0_wa_paneli, n64 y, n64 w_wa_paneli, n64 h, n64* thamani, n64 idadi) {
     kama (idadi < 2) { rudisha; }
     n64 chini = thamani[0];
     n64 juu = thamani[0];
