@@ -8,6 +8,7 @@ husisha { moduli/utamaduni/tamaduni.swa }
 husisha { moduli/soko/kina.swa }
 husisha { moduli/skrini/wizara.swa }
 husisha { moduli/uchumi/biashara_dunia.swa }
+husisha { moduli/skrini/shughuli.swa }
 
 // hifadhi.swa -- kuhifadhi na kupakia mchezo mzima katika nafasi.
 //
@@ -30,7 +31,7 @@ husisha { moduli/uchumi/biashara_dunia.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 21;              // 21: picha ya biashara ya dunia ya kulinganisha; 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
+n64 HIFADHI_TOLEO = 22;              // 22: kumbukumbu za maafisa (wiki zao); 21: picha ya biashara ya dunia ya kulinganisha; 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -986,6 +987,46 @@ w0 hifadhi_andika_makampuni() {
     }
 }
 
+// 22: kumbukumbu za maafisa (skrini/shughuli.swa): kutoweka, ugonjwa, safari,
+// uteuzi na kufukuzwa, na kizazi cha kila ofisi kilichoonekana mwisho.
+w0 hifadhi_andika_maafisa() {
+    sh_andaa();
+    mk_n64(sh_wiki_ya_mwisho);
+    mk_n64(WAHUSIKA_JUU);
+    n64 i = 0;
+    wakati (i < WAHUSIKA_JUU) { mk_n64(sh_kizazi_kilichoonekana[i]); i = i + 1; }
+    mk_n64(shk_idadi);
+    i = 0;
+    wakati (i < shk_idadi) {
+        mk_n64(shk_mtu[i]);
+        mk_n64(shk_kizazi[i]);
+        mk_n64(shk_zamu[i]);
+        mk_n64(shk_aina[i]);
+        mk_n64(shk_kiasi[i]);
+        i = i + 1;
+    }
+}
+
+w0 hifadhi_soma_maafisa() {
+    sh_andaa();
+    sh_wiki_ya_mwisho = mk_soma();
+    n64 n = mk_soma();
+    n64 i = 0;
+    wakati (i < n) { n64 v = mk_soma(); kama (i < WAHUSIKA_JUU) { sh_kizazi_kilichoonekana[i] = v; } i = i + 1; }
+    n = mk_soma();
+    shk_idadi = 0;
+    i = 0;
+    wakati (i < n) {
+        n64 a = mk_soma();
+        n64 b = mk_soma();
+        n64 c = mk_soma();
+        n64 e = mk_soma();
+        n64 f = mk_soma();
+        kama (shk_idadi < SHK_JUU) { sh_kumbuka(a, b, c, e, f); }
+        i = i + 1;
+    }
+}
+
 // 21: picha ya biashara ya dunia (uchumi/biashara_dunia.swa). Mtiririko wa sasa
 // huhesabiwa upya kutoka hali ya mchezo; picha ya mwaka na vipimo vyake
 // haviwezi kuhesabiwa upya, kwa hiyo huhifadhiwa.
@@ -1567,6 +1608,7 @@ n64 hifadhi_andika(Mchezo* g, n64 nafasi) {
     }
     kama (HIFADHI_TOLEO >= 20) { hifadhi_andika_barua(); }
     kama (HIFADHI_TOLEO >= 21) { hifadhi_andika_biashara(); }
+    kama (HIFADHI_TOLEO >= 22) { hifadhi_andika_maafisa(); }
     mk_n64(HIFADHI_ALAMA);
     hifadhi_njia(njia, nafasi, "dominion.hali");
     kama (mk_andika_faili(njia) == 0) { rudisha HIFADHI_IMEHARIBIKA; }
@@ -1665,6 +1707,12 @@ n64 hifadhi_pakia(Mchezo* g, n64 nafasi) {
     bd_zamani_zamu = -1;
     bd_mwaka = -1;
     kama (toleo >= 21) { hifadhi_soma_biashara(); }
+    sh_andaa();                         // zamani: kumbukumbu tupu
+    shk_idadi = 0;
+    sh_wiki_ya_mwisho = -1;
+    n64 sk = 0;
+    wakati (sk < WAHUSIKA_JUU) { sh_kizazi_kilichoonekana[sk] = -1; sk = sk + 1; }
+    kama (toleo >= 22) { hifadhi_soma_maafisa(); }
     kama (mk_soma() != HIFADHI_ALAMA) { rudisha HIFADHI_IMEHARIBIKA; }
     // AI hukumbuka mazungumzo ya nafasi hii
     mkutano_nafasi = nafasi;

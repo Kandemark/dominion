@@ -1,4 +1,5 @@
 husisha { moduli/skrini/wizara.swa }
+husisha { moduli/skrini/maafisa.swa }
 
 // baraza.swa -- ukurasa wa Baraza la Mawaziri (SKRINI_BARAZA).
 //
@@ -127,7 +128,9 @@ w0 baraza_kichwa(Turubai* t, Wahusika* watu) {
     tx = tx + kt_kitufe(ui("1 MINISTRIES"), tx, y + 5, baraza_tabo == 0, BZ_TABO, 0) + 6;
     n8 l[64];
     mfuatano_umbiza(l, 64, ui("2 PAPERS FOR YOU  %d"), wizara_karatasi(0 - 1), 0, 0, 0, 0, 0);
-    kt_kitufe(l, tx, y + 5, baraza_tabo == 1, BZ_TABO, 1);
+    tx = tx + kt_kitufe(l, tx, y + 5, baraza_tabo == 1, BZ_TABO, 1) + 6;
+    tx = tx + kt_kitufe(ui("3 THIS WEEK"), tx, y + 5, baraza_tabo == 2, BZ_TABO, 2) + 6;
+    kt_kitufe(ui("4 OFFICIALS"), tx, y + 5, baraza_tabo == 3, BZ_TABO, 3);
 }
 
 // ---------- kushoto: wizara zote ----------
@@ -780,6 +783,14 @@ w0 skrini_baraza_chora(Mchezo* g, Turubai* t, n64 taifa) {
     n64 x = SKRINI_UPANA_WA_PEMBENI + 25;
     n64 wk = 470;
     n64 xk = t->upana - 24 - wk;
+    kama (baraza_tabo == 2 || baraza_tabo == 3) {
+        n64 yy = SKRINI_UPAU_WA_JUU + 50;
+        n64 ww = t->upana - x - 24;
+        n64 hh = t->kimo - yy - 16;
+        kama (baraza_tabo == 2) { maafisa_wiki_chora(g, t, d, w, mimi, x, yy, ww, hh); }
+        sivyo { maafisa_orodha_chora(g, t, d, w, mimi, x, yy, ww, hh); }
+        rudisha;
+    }
     kama (baraza_tabo == 1) {
         baraza_karatasi_zote(g, t, x, xk - x - 10);
     } sivyo {
@@ -795,7 +806,9 @@ w0 skrini_baraza_chora(Mchezo* g, Turubai* t, n64 taifa) {
 n32 skrini_baraza_bofya(Mchezo* g, n64 px, n64 py) {
     n64 hoja = 0;
     n64 k = bofya_tafuta(px, py, &hoja);
-    kama (k == BZ_TABO) { baraza_tabo = hoja; baraza_programu = 0 - 1; rudisha 1; }
+    kama (k == BZ_TABO) { baraza_tabo = hoja; baraza_programu = 0 - 1; mf_droo = -1; mf_fukuza = -1; rudisha 1; }
+    kama ((baraza_tabo == 2 || baraza_tabo == 3 || maafisa_juu_wazi()) && maafisa_bofya(g, px, py)) { rudisha 1; }
+    kama (maafisa_juu_wazi()) { rudisha 0; }
     kama (k == BZ_WIZARA) { baraza_wizara = hoja; baraza_tabo = 0; baraza_programu = 0 - 1; rudisha 1; }
     kama (k == BZ_PROGRAMU) { baraza_programu = hoja; kama (hoja >= 0 && hoja < wz_idadi) { Programu* ph = wz[hoja]; baraza_wizara = ph->wizara; } rudisha 1; }
     kama (k == BZ_KUBALI) { wizara_jibu(g, baraza_programu, 1); rudisha 1; }

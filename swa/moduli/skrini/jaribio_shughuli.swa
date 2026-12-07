@@ -1,0 +1,91 @@
+husisha { moduli/skrini/baraza.swa }
+husisha { moduli/skrini/shughuli.swa }
+
+// jaribio_shughuli.swa -- wiki ya maafisa:
+//   1 maafisa wa wiki ni wa utendaji na jeshi
+//   2 mawaziri wako barazani siku ya kikao cha shajara
+//   3 waziri wa mambo ya nje husafiri baada ya uamuzi wa kidiplomasia
+//   4 afisa mwenye msimamo mbaya na tamaa hutoweka, huonekana kambini
+//   5 mwisho wa wiki kutoweka huandikwa kwenye kumbukumbu
+//   6 hakiki ya kufukuza haibadilishi chochote; kufukuza hubadilisha
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, mimi);
+    Wahusika* w = skrini_mkutano_watu(g, mimi);
+    uamuzi_anzisha();
+    vk_anzisha(g);
+    wizara_taifa = mimi;
+    n64 zamu = g->zamu_ya_sasa;
+    // 1
+    n64 maafisa[64];
+    n64 n = sh_maafisa(w, mkutano_ofisi, maafisa, 64);
+    thibitisha("maafisa wengi", n >= 15);
+    // 2
+    n64 fedha = wahusika_tafuta(w, ui("Minister of Finance"));
+    n64 aina[7];
+    n64 lengwa[7];
+    sh_ratiba(d, w, mimi, fedha, zamu, aina, lengwa);
+    thibitisha("barazani Jumatatu", aina[0] == SH_BARAZA);
+    thibitisha("wizarani siku nyingine", sh_hesabu(aina, SH_WIZARA) >= 2);
+    // 3
+    n64 nje = wahusika_tafuta(w, ui("Minister of Foreign Affairs"));
+    Uamuzi u;
+    weka_sifuri(&u, ukubwa(Uamuzi));
+    u.aina = UAMUZI_BIASHARA;
+    u.lengwa = (mimi + 3) % tm->idadi;
+    u.zamu = zamu;
+    u.wiki = 52;
+    uamuzi_ongeza(&u, d);
+    sh_ratiba(d, w, mimi, nje, zamu, aina, lengwa);
+    thibitisha("nje ya nchi", aina[2] == SH_NJE && lengwa[2] == u.lengwa);
+    thibitisha("chakula cha jioni", aina[6] == SH_CHAKULA);
+    // 4
+    n64 ulinzi = wahusika_tafuta(w, ui("Minister of Defence"));
+    MhusikaWaDola* m = wahusika_pata(w, ulinzi);
+    m->msimamo = -50;
+    m->tabia_1 = 1;
+    n64 jenerali = wahusika_tafuta(w, ui("Commander of the Army"));
+    wahusika_pata(w, jenerali)->msimamo = -30;
+    sh_ratiba(d, w, mimi, ulinzi, zamu, aina, lengwa);
+    thibitisha("hayupo siku mbili", sh_hesabu(aina, SH_HAYUPO) == 2);
+    thibitisha("kambini na jenerali", aina[5] == SH_KAMBI && lengwa[5] == sh_afisa_wa_jeshi_mbaya(w));
+    thibitisha("anahitaji kuangaliwa", sh_inahitaji(m, aina));
+    // 5
+    g->zamu_ya_sasa = zamu + 1;
+    shughuli_wiki(g);
+    thibitisha("kumbukumbu ya kukosa", sh_siku_za_kukosa(w, ulinzi, 0) == 2);
+    // 6
+    n64 a = 0;
+    n64 b = 0;
+    n64 c = 0;
+    n64 e = 0;
+    n64 kabla = wahusika_pata(w, fedha)->msimamo;
+    sh_athari_ya_kufukuza(d, w, ulinzi, 0, &a, &b, &c, &e);
+    thibitisha("hakiki bila kubadilisha", wahusika_pata(w, fedha)->msimamo == kabla);
+    thibitisha("jeshi hukasirika", e >= c);
+    thibitisha("hakuna mamlaka bila cheo cha kuteua", m->mteuzi == mkutano_ofisi || sh_fukuza(g, d, w, ulinzi, &a, &b) == UTEUZI_HAKUNA_MAMLAKA);
+    mkutano_ofisi = m->mteuzi;          // mchezaji ashike ofisi inayomteua
+    n64 kizazi = m->kizazi;
+    n64 ndiyo = 0;
+    n64 viti = 0;
+    n64 rr = sh_fukuza(g, d, w, ulinzi, &ndiyo, &viti);
+    thibitisha("amefukuzwa", rr == UTEUZI_UMEFANIKIWA && wahusika_pata(w, ulinzi)->kizazi == kizazi + 1);
+    thibitisha("mpya ana tangu", sh_tangu(w, ulinzi) == g->zamu_ya_sasa);
+    thibitisha("mpya hana siku za kukosa", sh_siku_za_kukosa(w, ulinzi, 0) == 0);
+    kama (makosa > 0) { andika("shughuli: makosa %d\n", makosa, 0, 0, 0, 0, 0); rudisha 1; }
+    andika("shughuli: sawa, maafisa %d, kumbukumbu %d\n", n, shk_idadi, 0, 0, 0, 0);
+    rudisha 0;
+}

@@ -1,0 +1,394 @@
+husisha { moduli/skrini/wizara.swa }
+
+// shughuli.swa -- wiki ya maafisa: kila afisa yuko wapi kila siku.
+//
+// Ratiba hutokana na hali halisi ya mchezo, si maandishi ya kubuni:
+//   Cabinet    kikao cha baraza la mawaziri kwenye shajara
+//   Chamber    vikao vya mabaraza, kwa waziri mwenye karatasi inayokusubiri
+//   Province   programu ya mradi wa wizara ikiendelea (eneo lake)
+//   Abroad     uamuzi wa kidiplomasia/biashara wa wiki tatu zilizopita
+//   Barracks   maafisa wa jeshi; waziri wa ulinzi (kila siku taifa likiwa vitani)
+//   With you   mkutano uliopangwa nawe siku hiyo
+//   Ill        umri (nafasi hukua baada ya miaka 55)
+//   Missing    msimamo mbaya kwako pamoja na tabia ya tamaa au ya kubeza;
+//              Jumamosi huonekana kambini akiwa na afisa wa jeshi asiyekupenda
+// Wiki ikiisha, yaliyotokea huandikwa kwenye kumbukumbu ya afisa (kutoweka,
+// ugonjwa, safari, kuteuliwa, kufukuzwa), ambayo huhifadhiwa.
+
+n64 SH_HAKUNA = 0;
+n64 SH_BARAZA = 1;
+n64 SH_BUNGE = 2;
+n64 SH_WIZARA = 3;
+n64 SH_OFISI = 4;
+n64 SH_MKOA = 5;
+n64 SH_NJE = 6;
+n64 SH_KAMBI = 7;
+n64 SH_HAYUPO = 8;
+n64 SH_MGONJWA = 9;
+n64 SH_NAWE = 10;
+n64 SH_CHAKULA = 11;
+n64 SH_SIKU = 7;                 // Jumatatu..Jumamosi, na jioni (6)
+
+// kumbukumbu
+n64 SHK_HAYUPO = 0;
+n64 SHK_MGONJWA = 1;
+n64 SHK_NJE = 2;
+n64 SHK_KUTEULIWA = 3;
+n64 SHK_KUFUKUZWA = 4;
+n64 SHK_JUU = 4096;
+n64* shk_mtu = 0;
+n64* shk_kizazi = 0;
+n64* shk_zamu = 0;
+n64* shk_aina = 0;
+n64* shk_kiasi = 0;
+n64 shk_idadi = 0;
+n64* sh_kizazi_kilichoonekana = 0;   // [mtu]: kizazi cha mwisho kilichoonekana, -1
+n64 sh_wiki_ya_mwisho = -1;          // zamu ya wiki iliyoandikwa mwisho
+
+w0 sh_andaa() {
+    kama (shk_mtu != 0) { rudisha; }
+    shk_mtu = tenga(8 * SHK_JUU);
+    shk_kizazi = tenga(8 * SHK_JUU);
+    shk_zamu = tenga(8 * SHK_JUU);
+    shk_aina = tenga(8 * SHK_JUU);
+    shk_kiasi = tenga(8 * SHK_JUU);
+    shk_idadi = 0;
+    sh_kizazi_kilichoonekana = tenga(8 * WAHUSIKA_JUU);
+    n64 i = 0;
+    wakati (i < WAHUSIKA_JUU) { sh_kizazi_kilichoonekana[i] = -1; i = i + 1; }
+}
+
+w0 sh_kumbuka(n64 mtu, n64 kizazi, n64 zamu, n64 aina, n64 kiasi) {
+    sh_andaa();
+    kama (shk_idadi >= SHK_JUU) {
+        // ondoa la zamani zaidi
+        n64 i = 1;
+        wakati (i < shk_idadi) {
+            shk_mtu[i - 1] = shk_mtu[i];
+            shk_kizazi[i - 1] = shk_kizazi[i];
+            shk_zamu[i - 1] = shk_zamu[i];
+            shk_aina[i - 1] = shk_aina[i];
+            shk_kiasi[i - 1] = shk_kiasi[i];
+            i = i + 1;
+        }
+        shk_idadi = shk_idadi - 1;
+    }
+    shk_mtu[shk_idadi] = mtu;
+    shk_kizazi[shk_idadi] = kizazi;
+    shk_zamu[shk_idadi] = zamu;
+    shk_aina[shk_idadi] = aina;
+    shk_kiasi[shk_idadi] = kiasi;
+    shk_idadi = shk_idadi + 1;
+}
+
+// Maafisa wa wiki: utendaji (ngazi 6 na zaidi, isipokuwa ofisi ya mchezaji)
+// na viongozi wa jeshi. Hurudisha idadi.
+n64 sh_maafisa(Wahusika* w, n64 ofisi, n64* nje, n64 uwezo) {
+    n64 n = 0;
+    n64 tawi = 0;
+    wakati (tawi < 2) {
+        n64 i = 0;
+        wakati (i < w->idadi && n < uwezo) {
+            MhusikaWaDola* m = wahusika_pata(w, i);
+            n64 lengo = TAWI_UTENDAJI;
+            kama (tawi == 1) { lengo = TAWI_JESHI; }
+            kama (m != 0 && m->tawi == lengo && m->ngazi >= 6 && m->imefutwa == 0 && i != ofisi && i != w->msaidizi) { nje[n] = i; n = n + 1; }
+            i = i + 1;
+        }
+        tawi = tawi + 1;
+    }
+    rudisha n;
+}
+
+n32 sh_ni_waziri(Dola* d, Wahusika* w, n64 mtu) {
+    n64* o = tenga(8 * WZ_ORODHA_JUU);
+    n64 n = wizara_orodha(d, w, o);
+    n32 ndiyo = 0;
+    n64 i = 0;
+    wakati (i < n) { kama (o[i] == mtu) { ndiyo = 1; } i = i + 1; }
+    achilia o;
+    rudisha ndiyo;
+}
+
+// Je, `mtu` ndiye mshika cheo hiki (cheo kwa Kiingereza; ui() hukitafsiri kama mti ulivyoundwa)?
+n32 sh_ni(Wahusika* w, n64 mtu, n8* cheo) { rudisha mtu >= 0 && wahusika_tafuta(w, ui(cheo)) == mtu; }
+
+// Afisa wa jeshi asiyekupenda zaidi (msimamo chini ya 0), au -1.
+n64 sh_afisa_wa_jeshi_mbaya(Wahusika* w) {
+    n64 bora = -1;
+    n64 chini = 0;
+    n64 i = 0;
+    wakati (i < w->idadi) {
+        MhusikaWaDola* m = wahusika_pata(w, i);
+        kama (m != 0 && m->tawi == TAWI_JESHI && m->imefutwa == 0 && m->msimamo < chini) { chini = m->msimamo; bora = i; }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+// Je, afisa huyu anakwepa kazi wiki hii (msimamo na tabia)?
+n32 sh_anapanga(MhusikaWaDola* m) {
+    kama (m == 0 || m->tawi == TAWI_JESHI) { rudisha 0; }
+    n32 tamaa = m->tabia_1 == 1 || m->tabia_2 == 1 || m->tabia_1 == 11 || m->tabia_2 == 11;
+    rudisha (m->msimamo < -25 && tamaa) || m->msimamo < -60;
+}
+
+// Uamuzi wa karibuni (wiki tatu) wa aina mojawapo, au -1; lengwa hurudishwa.
+n64 sh_uamuzi_wa_karibu(n64 zamu, n32 biashara_tu, n64* lengwa) {
+    n64 i = uamuzi_idadi - 1;
+    wakati (i >= 0) {
+        Uamuzi* u = uamuzi_pata(i);
+        n32 ya_nje = u->aina == UAMUZI_BIASHARA;
+        kama (biashara_tu == 0) {
+            ya_nje = ya_nje || u->aina == UAMUZI_MKATABA || u->aina == UAMUZI_MSAADA || u->aina == UAMUZI_MKOPO || u->aina == UAMUZI_MUUNGANO || u->aina == UAMUZI_AMANI;
+        }
+        kama (ya_nje && u->lengwa >= 0 && zamu - u->zamu >= 0 && zamu - u->zamu < 3) { lengwa[0] = u->lengwa; rudisha i; }
+        i = i - 1;
+    }
+    rudisha -1;
+}
+
+// Siku ya Jumatatu ya wiki ya zamu `zamu`.
+n64 sh_jumatatu(n64 zamu) {
+    n64 siku = tarehe_siku_ya_zamu(zamu);
+    rudisha siku - tarehe_siku_ya_wiki(siku);
+}
+
+// Ratiba ya afisa `mtu` kwa wiki ya zamu `zamu`.
+// aina[0..6] SH_*, lengwa[0..6]: taifa (Abroad, chakula), eneo (Province), au mtu (Barracks).
+w0 sh_ratiba(Dola* d, Wahusika* w, n64 taifa, n64 mtu, n64 zamu, n64* aina, n64* lengwa) {
+    n64 jumatatu = sh_jumatatu(zamu);
+    MhusikaWaDola* m = wahusika_pata(w, mtu);
+    n64 k = 0;
+    wakati (k < SH_SIKU) { aina[k] = SH_HAKUNA; lengwa[k] = -1; k = k + 1; }
+    kama (m == 0) { rudisha; }
+    n32 waziri = sh_ni_waziri(d, w, mtu);
+    n32 jeshi = m->tawi == TAWI_JESHI;
+    n32 naibu = m->bosi >= 0 && sh_ni_waziri(d, w, m->bosi);
+    // msingi
+    k = 0;
+    wakati (k < 5) {
+        kama (jeshi) { aina[k] = SH_KAMBI; }
+        sivyo kama (waziri || naibu) { aina[k] = SH_WIZARA; }
+        sivyo { aina[k] = SH_OFISI; }
+        k = k + 1;
+    }
+    // shajara: baraza la mawaziri na vikao vya mabaraza
+    TukioLaSiku* matukio = tenga(ukubwa(TukioLaSiku) * TUKIO_JUU);
+    n32 na_karatasi = 0;
+    n64 p = 0;
+    wakati (p < wz_idadi) { Programu* pr = wz[p]; kama (pr->wizara == mtu && pr->hali_y == WZ_INASUBIRI) { na_karatasi = 1; } p = p + 1; }
+    n32 mkuu_wa_serikali = m->bosi >= 0 && wahusika_pata(w, m->bosi) != 0 && wahusika_pata(w, m->bosi)->bosi < 0 && m->ngazi >= 8;
+    k = 0;
+    wakati (k < 6) {
+        n64 n = kalenda_matukio_ya_siku(d, w, jumatatu + k, matukio);
+        n64 e = 0;
+        wakati (e < n) {
+            TukioLaSiku* t = &matukio[e];
+            kama (t->aina == TUKIO_BARAZA_LA_MAWAZIRI && (waziri || mkuu_wa_serikali)) { aina[k] = SH_BARAZA; }
+            kama (t->aina == TUKIO_BUNGE && aina[k] != SH_BARAZA && (mkuu_wa_serikali || (waziri && na_karatasi))) { aina[k] = SH_BUNGE; }
+            e = e + 1;
+        }
+        k = k + 1;
+    }
+    achilia matukio;
+    // mradi wa wizara mikoani: Jumatano
+    p = 0;
+    wakati (p < wz_idadi) {
+        Programu* pr = wz[p];
+        kama (pr->wizara == mtu && pr->aina == UAMUZI_MRADI && pr->hali_y != WZ_IMEKATALIWA && pr->hali_y != WZ_IMEPITWA && pr->hali_y != WZ_IMESHINDWA && pr->hali_y != WZ_IMEKAMILIKA && aina[2] == SH_WIZARA) {
+            aina[2] = SH_MKOA;
+            lengwa[2] = pr->eneo;
+        }
+        p = p + 1;
+    }
+    // safari za nje
+    n64 nchi = -1;
+    kama (sh_ni(w, mtu, "Minister of Foreign Affairs") && sh_uamuzi_wa_karibu(zamu, 0, &nchi) >= 0) {
+        k = 1;
+        wakati (k <= 3) { kama (aina[k] != SH_BARAZA) { aina[k] = SH_NJE; lengwa[k] = nchi; } k = k + 1; }
+        aina[6] = SH_CHAKULA;
+        lengwa[6] = nchi;
+    }
+    kama (sh_ni(w, mtu, "Minister of Trade and Industry") && sh_uamuzi_wa_karibu(zamu, 1, &nchi) >= 0) {
+        k = 2;
+        wakati (k <= 3) { kama (aina[k] != SH_BARAZA) { aina[k] = SH_NJE; lengwa[k] = nchi; } k = k + 1; }
+    }
+    // ulinzi
+    kama (sh_ni(w, mtu, "Minister of Defence")) {
+        n32 vitani = vk_vita_adui != 0 && taifa < vk_mataifa && vk_vita_adui[taifa] >= 0;
+        k = 0;
+        wakati (k < 5) {
+            kama ((vitani && aina[k] != SH_BARAZA) || k == 4) { aina[k] = SH_KAMBI; }
+            k = k + 1;
+        }
+    }
+    // mkutano nawe
+    kalenda_andaa();
+    n64 i = 0;
+    wakati (i < kalenda_idadi) {
+        n64 s = kalenda_siku[i] - jumatatu;
+        kama (kalenda_mtu[i] == mtu && s >= 0 && s < 6) { aina[s] = SH_NAWE; }
+        i = i + 1;
+    }
+    // ugonjwa
+    kama (m->umri >= 55) {
+        n64 r = dola_nasibu(mtu * 31 + zamu, 9100 + m->kizazi);
+        kama (r % 100 < (m->umri - 50) / 3) {
+            n64 kuanza = (r / 100) % 5;
+            n64 siku = 1 + (r / 1000) % 2;
+            k = kuanza;
+            wakati (k < kuanza + siku && k < 6) { aina[k] = SH_MGONJWA; lengwa[k] = -1; k = k + 1; }
+        }
+    }
+    // kukwepa kazi
+    // wiki ya kukwepa: nafasi hukua kadiri msimamo unavyozidi kuwa mbaya
+    n64 nafasi_ya_kukwepa = 30 + (0 - 25 - m->msimamo) * 3;
+    kama (sh_anapanga(m) && dola_nasibu(mtu * 13 + zamu, 9300 + m->kizazi) % 100 < nafasi_ya_kukwepa) {
+        n64 kuanza = 2 + dola_nasibu(mtu * 17 + zamu, 9200) % 2;
+        k = kuanza;
+        wakati (k < kuanza + 2) { aina[k] = SH_HAYUPO; lengwa[k] = -1; k = k + 1; }
+        n64 afisa = sh_afisa_wa_jeshi_mbaya(w);
+        kama (afisa >= 0) { aina[5] = SH_KAMBI; lengwa[5] = afisa; }
+    }
+}
+
+n64 sh_hesabu(n64* aina, n64 lengo) {
+    n64 n = 0;
+    n64 k = 0;
+    wakati (k < 6) { kama (aina[k] == lengo) { n = n + 1; } k = k + 1; }
+    rudisha n;
+}
+
+// Je, afisa anahitaji kuangaliwa wiki hii?
+n32 sh_inahitaji(MhusikaWaDola* m, n64* aina) {
+    rudisha sh_hesabu(aina, SH_HAYUPO) > 0 || sh_hesabu(aina, SH_MGONJWA) > 1 || (m != 0 && m->msimamo < -20);
+}
+
+// Mwisho wa wiki: andika wiki iliyopita kwenye kumbukumbu, na uteuzi mpya.
+w0 shughuli_wiki(Mchezo* g) {
+    sh_andaa();
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 taifa = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, taifa);
+    Wahusika* w = skrini_mkutano_watu(g, taifa);
+    kama (d == 0 || w == 0) { rudisha; }
+    n64 zamu = g->zamu_ya_sasa - 1;
+    // uteuzi: kizazi kipya tangu tulipoangalia
+    n64 i = 0;
+    wakati (i < w->idadi && i < WAHUSIKA_JUU) {
+        MhusikaWaDola* m = wahusika_pata(w, i);
+        kama (sh_kizazi_kilichoonekana[i] >= 0 && m->kizazi != sh_kizazi_kilichoonekana[i]) { sh_kumbuka(i, m->kizazi, g->zamu_ya_sasa, SHK_KUTEULIWA, mkutano_ofisi); }
+        sh_kizazi_kilichoonekana[i] = m->kizazi;
+        i = i + 1;
+    }
+    kama (zamu < 0 || zamu == sh_wiki_ya_mwisho) { rudisha; }
+    sh_wiki_ya_mwisho = zamu;
+    n64 maafisa[64];
+    n64 n = sh_maafisa(w, mkutano_ofisi, maafisa, 64);
+    n64 aina[7];
+    n64 lengwa[7];
+    i = 0;
+    wakati (i < n) {
+        n64 mtu = maafisa[i];
+        MhusikaWaDola* m = wahusika_pata(w, mtu);
+        sh_ratiba(d, w, taifa, mtu, zamu, aina, lengwa);
+        n64 h = sh_hesabu(aina, SH_HAYUPO);
+        kama (h > 0) { sh_kumbuka(mtu, m->kizazi, zamu, SHK_HAYUPO, h); }
+        n64 mg = sh_hesabu(aina, SH_MGONJWA);
+        kama (mg > 0) { sh_kumbuka(mtu, m->kizazi, zamu, SHK_MGONJWA, mg); }
+        kama (sh_hesabu(aina, SH_NJE) > 0) {
+            n64 nchi = -1;
+            n64 k = 0;
+            wakati (k < 6) { kama (aina[k] == SH_NJE) { nchi = lengwa[k]; } k = k + 1; }
+            sh_kumbuka(mtu, m->kizazi, zamu, SHK_NJE, nchi);
+        }
+        i = i + 1;
+    }
+}
+
+// Zamu ya uteuzi wa mshika ofisi wa sasa, au -1 (tangu mwanzo wa mchezo).
+n64 sh_tangu(Wahusika* w, n64 mtu) {
+    MhusikaWaDola* m = wahusika_pata(w, mtu);
+    kama (m == 0) { rudisha -1; }
+    n64 i = shk_idadi - 1;
+    wakati (i >= 0) {
+        kama (shk_mtu[i] == mtu && shk_kizazi[i] == m->kizazi && shk_aina[i] == SHK_KUTEULIWA) { rudisha shk_zamu[i]; }
+        i = i - 1;
+    }
+    rudisha -1;
+}
+
+// Siku zilizokosekana tangu `tangu` (kwa mshika ofisi wa sasa).
+n64 sh_siku_za_kukosa(Wahusika* w, n64 mtu, n64 tangu) {
+    MhusikaWaDola* m = wahusika_pata(w, mtu);
+    kama (m == 0) { rudisha 0; }
+    n64 n = 0;
+    n64 i = 0;
+    wakati (i < shk_idadi) {
+        kama (shk_mtu[i] == mtu && shk_kizazi[i] == m->kizazi && shk_aina[i] == SHK_HAYUPO && shk_zamu[i] >= tangu) { n = n + shk_kiasi[i]; }
+        i = i + 1;
+    }
+    rudisha n;
+}
+
+// ---------- kufukuza ----------
+
+// Athari za kumfukuza `mtu`: wenzake wa chama humchukia mchezaji (-6), na
+// akiwa wa jeshi au ulinzi, maafisa wa jeshi pia (-4). Hurudisha kupitia
+// vielekezi: msimamo wa wastani wa chama kabla/baada, kutoridhika kwa jeshi
+// kabla/baada. `tekeleza` = 0: hakiki tu, hali hurudishwa kama ilivyokuwa.
+w0 sh_athari_ya_kufukuza(Dola* d, Wahusika* w, n64 mtu, n32 tekeleza, n64* chama_kabla, n64* chama_baada, n64* jeshi_kabla, n64* jeshi_baada) {
+    MhusikaWaDola* m = wahusika_pata(w, mtu);
+    chama_kabla[0] = 0;
+    chama_baada[0] = 0;
+    jeshi_kabla[0] = jeshi_kutoridhika(d);
+    jeshi_baada[0] = jeshi_kabla[0];
+    kama (m == 0) { rudisha; }
+    n64* zamani = tenga(8 * w->idadi);
+    n64 i = 0;
+    wakati (i < w->idadi) { zamani[i] = wahusika_pata(w, i)->msimamo; i = i + 1; }
+    n32 jeshi = m->tawi == TAWI_JESHI || sh_ni(w, mtu, "Minister of Defence");
+    n64 wenzake = 0;
+    i = 0;
+    wakati (i < w->idadi) {
+        MhusikaWaDola* o = wahusika_pata(w, i);
+        kama (i != mtu && o->imefutwa == 0) {
+            kama (m->faharisi_ya_chama >= 0 && o->faharisi_ya_chama == m->faharisi_ya_chama) {
+                chama_kabla[0] = chama_kabla[0] + o->msimamo;
+                o->msimamo = nguvu_bana(o->msimamo - 6, -100, 100);
+                chama_baada[0] = chama_baada[0] + o->msimamo;
+                wenzake = wenzake + 1;
+            }
+            kama (jeshi && o->tawi == TAWI_JESHI) { o->msimamo = nguvu_bana(o->msimamo - 4, -100, 100); }
+        }
+        i = i + 1;
+    }
+    kama (wenzake > 0) { chama_kabla[0] = chama_kabla[0] / wenzake; chama_baada[0] = chama_baada[0] / wenzake; }
+    jeshi_baada[0] = jeshi_kutoridhika(d);
+    kama (tekeleza == 0) {
+        i = 0;
+        wakati (i < w->idadi) { wahusika_pata(w, i)->msimamo = zamani[i]; i = i + 1; }
+    }
+    achilia zamani;
+}
+
+// Mfukuze `mtu` (na umteue mpya). Hurudisha UTEUZI_*.
+n64 sh_fukuza(Mchezo* g, Dola* d, Wahusika* w, n64 mtu, n64* ndiyo, n64* viti) {
+    MhusikaWaDola* m = wahusika_pata(w, mtu);
+    kama (m == 0) { rudisha UTEUZI_HAKUNA_MAMLAKA; }
+    kama (katiba_anaweza_kuteua(w, mkutano_ofisi, mtu) == 0) { rudisha UTEUZI_HAKUNA_MAMLAKA; }
+    n64 kizazi = m->kizazi;
+    n64 a = 0;
+    n64 b = 0;
+    n64 c = 0;
+    n64 e = 0;
+    sh_athari_ya_kufukuza(d, w, mtu, 1, &a, &b, &c, &e);
+    n64 r = katiba_badilisha(w, d, mkutano_ofisi, mtu, ndiyo, viti);
+    kama (r == UTEUZI_UMEFANIKIWA) {
+        sh_kumbuka(mtu, kizazi, g->zamu_ya_sasa, SHK_KUFUKUZWA, 0);
+        sh_kumbuka(mtu, m->kizazi, g->zamu_ya_sasa, SHK_KUTEULIWA, mkutano_ofisi);
+        kama (mtu < WAHUSIKA_JUU) { sh_kizazi_kilichoonekana[mtu] = m->kizazi; }
+    }
+    rudisha r;
+}
