@@ -963,6 +963,14 @@ w0 bofya_skrini(Mchezo* g, Hali* h, n64 skrini, n64 upana, n64 kimo, n64 px, n64
         kama (kd == DW_BARUA) { kikasha_tabo = 2; barua_teule = lengo; barua_chaguo = 0 - 1; h->taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
         kama (kd == DW_UJUMBE) { kikasha_tabo = 0; kikasha_teule = lengo; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
         kama (kd == DW_KESI) { ks_fungua = lengo; kitu_maombi(g, h); rudisha; }
+        kama (kd == DW_SAINI) {
+            Programu* pk = ks_kwa_kumb(lengo);
+            kama (pk != 0 && pk->hali_y == WZ_INASUBIRI) { ks_saini(g, pk); }
+            nav_beji_sasisha(g);
+            chafua_msingi(h);
+            chafua_ukurasa(h);
+            rudisha;
+        }
         kama (kd == DB_FUNGUA) {
             kama (lengo >= 1000) { np_fungua_taifa = lengo - 1000; rudisha; }
             kama (lengo >= 100) { kt_tabo = lengo - 100; skrini_wigo = WIGO_TAIFA; fungua_ukurasa(h, SKRINI_UCHUMI); rudisha; }
@@ -1312,11 +1320,6 @@ w0 bonyeza(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
         rudisha;
     }
     // kichwa cha jedwali hai: kupanga au kuburuta, bila kuchora ukurasa upya
-    // mishale na nukta za jukwaa: huteleza kwenye kifuniko, bila kuchora ukurasa upya
-    kama (h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && pkk_wazi == 0 && skrini_kipindi_wazi == 0 && maafisa_juu_wazi() == 0 && bajeti_ubao_juu_wazi() == 0 && jukwaa_bonyeza(px, py)) {
-        h->haja_elea = 1;
-        rudisha;
-    }
     kama (h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && pkk_wazi == 0 && skrini_kipindi_wazi == 0 && maafisa_juu_wazi() == 0 && bajeti_ubao_juu_wazi() == 0 && jedwali_bonyeza(px, py)) {
         h->haja_elea = 1;
         rudisha;
@@ -1499,7 +1502,10 @@ w0 sasisha_kikasha(Mchezo* g) {
 // (kama salamu ya Desk),
 // Politics = "vote" kura ikiwa ndani ya wiki mbili.
 w0 nav_beji_sasisha(Mchezo* g) {
-    n64 m = maamuzi_kusanya(g->zamu_ya_sasa);
+    // Desk: kila kinachosubiri (sawa na sentensi ya juu ya Desk)
+    n64* orodha = tenga(8 * 2 * 64);
+    n64 m = dw_kadi_orodha(g, orodha, 64);
+    achilia orodha;
     n8 b[12];
     b[0] = 0;
     kama (m > 0) { mfuatano_umbiza(b, 12, "%d", m, 0, 0, 0, 0, 0); }
@@ -2012,10 +2018,6 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         }
         // gurudumu juu ya jedwali hai hulitembeza kwa ulaini
         kama (aina == DIRISHA_GURUDUMU && (amri_wazi || pkk_wazi)) { endelea; }
-        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jukwaa_gurudumu(dl_x(d), dl_y(d), a)) {
-            h->haja_elea = 1;
-            endelea;
-        }
         kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jedwali_gurudumu(dl_x(d), dl_y(d), a)) {
             h->haja_elea = 1;
             endelea;
@@ -2303,7 +2305,6 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
             elea_py = h->elea_y;
             bofya_anza();
             jedwali_anza_ukurasa();
-            jukwaa_anza_ukurasa();
             chora_skrini_ya_taifa(g, ak, h->skrini, h->taifa);
             bofya_msingi_idadi = bofya_idadi;
         }
@@ -2314,7 +2315,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         nakili_turubai(t, ak);
         sura_anzisha(t);
         // majedwali hai huchorwa juu ya akiba kila fremu (mwendo laini)
-        kama (maamuzi_wazi == 0 && pkk_wazi == 0) { jedwali_chora_zote(t, h->elea_x, h->elea_y); jukwaa_chora_zote(t); }
+        kama (maamuzi_wazi == 0 && pkk_wazi == 0) { jedwali_chora_zote(t, h->elea_x, h->elea_y); }
         chora_sanduku_la_mtu(g, t, h);
         skrini_kipindi_chora(t);
         h->elea_kitu = elea_tafuta(h->elea_x, h->elea_y);
@@ -2332,9 +2333,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         rudisha;
     }
     jedwali_anza_ukurasa();
-    jukwaa_anza_ukurasa();
     jedwali_inasonga = 0;
-    jukwaa_inasonga = 0;
     kama (h->haja_msingi || h->msingi == 0) { chora_msingi(g, h, d); }
     nakili_turubai(t, h->msingi);
     bofya_anza();
@@ -2898,7 +2897,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             }
         }
         // jedwali likiwa bado linasonga, fremu inayofuata huchorwa (~60 kwa sekunde)
-        n32 inahitajika = h->haja != 0 || h->haja_msingi != 0 || h->haja_elea != 0 || jedwali_inasonga != 0 || jukwaa_inasonga != 0 || elea_kitufe_inasonga != 0 || mpito_hai != 0 || mpito_imeisha != 0;
+        n32 inahitajika = h->haja != 0 || h->haja_msingi != 0 || h->haja_elea != 0 || jedwali_inasonga != 0 || elea_kitufe_inasonga != 0 || mpito_hai != 0 || mpito_imeisha != 0;
         kama (fremu_upeo > 0) { inahitajika = 1; }      // majaribio huchora kila fremu hadi N
         kama (inahitajika && d->fremu_tayari && d->imefungwa == 0) {
             // kipimo cha UI hufuata kimo cha dirisha (au chaguo la Settings)
