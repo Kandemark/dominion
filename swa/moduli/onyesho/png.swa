@@ -462,12 +462,19 @@ w0 picha_achilia(Picha* p) {
 
 // Chora picha kwenye mstatili (x, y, w, h) wa turubai kwa bilinear na alfa.
 // `giza` 0..255 huifanya picha kuwa nyeusi zaidi (kwa maandishi juu yake).
+// (x, y, w, h) ni vya mantiki; picha huchorwa kwa pikseli halisi.
 w0 picha_chora(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) {
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    picha_chora_halisi(t, p, x0, y0, tb_p(t, x + w) - x0, tb_p(t, y + h) - y0, giza);
+}
+
+w0 picha_chora_halisi(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) {
     kama (p == 0 || w <= 0 || h <= 0) { rudisha; }
     n64 j = 0;
     wakati (j < h) {
         n64 ty = y + j;
-        kama (ty >= t->ky0 && ty < t->ky1 && ty >= 0 && ty < t->kimo) {
+        kama (ty >= t->ky0 && ty < t->ky1 && ty >= 0 && ty < t->pkimo) {
             // nukta ya picha kwa biti 8 za sehemu
             n64 sy = ((j * 2 + 1) * p->kimo * 128) / h - 128;
             kama (sy < 0) { sy = 0; }
@@ -478,7 +485,7 @@ w0 picha_chora(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) {
             n64 i = 0;
             wakati (i < w) {
                 n64 tx = x + i;
-                kama (tx >= t->kx0 && tx < t->kx1 && tx >= 0 && tx < t->upana) {
+                kama (tx >= t->kx0 && tx < t->kx1 && tx >= 0 && tx < t->pupana) {
                     n64 sx = ((i * 2 + 1) * p->upana * 128) / w - 128;
                     kama (sx < 0) { sx = 0; }
                     n64 x0 = sx >> 8;
@@ -525,8 +532,12 @@ w0 picha_chora(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) {
 }
 
 // Chora picha ikijaza mstatili wote bila kupotoka (sehemu za pembeni hukatwa).
-w0 picha_chora_jaza(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) {
+w0 picha_chora_jaza(Turubai* t, Picha* p, n64 x_, n64 y_, n64 w_, n64 h_, n64 giza) {
     kama (p == 0) { rudisha; }
+    n64 x = tb_p(t, x_);
+    n64 y = tb_p(t, y_);
+    n64 w = tb_p(t, x_ + w_) - x;
+    n64 h = tb_p(t, y_ + h_) - y;
     n64 pw = w;
     n64 ph = (p->kimo * w) / p->upana;
     kama (ph < h) { ph = h; pw = (p->upana * h) / p->kimo; }
@@ -538,7 +549,7 @@ w0 picha_chora_jaza(Turubai* t, Picha* p, n64 x, n64 y, n64 w, n64 h, n64 giza) 
     kama (y > t->ky0) { t->ky0 = y; }
     kama (x + w < t->kx1) { t->kx1 = x + w; }
     kama (y + h < t->ky1) { t->ky1 = y + h; }
-    picha_chora(t, p, x + (w - pw) / 2, y + (h - ph) / 2, pw, ph, giza);
+    picha_chora_halisi(t, p, x + (w - pw) / 2, y + (h - ph) / 2, pw, ph, giza);
     t->kx0 = kx0;
     t->ky0 = ky0;
     t->kx1 = kx1;
