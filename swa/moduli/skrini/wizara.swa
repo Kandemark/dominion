@@ -52,6 +52,27 @@ muundo Programu {
     n64 eneo;               // 0..4: kaskazini, kusini, mashariki, magharibi, kati
     n8* matokeo;            // maandishi ya matokeo (au 0)
     n64 zamu_matokeo;
+    // shauri la karatasi (skrini/kesi.swa): hatua, rasimu na yaliyotokea
+    n64 zamu_chunguzwa;     // wizara ilianza kuichunguza (0 bado)
+    n64 zamu_rasimu;        // rasimu ilikamilika na karatasi ikaletwa
+    n64 zamu_saini;         // ulisaini (au wizara ilianza kwa mamlaka yake)
+    n64 zamu_sheria;        // ikawa sheria (au, bila baraza, ilianza kutekelezwa)
+    n64 zamu_kaguliwa;      // matokeo yalikaguliwa
+    n64 hoja;               // mbegu ya hoja ya baraza (0 haijapelekwa)
+    n64 baraza_k;           // baraza lililoipigia kura
+    n64 mapitio;            // 1: kifungu cha mapitio baada ya mwaka
+    n64 eneo_huru;          // eneo lililosamehewa + 1 (0 hakuna)
+    n64 awamu;              // 0 mara moja; 1 awamu mbili; 2 ya kwanza imetumika; 3 zote
+    n64 mtaji;              // mtaji wa kisiasa uliotumika kwa rasimu
+    n64 sababu;             // kipimo kilichoileta (KS_KIPIMO_*)
+    n64 sababu_thamani;     // thamani yake ilipoinuliwa
+    n64 kabla;              // thamani ya kipimo uliposaini
+    n64 mpinzani;           // chama (c + 1) au 0 kilichoweka bei yake
+    n64* rasimu;            // KS_R kwa kila rasimu
+    n64 rasimu_idadi;
+    n64 rasimu_sasa;
+    n64* matukio;           // KS_T kwa kila tukio
+    n64 matukio_idadi;
 }
 
 Programu** wz = 0;
@@ -530,6 +551,13 @@ w0 wizara_maliza(Mchezo* g, Programu* p, Dola* d, Wahusika* w, n64 zamu) {
     u.kodi = p->kodi;
     u.uungwaji = p->uungwaji;
     u.wiki = p->wiki;
+    // awamu mbili: nusu sasa, nusu baada ya wiki 26 (skrini/kesi.swa)
+    kama (p->awamu == 1) {
+        u.kodi = p->kodi / 2;
+        u.mfuko = p->mfuko / 2;
+        kama (u.kodi == 0) { u.kodi = p->kodi; }
+        p->awamu = 2;
+    }
     uamuzi_ongeza(&u, d);
     mfuatano_umbiza(s, 400, ui("%s: carried out."), kichwa, 0, 0, 0, 0, 0);
     wizara_matokeo(p, s, zamu, WZ_IMEKAMILIKA);
@@ -567,13 +595,17 @@ w0 wizara_wiki(Mchezo* g) {
             wizara_matokeo(p, s, zamu, WZ_IMESHINDWA);
         } sivyo kama (p->hali_y == WZ_INAENDELEA) {
             p->maendeleo = p->maendeleo + p->kasi;
+            ks_maandalizi(g, p, d, w, zamu);
             kama (p->maendeleo >= p->kizingiti) {
                 p->maendeleo = p->kizingiti;
                 n8 kichwa[200];
                 wizara_kichwa(g, p, kichwa, 200);
+                ks_rasimu_ya_mwisho(g, p, d, w, zamu);
+                wizara_kichwa(g, p, kichwa, 200);
                 kama (wizara_mamlaka(p->wizara) == 1) {
                     // katiba inaipa wizara mamlaka ya kutenda yenyewe
                     p->hali_y = WZ_IMEKUBALIWA;
+                    ks_imesainiwa(g, p, d, zamu, 0);
                     n8* k2 = tenga(240);
                     mfuatano_umbiza(k2, 240, ui("Under way on its own authority: %s"), kichwa, 0, 0, 0, 0, 0);
                     n8* m2 = tenga(500);
@@ -593,8 +625,9 @@ w0 wizara_wiki(Mchezo* g) {
             n8 s[200];
             nakili_mfuatano(s, ui("Lapsed: you did not answer by the reply date."));
             wizara_matokeo(p, s, zamu, WZ_IMEPITWA);
+            ks_tukio_imepitwa(p, zamu);
             kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo - 2, 0 - 100, 100); }
-        } sivyo kama (p->hali_y == WZ_IMEKUBALIWA) {
+        } sivyo kama (p->hali_y == WZ_IMEKUBALIWA && ks_bungeni(p) == 0) {
             p->maendeleo = p->maendeleo + p->kasi;
             kama (p->maendeleo >= 100) { p->maendeleo = 100; wizara_maliza(g, p, d, w, zamu); }
         }
@@ -619,16 +652,17 @@ w0 wizara_wiki(Mchezo* g) {
                 n64 aina_d = wizara_chagua_ndani(d, i, maeneo, m, zamu, &alama_d);
                 kama (alama_n >= 40 && alama_n >= alama_d) {
                     Programu* p = wizara_mpya(i, aina_n, lengwa, zamu, uf);
-                    kama (p != 0) { wizara_masharti_nje(p); }
+                    kama (p != 0) { wizara_masharti_nje(p); ks_anza(g, p, d, zamu); }
                 } sivyo kama (aina_d >= 0) {
                     Programu* p = wizara_mpya(i, aina_d, 0 - 1, zamu, uf);
-                    kama (p != 0) { wizara_masharti(p, d, zamu); }
+                    kama (p != 0) { wizara_masharti(p, d, zamu); ks_anza(g, p, d, zamu); }
                 }
             }
         }
         q = q + 1;
     }
     achilia orodha;
+    ks_wiki(g, d, w, zamu);
 }
 
 // Mchezaji amejibu karatasi: 1 kubali na saini, 0 kataa.
@@ -640,22 +674,26 @@ w0 wizara_jibu(Mchezo* g, n64 k, n32 kubali) {
     Wahusika* w = skrini_mkutano_watu(g, tm->faharisi_ya_taifa_la_mchezaji);
     MhusikaWaDola* m = 0;
     kama (w != 0) { m = wahusika_pata(w, p->wizara); }
+    n8 kichwa[200];
+    wizara_kichwa(g, p, kichwa, 200);
     kama (kubali) {
         p->hali_y = WZ_IMEKUBALIWA;
         kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo + 2, 0 - 100, 100); }
+        ks_imesainiwa(g, p, skrini_siasa_dola(g, tm->faharisi_ya_taifa_la_mchezaji), g->zamu_ya_sasa, 1);
     } sivyo {
         n8 s[200];
         mfuatano_umbiza(s, 200, ui("You rejected the paper."), 0, 0, 0, 0, 0, 0);
         wizara_matokeo(p, s, g->zamu_ya_sasa, WZ_IMEKATALIWA);
+        ks_tukio_kataliwa(p, g->zamu_ya_sasa);
         kama (m != 0) { m->msimamo = nguvu_bana(m->msimamo - 3, 0 - 100, 100); }
     }
     // ujumbe wake kikashani umeshughulikiwa
     n64 i = 0;
-    n8 kichwa[200];
-    wizara_kichwa(g, p, kichwa, 200);
     wakati (i < kikasha_idadi) {
         Ujumbe* u = kikasha_pata(i);
-        kama (u->aina == UJUMBE_KARATASI && tafuta_mfuatano(u->kichwa, kichwa) >= 0) { u->umesomwa = 1; u->jibu = 1; }
+        kama (u->aina == UJUMBE_KARATASI && (tafuta_mfuatano(u->kichwa, kichwa) >= 0 || ks_ya_ujumbe(u) == p)) { u->umesomwa = 1; u->jibu = 1; }
         i = i + 1;
     }
 }
+
+husisha { moduli/skrini/kesi.swa }

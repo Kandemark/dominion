@@ -1,0 +1,235 @@
+husisha { moduli/skrini/maamuzi.swa }
+husisha { moduli/skrini/kesi_ukurasa.swa }
+husisha { moduli/hifadhi/hifadhi.swa }
+
+// jaribio_kesi.swa -- shauri la karatasi ya wizara (skrini/kesi.swa):
+//   1 karatasi inapoinuliwa: rasimu ya kwanza na tukio lenye kipimo halisi
+//   2 nusu ya maandalizi: chama cha serikali kinachoipinga huweka bei (tawi)
+//   3 rasimu ya wizara hukubali bei ya mshirika wa serikali
+//   4 rasimu zako: kila moja ni tawi, hugharimu mtaji; maneno yenye namba
+//     huwa kiasi kipya; mtaji usiotosha haukubaliwi
+//   5 kurudi kwenye rasimu hurudisha masharti yake bila gharama
+//   6 hifadhi (toleo 27): rasimu, maneno, matukio na hatua hubaki
+//   7 saini: mswada wa serikali (HOJA_MSWADA) kwenye baraza; maendeleo
+//     husimama hadi kura; ukipita ni sheria bila idhini nyingine
+//   8 itikadi za vyama huamua kura ya mswada
+//   9 ukaguzi wiki 12 baada ya kumalizika, na taarifa kikashani
+//  10 kodi ya awamu mbili: nusu sasa, nusu baada ya wiki 26
+//  11 karatasi isiyohitaji baraza huanza kwa saini; kukataa huandikwa
+//  12 waziri huacha kuiunga mkono rasimu ukiibadilisha mara mbili
+// Hifadhi huandikwa kwenye nafasi 91 ya majaribio.
+
+n32 shindwa(n8* s) { andika("SHINDWA: %s\n", s, 0, 0, 0, 0, 0); rudisha 1; }
+
+n64 tukio_la_mwisho(Programu* p) {
+    kama (p->matukio_idadi == 0) { rudisha 0 - 1; }
+    rudisha p->matukio[(p->matukio_idadi - 1) * KS_T + 1];
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    tarehe_weka_mwaka_wa_mwanzo(1900);
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { rudisha shindwa("mchezo_anzisha"); }
+    hifadhi_anzisha_dominion(g, 1900);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 taifa = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, taifa);
+    Wahusika* w = skrini_mkutano_watu(g, taifa);
+    kama (w == 0 || d == 0) { rudisha shindwa("hakuna dola"); }
+    hati_taifa_la_mchezaji = taifa;
+    wizara_taifa = taifa;
+    hati_hakikisha(d, w, taifa);
+    nguvu_hakikisha(d, taifa);
+    kama (d->mabaraza < 1 || d->vyama < 2) { rudisha shindwa("hakuna baraza au vyama"); }
+    n64 zamu = g->zamu_ya_sasa;
+    n64* o = tenga(8 * WZ_ORODHA_JUU);
+    n64 nw = wizara_orodha(d, w, o);
+    kama (nw < 1) { rudisha shindwa("hakuna wizara"); }
+    n64 waziri = o[0];
+    Kifungu* kw = wizara_kifungu(K_WIZARA, waziri);
+    kw->p0 = 0;
+    // chama 0 peke yake serikalini, kinachopinga kodi (uhuru binafsi)
+    n64 c = 0;
+    wakati (c < d->vyama) { d->chama_serikalini[c] = 0; d->chama_itikadi[c] = ITIKADI_UJAMAA; c = c + 1; }
+    d->chama_serikalini[0] = 1;
+    d->chama_itikadi[0] = ITIKADI_UHURU_BINAFSI;
+    wz_idadi = 0;
+
+    // 1. karatasi ya kodi inainuliwa
+    Programu* p = wizara_mpya(waziri, UAMUZI_KODI, 0 - 1, zamu, 50);
+    p->kodi = 3;
+    p->uungwaji = 0 - 3;
+    p->wiki = 52;
+    p->kizingiti = 20;
+    ks_anza(g, p, d, zamu);
+    kama (p->rasimu_idadi != 1 || p->rasimu_sasa != 0) { rudisha shindwa("rasimu ya kwanza"); }
+    kama (p->matukio_idadi != 1 || tukio_la_mwisho(p) != KT_IMEINULIWA) { rudisha shindwa("tukio la kuinuliwa"); }
+    kama (p->sababu != KS_KIPIMO_HAZINA || p->sababu_thamani != d->hazina) { rudisha shindwa("sababu ni hazina halisi"); }
+
+    // 2. nusu ya maandalizi: chama 0 huweka bei yake
+    p->maendeleo = 9;
+    ks_maandalizi(g, p, d, w, zamu);
+    kama (p->zamu_chunguzwa != 0) { rudisha shindwa("kuchunguza kabla ya nusu"); }
+    p->maendeleo = 10;
+    ks_maandalizi(g, p, d, w, zamu + 1);
+    kama (p->zamu_chunguzwa != zamu + 1) { rudisha shindwa("kuchunguza nusu"); }
+    kama (ks_chama_kinapokea(d, 0, p) >= 0 - 10) { rudisha shindwa("uhuru binafsi haipingi kodi"); }
+    kama (p->rasimu_idadi != 2 || p->mpinzani != 1) { rudisha shindwa("bei ya chama"); }
+    n64* rb = ks_rasimu_pata(p, 1);
+    kama (rb[KR_MZAZI] != 0 || rb[KR_MWANDISHI_AINA] != KS_W_CHAMA || rb[KR_KIASI] != 1) { rudisha shindwa("rasimu ya chama ni tawi la nusu"); }
+    kama (p->kodi != 3) { rudisha shindwa("bei ya chama imebadilisha karatasi"); }
+
+    // 3. rasimu ya wizara hukubali bei ya mshirika
+    ks_rasimu_ya_mwisho(g, p, d, w, zamu + 2);
+    kama (p->zamu_rasimu != zamu + 2 || p->kodi != 1 || p->rasimu_sasa != 2) { rudisha shindwa("rasimu ya wizara"); }
+    n64* rk = ks_rasimu_pata(p, 2);
+    kama (rk[KR_MZAZI] != 1 || rk[KR_TOLEO] != 2 || rk[KR_BADILIKO] != KB_KAMILI) { rudisha shindwa("rasimu ya wizara ni toleo 2 kutoka bei"); }
+    n8 s[200];
+    ksu_rasimu_maandishi(g, p, 2, s, 200);
+    kama (tafuta_mfuatano(s, d->chama_jina[0]) < 0) { rudisha shindwa("rasimu ya wizara hutaja chama"); }
+
+    // 4. rasimu zako
+    p->hali_y = WZ_INASUBIRI;
+    p->zamu_jibu = zamu + 4;
+    nguvu_mtaji = 10;
+    kama (ks_rasimu_mpya(g, p, KB_MAPITIO, 0, 0) == 0) { rudisha shindwa("rasimu ya mapitio"); }
+    kama (nguvu_mtaji != 9 || p->mapitio != 1 || p->rasimu_sasa != 3 || p->mtaji != 1) { rudisha shindwa("mapitio hugharimu 1"); }
+    kama (ks_rasimu_pata(p, 3)[KR_MZAZI] != 2 || ks_rasimu_pata(p, 3)[KR_TOLEO] != 3) { rudisha shindwa("toleo 3 kutoka 2"); }
+    kama (ks_rasimu_kwa_maneno(g, p, "Make it 5 points please") == 0) { rudisha shindwa("rasimu kwa maneno"); }
+    kama (p->kodi != 5 || nguvu_mtaji != 4 || p->rasimu_sasa != 4 || p->mapitio != 1) { rudisha shindwa("maneno yenye namba huwa kiasi (gharama 5)"); }
+    n8* maneno = ks_rasimu_pata(p, 4)[KR_MANENO];
+    kama (maneno == 0 || linganisha_mfuatano(maneno, "Make it 5 points please") != 0) { rudisha shindwa("maneno yamehifadhiwa"); }
+    nguvu_mtaji = 0;
+    kama (ks_rasimu_mpya(g, p, KB_AWAMU, 0, 0) != 0 || p->rasimu_idadi != 5 || p->awamu != 0) { rudisha shindwa("mtaji usiotosha"); }
+    ksu_mapendekezo(p);
+    kama (ksu_p_idadi < 3) { rudisha shindwa("mapendekezo ya rasimu"); }
+
+    // 5. rudi kwenye rasimu ya wizara
+    kama (ks_rudi(g, p, 2) == 0) { rudisha shindwa("kurudi"); }
+    kama (p->kodi != 1 || p->mapitio != 0 || p->rasimu_sasa != 2 || nguvu_mtaji != 0) { rudisha shindwa("kurudi hurudisha masharti bure"); }
+    kama (ks_kwenye_njia(p, 4) || ks_kwenye_njia(p, 1) == 0 || ks_kwenye_njia(p, 0) == 0) { rudisha shindwa("njia ya rasimu"); }
+    kama (tukio_la_mwisho(p) != KT_RUDI) { rudisha shindwa("tukio la kurudi"); }
+
+    // 12. waziri na rasimu zako (kabla ya saini)
+    MhusikaWaDola* mw = wahusika_pata(w, waziri);
+    mw->msimamo = 0;
+    n64 watu[4];
+    n64 kubali[4];
+    n64 sababu[4];
+    n64 nk = ks_wanaokubali(d, w, p, watu, kubali, sababu);
+    kama (nk < 1 || watu[0] != waziri || kubali[0] == 0) { rudisha shindwa("waziri huiunga mkono rasimu yake"); }
+    ks_weka_masharti(p, 4);
+    nk = ks_wanaokubali(d, w, p, watu, kubali, sababu);
+    kama (kubali[0] != 0) { rudisha shindwa("waziri baada ya rasimu zako mbili"); }
+    ks_weka_masharti(p, 2);
+
+    // 6. hifadhi na pakia
+    n64 kumb = p->kumb;
+    n64 nr = p->rasimu_idadi;
+    n64 nt = p->matukio_idadi;
+    kama (hifadhi_andika(g, 91) != HIFADHI_SAWA) { rudisha shindwa("hifadhi"); }
+    wz_idadi = 0;
+    kama (hifadhi_pakia(g, 91) != HIFADHI_SAWA) { rudisha shindwa("pakia"); }
+    d = skrini_siasa_dola(g, taifa);
+    w = skrini_mkutano_watu(g, taifa);
+    hati_hakikisha(d, w, taifa);
+    nguvu_hakikisha(d, taifa);
+    p = ks_kwa_kumb(kumb);
+    kama (p == 0) { rudisha shindwa("karatasi baada ya kupakia"); }
+    kama (p->rasimu_idadi != nr || p->matukio_idadi != nt || p->rasimu_sasa != 2 || p->mpinzani != 1 || p->zamu_rasimu != zamu + 2 || p->mtaji != 6) { rudisha shindwa("shauri baada ya kupakia"); }
+    maneno = ks_rasimu_pata(p, 4)[KR_MANENO];
+    kama (maneno == 0 || linganisha_mfuatano(maneno, "Make it 5 points please") != 0) { rudisha shindwa("maneno baada ya kupakia"); }
+    kama (ks_rasimu_pata(p, 1)[KR_MWANDISHI_AINA] != KS_W_CHAMA) { rudisha shindwa("mwandishi baada ya kupakia"); }
+    kama (ks_rasimu_pata(p, 0)[KR_MANENO] != 0) { rudisha shindwa("rasimu bila maneno"); }
+    // ujumbe wa karatasi hupata shauri lake
+    kikasha_ongeza(p->wizara, UJUMBE_KARATASI, p->zamu_rasimu, 0, "For your signature", "x");
+    kama (ks_ya_ujumbe(kikasha_pata(kikasha_idadi - 1)) != p) { rudisha shindwa("ujumbe hadi shauri"); }
+
+    // 8. itikadi huamua kura: kodi hupata kura nyingi zaidi kwa wajamaa
+    d->chama_serikalini[0] = 1;
+    d->chama_itikadi[0] = ITIKADI_UHURU_BINAFSI;
+    c = 0;
+    wakati (c < d->vyama) { d->chama_itikadi[c] = ITIKADI_UHURU_BINAFSI; c = c + 1; }
+    n64 nd1 = 0;
+    n64 hp1 = 0;
+    n64 zh = 0;
+    ks_utabiri(d, p, &nd1, &hp1, &zh);
+    c = 0;
+    wakati (c < d->vyama) { d->chama_itikadi[c] = ITIKADI_UJAMAA; c = c + 1; }
+    n64 nd2 = 0;
+    n64 hp2 = 0;
+    ks_utabiri(d, p, &nd2, &hp2, &zh);
+    kama (nd2 <= nd1) { rudisha shindwa("itikadi haikuathiri kura ya mswada"); }
+
+    // 7. saini: mswada wa serikali
+    zamu = g->zamu_ya_sasa;
+    nguvu_mtaji = 50;
+    n64 hoja_kabla = nguvu_hoja_idadi;
+    ks_saini(g, p);
+    kama (p->hali_y != WZ_IMEKUBALIWA || p->hoja == 0 || ks_bungeni(p) == 0 || p->zamu_saini != zamu) { rudisha shindwa("saini hupeleka barazani"); }
+    kama (nguvu_hoja_idadi != hoja_kabla + 1) { rudisha shindwa("hoja moja"); }
+    Hoja* hj = ks_hoja_ya(p);
+    kama (hj == 0 || hj->aina != HOJA_MSWADA || hj->kifungu != p->kumb || hj->thamani != ks_pakiti(p)) { rudisha shindwa("hoja ya mswada"); }
+    kama (tukio_la_mwisho(p) != KT_BUNGE) { rudisha shindwa("tukio la baraza"); }
+    n64 maendeleo = p->maendeleo;
+    wizara_wiki(g);
+    kama (p->maendeleo != maendeleo) { rudisha shindwa("maendeleo husimama barazani"); }
+    // kura: vyama vyote serikalini na vya kijamaa; mswada wa serikali ni sheria moja kwa moja
+    c = 0;
+    wakati (c < d->vyama) { d->chama_serikalini[c] = 1; c = c + 1; }
+    hj->zamu_ya_kura = zamu;
+    nguvu_zamu(d, w, taifa, zamu);
+    kama (hj->hatua != HOJA_SHERIA && hj->hatua != HOJA_IMESHINDWA) { rudisha shindwa("mswada wa serikali hausubiri idhini"); }
+    ks_wiki(g, d, w, zamu);
+    andika("kesi: kura %d kwa %d dhidi (%d zinahitajika)\n", hj->ndiyo, hj->hapana, nguvu_zinazohitajika(hj), 0, 0, 0);
+    kama (hj->hatua != HOJA_SHERIA) { rudisha shindwa("mswada unaopendwa na vyama vyote haukupita"); }
+    kama (hj->hatua == HOJA_SHERIA) {
+        kama (p->zamu_sheria != zamu || ks_bungeni(p)) { rudisha shindwa("sheria"); }
+        kama (tukio_la_mwisho(p) != KT_SHERIA) { rudisha shindwa("tukio la sheria"); }
+        // 9. inakamilika, kisha inakaguliwa
+        n64 kinga = 0;
+        wakati (p->hali_y == WZ_IMEKUBALIWA && kinga < 60) { wizara_wiki(g); kinga = kinga + 1; }
+        kama (p->hali_y != WZ_IMEKAMILIKA) { rudisha shindwa("haikukamilika"); }
+        n64 ujumbe_kabla = kikasha_idadi;
+        ks_wiki(g, d, w, p->zamu_matokeo + 11);
+        kama (p->zamu_kaguliwa != 0) { rudisha shindwa("ukaguzi mapema"); }
+        ks_wiki(g, d, w, p->zamu_matokeo + 12);
+        kama (p->zamu_kaguliwa == 0 || tukio_la_mwisho(p) != KT_KAGULIWA || kikasha_idadi != ujumbe_kabla + 1) { rudisha shindwa("ukaguzi"); }
+    } sivyo {
+        kama (p->hali_y != WZ_IMESHINDWA || tukio_la_mwisho(p) != KT_IMESHINDWA) { rudisha shindwa("mswada ulioshindwa"); }
+    }
+
+    // 10. kodi ya awamu mbili
+    Programu* pa = wizara_mpya(waziri, UAMUZI_KODI, 0 - 1, zamu, 50);
+    ks_anza(g, pa, d, zamu);
+    pa->kodi = 4;
+    pa->awamu = 1;
+    pa->hali_y = WZ_IMEKUBALIWA;
+    pa->zamu_saini = zamu;
+    pa->zamu_sheria = zamu;
+    n64 kodi_kabla = uamuzi_kodi_jumla;
+    wizara_maliza(g, pa, d, w, zamu);
+    kama (pa->awamu != 2 || uamuzi_kodi_jumla != kodi_kabla + 2) { rudisha shindwa("awamu ya kwanza ni nusu"); }
+    ks_wiki(g, d, w, pa->zamu_matokeo + 25);
+    kama (pa->awamu != 2) { rudisha shindwa("awamu ya pili mapema"); }
+    ks_wiki(g, d, w, pa->zamu_matokeo + 26);
+    kama (pa->awamu != 3 || uamuzi_kodi_jumla != kodi_kabla + 4) { rudisha shindwa("awamu ya pili"); }
+
+    // 11. karatasi bila baraza (mradi) huanza kwa saini; kukataa huandikwa
+    Programu* pm = wizara_mpya(waziri, UAMUZI_MRADI, 0 - 1, zamu, 50);
+    ks_anza(g, pm, d, zamu);
+    pm->hali_y = WZ_INASUBIRI;
+    wizara_jibu(g, ks_faharisi(pm), 1);
+    kama (pm->hoja != 0 || pm->zamu_sheria != zamu || tukio_la_mwisho(pm) != KT_SAINI) { rudisha shindwa("mradi bila baraza"); }
+    Programu* pr = wizara_mpya(waziri, UAMUZI_SHERIA, 0 - 1, zamu, 50);
+    ks_anza(g, pr, d, zamu);
+    pr->hali_y = WZ_INASUBIRI;
+    wizara_jibu(g, ks_faharisi(pr), 0);
+    kama (pr->hali_y != WZ_IMEKATALIWA || tukio_la_mwisho(pr) != KT_KATALIWA) { rudisha shindwa("kukataa"); }
+
+    andika("kesi: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}

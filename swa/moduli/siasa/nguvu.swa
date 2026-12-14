@@ -264,7 +264,10 @@ n64 HOJA_UCHUNGUZI = 4;
 n64 HOJA_MSAMAHA = 5;
 n64 HOJA_LAWAMA = 6;
 n64 HOJA_MAREKEBISHO = 7;      // marekebisho ya katiba (siasa/hati.swa)
-n64 HOJA_AINA_IDADI = 8;
+n64 HOJA_AINA_IDADI = 8;         // aina ambazo msaidizi anaweza kuwasilisha
+n64 HOJA_MSWADA = 8;             // mswada wa serikali kutoka karatasi ya wizara (skrini/kesi.swa):
+                                 // kifungu = kumbukumbu ya karatasi, thamani = mwelekeo wake
+                                 // kwenye mihimili mitano; ulishasainiwa, hivyo ukipita ni sheria
 
 n8* hoja_jina(n64 a) {
     kama (a == HOJA_KUMSHTAKI_SPIKA) { rudisha ui("Impeach the Speaker"); }
@@ -274,6 +277,7 @@ n8* hoja_jina(n64 a) {
     kama (a == HOJA_UCHUNGUZI) { rudisha ui("Inquiry into the opposition"); }
     kama (a == HOJA_MSAMAHA) { rudisha ui("Amnesty bill"); }
     kama (a == HOJA_MAREKEBISHO) { rudisha ui("Constitutional amendment"); }
+    kama (a == HOJA_MSWADA) { rudisha ui("Government bill"); }
     rudisha ui("Censure of the government");
 }
 
@@ -369,6 +373,49 @@ n64 nguvu_ongeza_hoja(n64 aina, n64 baraza, n64 mdhamini, n64 upande, n64 zamu) 
     rudisha nguvu_hoja_idadi - 1;
 }
 
+// Mwelekeo wa mswada kwenye mhimili m (-127..127), kutoka h->thamani.
+n64 nguvu_mwelekeo(n64 pakiti, n64 m) {
+    n64 v = pakiti;
+    n64 k = 0;
+    wakati (k < m) { v = v / 256; k = k + 1; }
+    rudisha v % 256 - 128;
+}
+
+n64 nguvu_funga_mwelekeo(n64 b0, n64 b1, n64 b2, n64 b3, n64 b4) {
+    n64 v[5];
+    v[0] = b0; v[1] = b1; v[2] = b2; v[3] = b3; v[4] = b4;
+    n64 s = 0;
+    n64 k = 4;
+    wakati (k >= 0) {
+        n64 x = v[k];
+        kama (x > 127) { x = 127; }
+        kama (x < 0 - 127) { x = 0 - 127; }
+        s = s * 256 + x + 128;
+        k = k - 1;
+    }
+    rudisha s;
+}
+
+// Jinsi itikadi `i` inavyoupokea mswada wenye mwelekeo `pakiti`: -100..100.
+n64 nguvu_itikadi_na_mswada(n64 i, n64 pakiti) {
+    n64 dot = 0;
+    n64 ukubwa = 0;
+    n64 m = 0;
+    wakati (m < 5) {
+        n64 b = nguvu_mwelekeo(pakiti, m);
+        dot = dot + itikadi_msimamo(i, m) * b;
+        ukubwa = ukubwa + b * b;
+        m = m + 1;
+    }
+    kama (ukubwa == 0) { rudisha 0; }
+    n64 kp = 1;
+    wakati ((kp + 1) * (kp + 1) <= ukubwa) { kp = kp + 1; }
+    n64 r = dot / kp;
+    kama (r > 100) { r = 100; }
+    kama (r < 0 - 100) { r = 0 - 100; }
+    rudisha r;
+}
+
 // Kura ya mjumbe mmoja: 1 ndiyo, 0 hapana.
 n32 nguvu_kura_ya_mmoja(Hoja* h, Mbunge* m, Dola* d, n64 i) {
     n32 serikalini = 0;
@@ -386,6 +433,10 @@ n32 nguvu_kura_ya_mmoja(Hoja* h, Mbunge* m, Dola* d, n64 i) {
     // spika anayeshtakiwa hujipigia hapana; mdhamini hupiga ndiyo
     kama (h->aina == HOJA_KUMSHTAKI_SPIKA && m->jukumu == JUKUMU_SPIKA) { rudisha 0; }
     kama (i == h->mdhamini) { rudisha 1; }
+    // mswada wa serikali: kila mjumbe hupima yaliyomo kwa itikadi ya chama chake
+    kama (h->aina == HOJA_MSWADA && m->chama >= 0 && m->chama < d->vyama) {
+        alama = alama + nguvu_itikadi_na_mswada(d->chama_itikadi[m->chama], h->thamani) / 2;
+    }
     alama = alama + (dola_nasibu(h->mbegu, i) % 51) - 25;
     rudisha alama > 0;
 }
@@ -734,7 +785,8 @@ w0 nguvu_zamu(Dola* d, Wahusika* w, n64 taifa, n64 zamu) {
             nguvu_hesabu_kura(h, d);
             n64 inahitajika = nguvu_zinazohitajika(h);
             kama (h->ndiyo >= inahitajika) {
-                kama (hoja_ni_mswada(h->aina)) { h->hatua = HOJA_INASUBIRI_IDHINI; h->zamu_ya_kura = zamu + nguvu_wiki_za_idhini; }
+                kama (h->aina == HOJA_MSWADA) { h->hatua = HOJA_SHERIA; }
+                sivyo kama (hoja_ni_mswada(h->aina)) { h->hatua = HOJA_INASUBIRI_IDHINI; h->zamu_ya_kura = zamu + nguvu_wiki_za_idhini; }
                 sivyo { h->hatua = HOJA_IMEPITA; nguvu_tumia_hoja(h, d); }
             } sivyo { h->hatua = HOJA_IMESHINDWA; }
             mfuatano_umbiza(mwili, 320, ui("%s: %d in favour, %d against (%d needed)."), hoja_jina(h->aina), h->ndiyo, h->hapana, inahitajika, 0, 0);
