@@ -76,6 +76,9 @@ Run it from the `swa/` directory: the game reads `rasilimali/` (world and fonts)
 | `--mwaka Y` | start year, 1700 to 2000 (default 1900) |
 | `--skrini S` | start on page S |
 | `--bila-dirisha W H` | render off-screen at W×H without opening a window (with `--fremu N --dampo file` for captures) |
+| `--kipimo-ui P` | interface size in percent (100 to 200) instead of the automatic one |
+| `--kielekezi X Y` | off-screen: put the pointer at screen pixel (X, Y) after any clicks, so hover states show |
+| `--matunzio` | open the component gallery: every shared component and design token at the current interface size |
 
 ## Playing
 
@@ -88,7 +91,7 @@ Run it from the `swa/` directory: the game reads `rasilimali/` (world and fonts)
 - **Continue** (top right) or **Space** advances time. The arrow on the button chooses how far: one week, one month, three months, or until the next event (a request, a warning, or a meeting in your diary; at most six months).
 - **World page:** *Respond* on any report puts a question to the Adviser on the Government page; *Open nation* shows that nation. Rankings sort by GDP, growth, stability or population.
 - **Government page:** choose a house of power on the left (Executive, each chamber, Judiciary, Armed forces, Regions, Parties, Your office), then a person in the middle. Their dossier on the right holds every action: *Talk*, *Request meeting*, *Assistant: summon*, *Lobby*, *Table a motion*, payments of 5M, 20M or 50M, *Dismiss and replace*, *Take this office*. Motions and bills show the forecast vote and odds; *Veto* appears when a bill awaits your assent. Type to speak, Enter to send.
-- **Settings:** interface language (English, Kiswahili, Français) and the AI adviser.
+- **Settings:** interface language (English, Kiswahili, Français), the AI adviser, and under Appearance the interface size. Automatic keeps the layout the size it has at 1080 lines on any screen (131% at 2560×1440); text, edges, faces and the map stay drawn at the screen's full resolution.
 
 ### AI adviser
 
