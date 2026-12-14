@@ -24,6 +24,12 @@ n64* kalenda_siku = 0;
 n64* kalenda_saa = 0;
 n64* kalenda_mtu = 0;
 n64* kalenda_uamuzi = 0;        // wiki ya mkutano: 0 mchezaji hajaamua, 1 atahudhuria
+// Kilichochaguliwa kwenye dirisha la kupanga (skrini/panga_kikao.swa):
+n64* kalenda_dakika = 0;        // urefu: 30, 60 au 120
+n64* kalenda_mahali = 0;        // PKK_MAHALI_*, -1 haijachaguliwa
+n64* kalenda_mgeni1 = 0;        // wahudhuriaji wengine (mhusika), -1 hakuna
+n64* kalenda_mgeni2 = 0;
+n64* kalenda_ujumbe = 0;        // ombi la kikasha lililoleta mkutano, -1 hakuna
 
 w0 kalenda_andaa() {
     kama (kalenda_siku == 0) {
@@ -32,6 +38,11 @@ w0 kalenda_andaa() {
         kalenda_mtu = tenga(8 * KALENDA_UWEZO);
         kalenda_uamuzi = tenga(8 * KALENDA_UWEZO);
         weka_sifuri(kalenda_uamuzi, 8 * KALENDA_UWEZO);
+        kalenda_dakika = tenga(8 * KALENDA_UWEZO);
+        kalenda_mahali = tenga(8 * KALENDA_UWEZO);
+        kalenda_mgeni1 = tenga(8 * KALENDA_UWEZO);
+        kalenda_mgeni2 = tenga(8 * KALENDA_UWEZO);
+        kalenda_ujumbe = tenga(8 * KALENDA_UWEZO);
     }
 }
 
@@ -51,7 +62,31 @@ w0 kalenda_panga(n64 siku, n64 mtu) {
     kalenda_saa[kalenda_idadi] = saa;
     kalenda_mtu[kalenda_idadi] = mtu;
     kalenda_uamuzi[kalenda_idadi] = 0;
+    kalenda_dakika[kalenda_idadi] = 60;
+    kalenda_mahali[kalenda_idadi] = 0 - 1;
+    kalenda_mgeni1[kalenda_idadi] = 0 - 1;
+    kalenda_mgeni2[kalenda_idadi] = 0 - 1;
+    kalenda_ujumbe[kalenda_idadi] = 0 - 1;
     kalenda_idadi = kalenda_idadi + 1;
+}
+
+// Panga mkutano kwa saa iliyochaguliwa na mchezaji. Hurudisha faharisi yake
+// kwenye shajara, au -1 shajara ikiwa imejaa.
+n64 kalenda_panga_saa(n64 siku, n64 saa, n64 dakika, n64 mtu) {
+    kalenda_andaa();
+    kama (kalenda_idadi >= KALENDA_UWEZO) { rudisha 0 - 1; }
+    kalenda_panga(siku, mtu);
+    n64 i = kalenda_idadi - 1;
+    kalenda_saa[i] = saa;
+    kalenda_dakika[i] = dakika;
+    rudisha i;
+}
+
+// Saa ya mwisho (isiyojumuishwa) ya mkutano i: urefu hupandishwa hadi saa nzima.
+n64 kalenda_mwisho(n64 i) {
+    n64 saa = (kalenda_dakika[i] + 59) / 60;
+    kama (saa < 1) { saa = 1; }
+    rudisha kalenda_saa[i] + saa;
 }
 
 // Ondoa mkutano wa i kwenye shajara.
@@ -63,6 +98,11 @@ w0 kalenda_ondoa(n64 i) {
         kalenda_saa[j - 1] = kalenda_saa[j];
         kalenda_mtu[j - 1] = kalenda_mtu[j];
         kalenda_uamuzi[j - 1] = kalenda_uamuzi[j];
+        kalenda_dakika[j - 1] = kalenda_dakika[j];
+        kalenda_mahali[j - 1] = kalenda_mahali[j];
+        kalenda_mgeni1[j - 1] = kalenda_mgeni1[j];
+        kalenda_mgeni2[j - 1] = kalenda_mgeni2[j];
+        kalenda_ujumbe[j - 1] = kalenda_ujumbe[j];
         j = j + 1;
     }
     kalenda_idadi = kalenda_idadi - 1;
@@ -133,7 +173,7 @@ n64 kalenda_matukio_ya_siku(Dola* d, Wahusika* w, n64 siku, TukioLaSiku* nje) {
                 kichwa = tenga(120);
                 mfuatano_umbiza(kichwa, 120, ui("Meeting: %s"), mtu->cheo, 0, 0, 0, 0, 0);
             }
-            kalenda_weka(nje, &n, TUKIO_MKUTANO, kalenda_saa[i], kalenda_saa[i] + 1, kichwa, kalenda_mtu[i]);
+            kalenda_weka(nje, &n, TUKIO_MKUTANO, kalenda_saa[i], kalenda_mwisho(i), kichwa, kalenda_mtu[i]);
         }
         i = i + 1;
     }
