@@ -1,0 +1,317 @@
+husisha { moduli/onyesho/kadi.swa }
+husisha { moduli/onyesho/ingizo.swa }
+husisha { moduli/skrini/terminali.swa }
+
+// matunzio.swa -- ukurasa uliofichwa wa matunzio ya vipengele (KITU_MATUNZIO
+// kwenye skrini/kitu.swa). Huchora kila kipengele cha pamoja na ishara za
+// muundo (ngazi ya maandishi, nafasi, vimo, pembe) kwa kipimo cha UI kilichopo,
+// ili kipengele kipya au badiliko la ishara lionekane kwenye kila hali yake
+// kabla ya kufika kwenye skrini. Hufunguliwa kwa --matunzio tu; mchezaji
+// haufikii.
+//
+// Majina madogo chini ya kila kipande ni majina ya kazi kwenye msimbo.
+
+n64 KITU_MATUNZIO = 4;
+n64 MTZ_KITENDO = 9901;         // vipande vya mfano: mwangaza wa kuelea tu, bofya haifanyi kitu
+
+Ingizo* mtz_ingizo_tupu = 0;
+Ingizo* mtz_ingizo_hai = 0;
+
+// Jina la kazi chini ya mfano.
+w0 mtz_jina(n8* s, n64 x, n64 y) {
+    turubai_brashi(sura_t, SURA_HAFIFU, 150);
+    maandishi_chora(sura_t, sura_kawaida, s, x, y, UI_H_MAELEZO);
+}
+
+// Kichwa cha kundi: jina na mstari hafifu chini yake.
+n64 mtz_kundi(n8* s, n64 x, n64 y, n64 w) {
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_nene, s, x, y, UI_H_KUBWA);
+    turubai_brashi(sura_t, UI_R_MPAKA, 255);
+    turubai_jaza(sura_t, x, y + UI_H_KUBWA + UI_N2, w, 1);
+    rudisha y + UI_H_KUBWA + UI_N2 + UI_N4;
+}
+
+// ---------- ishara ----------
+
+n64 mtz_ngazi(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Type scale"), x, y, w);
+    n8* jina[8];
+    n64 px[8];
+    jina[0] = "UI_H_MAELEZO"; px[0] = UI_H_MAELEZO;
+    jina[1] = "UI_H_NDOGO";   px[1] = UI_H_NDOGO;
+    jina[2] = "UI_H_MWILI";   px[2] = UI_H_MWILI;
+    jina[3] = "UI_H_KAWAIDA"; px[3] = UI_H_KAWAIDA;
+    jina[4] = "UI_H_KUBWA";   px[4] = UI_H_KUBWA;
+    jina[5] = "UI_H_KICHWA";  px[5] = UI_H_KICHWA;
+    jina[6] = "UI_H_UKURASA"; px[6] = UI_H_UKURASA;
+    jina[7] = "UI_H_ONYESHO"; px[7] = UI_H_ONYESHO;
+    n64 i = 0;
+    wakati (i < 8) {
+        n8 n[16];
+        mfuatano_umbiza(n, 16, "%d", px[i], 0, 0, 0, 0, 0);
+        turubai_brashi(sura_t, SURA_HAFIFU, 255);
+        maandishi_chora(sura_t, sura_kawaida, n, x, y + px[i] - UI_H_MAELEZO, UI_H_MAELEZO);
+        mtz_jina(jina[i], x + 28, y + px[i] - UI_H_MAELEZO);
+        Fonti* f = sura_kawaida;
+        kama (i >= 5) { f = sura_nene; }
+        turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+        turubai_kata(sura_t, x + 150, y - 4, w - 150, px[i] + 12);
+        maandishi_chora(sura_t, f, ui("The Assembly sits"), x + 150, y, px[i]);
+        turubai_kata_yote(sura_t);
+        y = y + px[i] + UI_N3;
+        i = i + 1;
+    }
+    rudisha y + UI_N4;
+}
+
+n64 mtz_nafasi(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Spacing"), x, y, w);
+    n64 v[7];
+    v[0] = UI_N1; v[1] = UI_N2; v[2] = UI_N3; v[3] = UI_N4; v[4] = UI_N5; v[5] = UI_N6; v[6] = UI_N7;
+    n64 kx = x;
+    n64 i = 0;
+    wakati (i < 7) {
+        turubai_brashi(sura_t, SURA_LAFUDHI, 200);
+        turubai_jaza(sura_t, kx, y + UI_N7 - v[i], v[i], v[i]);
+        n8 n[24];
+        mfuatano_umbiza(n, 24, "N%d %d", i + 1, v[i], 0, 0, 0, 0);
+        mtz_jina(n, kx, y + UI_N7 + UI_N2);
+        kx = kx + v[i] + 40;
+        i = i + 1;
+    }
+    rudisha y + UI_N7 + UI_N2 + UI_H_MAELEZO + UI_N5;
+}
+
+n64 mtz_vimo(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Heights and corners"), x, y, w);
+    n64 h[4];
+    n8* jina[4];
+    h[0] = UI_KIMO_KIDONGE; jina[0] = "KIDONGE";
+    h[1] = UI_KIMO_NDOGO;   jina[1] = "NDOGO";
+    h[2] = UI_KIMO_KATI;    jina[2] = "KATI";
+    h[3] = UI_KIMO_KUBWA;   jina[3] = "KUBWA";
+    n64 p[4];
+    p[0] = UI_P_NDOGO; p[1] = UI_P_KATI; p[2] = UI_P_PANELI; p[3] = UI_P_DIRISHA;
+    n64 kx = x;
+    n64 i = 0;
+    wakati (i < 4) {
+        turubai_brashi(sura_t, UI_R_KITUFE, 255);
+        turubai_mviringo(sura_t, kx, y + UI_KIMO_KUBWA - h[i], 64, h[i], p[i]);
+        turubai_brashi(sura_t, UI_R_KITUFE_MPAKA, 255);
+        turubai_mpaka(sura_t, kx, y + UI_KIMO_KUBWA - h[i], 64, h[i], p[i]);
+        n8 n[40];
+        mfuatano_umbiza(n, 40, "%s %d", jina[i], h[i], 0, 0, 0, 0);
+        mtz_jina(n, kx, y + UI_KIMO_KUBWA + UI_N2);
+        mfuatano_umbiza(n, 40, "r %d", p[i], 0, 0, 0, 0, 0);
+        mtz_jina(n, kx, y + UI_KIMO_KUBWA + UI_N2 + 15);
+        kx = kx + 64 + UI_N5;
+        i = i + 1;
+    }
+    rudisha y + UI_KIMO_KUBWA + UI_N2 + 30 + UI_N5;
+}
+
+// ---------- vidhibiti ----------
+
+n64 mtz_vitufe(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Buttons"), x, y, w);
+    n64 kx = x;
+    kx = kx + kadi_kitufe(ui("Sign"), kx, y, SURA_LAFUDHI, MTZ_KITENDO, 1) + UI_N3;
+    kx = kx + kadi_kitufe(ui("Refuse"), kx, y, SURA_HASI, MTZ_KITENDO, 2) + UI_N3;
+    kadi_kitufe_wazi(ui("Later"), kx, y, SURA_HAFIFU, MTZ_KITENDO, 3);
+    mtz_jina("kadi_kitufe  ·  kadi_kitufe_wazi", x, y + UI_KIMO_KUBWA + UI_N2);
+    y = y + UI_KIMO_KUBWA + UI_N2 + UI_H_MAELEZO + UI_N4;
+    kx = x;
+    kx = kx + kt_kitufe(ui("Buy"), kx, y + 2, 1, MTZ_KITENDO, 4) + UI_N2;
+    kx = kx + kt_kitufe(ui("Sell"), kx, y + 2, 0, MTZ_KITENDO, 5) + UI_N2;
+    kt_kitufe_zima(ui("Not enough cash"), kx, y + 2);
+    mtz_jina("kt_kitufe (on, off)  ·  kt_kitufe_zima", x, y + UI_KIMO_NDOGO + UI_N2);
+    rudisha y + UI_KIMO_NDOGO + UI_N2 + UI_H_MAELEZO + UI_N5;
+}
+
+n64 mtz_vichupo(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Tabs and switches"), x, y, w);
+    n64 kx = x;
+    kx = kx + kt_kidonge_cha_tabo(ui("Overview"), kx, y, 1, MTZ_KITENDO, 6) + UI_N1;
+    kx = kx + kt_kidonge_cha_tabo(ui("Monitor"), kx, y, 0, MTZ_KITENDO, 7) + UI_N1;
+    kt_kidonge_cha_tabo(ui("History"), kx, y, 0, MTZ_KITENDO, 8);
+    mtz_jina("kt_kidonge_cha_tabo", x, y + UI_KIMO_KATI + UI_N2);
+    y = y + UI_KIMO_KATI + UI_N2 + UI_H_MAELEZO + UI_N4;
+    n8* l[3];
+    l[0] = ui("Today");
+    l[1] = ui("This week");
+    l[2] = ui("Nation");
+    n64 sw = kadi_vipande(l, 3, 1, x + w, y, MTZ_KITENDO);
+    mtz_jina("kadi_vipande", x + w - sw, y + UI_KIMO_KATI + 2 * UI_N1 + UI_N2);
+    y = y + UI_KIMO_KATI + 2 * UI_N1 + UI_N2 + UI_H_MAELEZO + UI_N4;
+    n8* m[4];
+    m[0] = ui("12 wk");
+    m[1] = ui("24 wk");
+    m[2] = ui("60 wk");
+    m[3] = ui("240 wk");
+    kadi_vipande_ndogo(m, 4, 0, x + mtz_vipande_upana(), y, MTZ_KITENDO, 0);
+    mtz_jina("kadi_vipande_ndogo", x, y + UI_KIMO_KATI + 2 * UI_N1 + UI_N2);
+    rudisha y + UI_KIMO_KATI + 2 * UI_N1 + UI_N2 + UI_H_MAELEZO + UI_N5;
+}
+
+// Swichi ndogo huchorwa kutoka ukingo wake wa kulia; upana wake kwanza.
+n64 mtz_vipande_upana() {
+    n64 w = 0;
+    w = w + maandishi_upana(sura_kati, ui("12 wk"), UI_H_NDOGO) + 2 * UI_N4;
+    n64 a = maandishi_upana(sura_kati, ui("24 wk"), UI_H_NDOGO) + 2 * UI_N4;
+    n64 b = maandishi_upana(sura_kati, ui("60 wk"), UI_H_NDOGO) + 2 * UI_N4;
+    n64 c = maandishi_upana(sura_kati, ui("240 wk"), UI_H_NDOGO) + 2 * UI_N4;
+    n64 k = w;
+    kama (a > k) { k = a; }
+    kama (b > k) { k = b; }
+    kama (c > k) { k = c; }
+    rudisha 4 * k + 2 * UI_N1;
+}
+
+n64 mtz_vidonge(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Chips and labels"), x, y, w);
+    n64 kx = x;
+    kx = kx + kadi_kidonge(ui("Waiting for you"), kx, y, KADI_DHAHABU) + UI_N2;
+    kx = kx + kadi_kidonge(ui("Agreed"), kx, y, SURA_CHANYA) + UI_N2;
+    kx = kx + kadi_kidonge(ui("Against"), kx, y, SURA_HASI) + UI_N2;
+    kx = kx + kadi_kidonge(ui("Section 1"), kx, y, SURA_HAFIFU) + UI_N2;
+    mtz_jina("kadi_kidonge", x, y + UI_KIMO_KIDONGE + UI_N2);
+    y = y + UI_KIMO_KIDONGE + UI_N2 + UI_H_MAELEZO + UI_N4;
+    kadi_lebo_juu(ui("MOTION 58  ·  3 DAYS"), x, y, KADI_DHAHABU);
+    mtz_jina("kadi_lebo_juu", x, y + UI_H_MAELEZO + UI_N2);
+    y = y + UI_H_MAELEZO + UI_N2 + UI_H_MAELEZO + UI_N4;
+    kadi_sehemu(ui("Papers for you"), ui("3 waiting"), x, y);
+    mtz_jina("kadi_sehemu", x, y + UI_H_KICHWA + UI_N3);
+    rudisha y + UI_H_KICHWA + UI_N3 + UI_H_MAELEZO + UI_N5;
+}
+
+n64 mtz_ingizo(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Inputs"), x, y, w);
+    kama (mtz_ingizo_tupu == 0) {
+        mtz_ingizo_tupu = ingizo_mpya(64);
+        mtz_ingizo_hai = ingizo_mpya(64);
+        ingizo_weka(mtz_ingizo_hai, ui("Bring it down to 5 M"));
+    }
+    n64 iw = (w - UI_N3) / 2;
+    ingizo_chora(mtz_ingizo_tupu, ui("Ask Health to redraft..."), x, y, iw, UI_KIMO_KUBWA, UI_H_KAWAIDA, 0);
+    ingizo_chora(mtz_ingizo_hai, ui("Ask Health to redraft..."), x + iw + UI_N3, y, iw, UI_KIMO_KUBWA, UI_H_KAWAIDA, 1);
+    mtz_jina("ingizo_chora (empty, focused)", x, y + UI_KIMO_KUBWA + UI_N2);
+    y = y + UI_KIMO_KUBWA + UI_N2 + UI_H_MAELEZO + UI_N4;
+    sura_radio(x + 8, y + 8, 1, SURA_LAFUDHI, 255);
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_kawaida, ui("Local model"), x + 24, y + 1, UI_H_MWILI);
+    sura_radio(x + 150, y + 8, 0, SURA_LAFUDHI, 255);
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_kawaida, ui("Server"), x + 166, y + 1, UI_H_MWILI);
+    mtz_jina("sura_radio", x, y + 16 + UI_N2);
+    rudisha y + 16 + UI_N2 + UI_H_MAELEZO + UI_N5;
+}
+
+n64 mtz_ikoni(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Icons"), x, y, w);
+    n64 i = 1;
+    wakati (i <= 13) {
+        sura_ikoni(x + 10 + (i - 1) * 30, y + 10, 8, i, SURA_MAANDISHI, 255);
+        i = i + 1;
+    }
+    mtz_jina("sura_ikoni (13 kinds)", x, y + 20 + UI_N2);
+    y = y + 20 + UI_N2 + UI_H_MAELEZO + UI_N4;
+    sura_kadi_kuelea(x, y, 84, 42, 220, 0);
+    sura_kitufe_ikoni(x + 25, y + 21, 15, SURA_ICON_MINUS, SURA_HALI_KAWAIDA, 255);
+    sura_kitufe_ikoni(x + 59, y + 21, 15, SURA_ICON_PLUS, SURA_HALI_HOVER, 255);
+    mtz_jina("sura_kadi_kuelea  ·  sura_kitufe_ikoni (normal, hover)", x + 100, y + 15);
+    rudisha y + 42 + UI_N5;
+}
+
+// ---------- paneli na takwimu ----------
+
+n64 mtz_paneli(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Panels"), x, y, w);
+    n64 pw = (w - UI_N3) / 2;
+    kadi_paneli(x, y, pw, 72);
+    mtz_jina("kadi_paneli", x + UI_N4, y + UI_N4);
+    sura_paneli(x + pw + UI_N3, y, pw, 72, ui("Chamber monitor"));
+    mtz_jina("sura_paneli (titled)", x + pw + UI_N3 + 14, y + 36);
+    y = y + 72 + UI_N3;
+    kadi_ya_ukanda(x, y, pw, 72, KADI_ZAMBARAU, 0);
+    mtz_jina("kadi_ya_ukanda", x + UI_N4, y + UI_N4);
+    kadi_ya_ukanda(x + pw + UI_N3, y, pw, 72, SURA_LAFUDHI, 1);
+    mtz_jina("kadi_ya_ukanda (lit)", x + pw + UI_N3 + UI_N4, y + UI_N4);
+    rudisha y + 72 + UI_N5;
+}
+
+n64 mtz_vigae(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Figures"), x, y, w);
+    n64 pw = (w - UI_N3) / 2;
+    sura_kadi(x, y, pw, ui("GDP PER CAPITA"), "8,827", 230);
+    n64 v[16];
+    n64 i = 0;
+    wakati (i < 16) { v[i] = 100 + i * 6 + (i % 3) * 9; i = i + 1; }
+    sura_kadi_sparkline(ui("GDP"), "112.46 B", "+2.3%", 1, v, 16, x + pw + UI_N3, y, pw, 92);
+    mtz_jina("sura_kadi", x, y + 92 + UI_N1);
+    mtz_jina("sura_kadi_sparkline", x + pw + UI_N3, y + 92 + UI_N1);
+    y = y + 92 + UI_N1 + UI_H_MAELEZO + UI_N3;
+    kt_kigae_maneno(x, y, pw, 92, ui("GOVERNMENT"), ui("Coalition of 3"), ui("156 of 232 seats"), 0);
+    kadi_takwimu("71", ui("officials, 3 ask to see you"), x + pw + UI_N3 + UI_N4, y + UI_N2, SURA_MAANDISHI, SURA_HAFIFU);
+    mtz_jina("kt_kigae_maneno", x, y + 92 + UI_N1);
+    mtz_jina("kadi_takwimu", x + pw + UI_N3, y + 92 + UI_N1);
+    rudisha y + 92 + UI_N1 + UI_H_MAELEZO + UI_N5;
+}
+
+n64 mtz_data(n64 x, n64 y, n64 w) {
+    y = mtz_kundi(ui("Data marks"), x, y, w);
+    n64 pw = (w - UI_N5) / 2;
+    sura_pau(x, y + 4, pw, 6, 640, SURA_CHANYA);
+    mtz_jina("sura_pau", x, y + 16);
+    n64 th[5];
+    n64 rg[5];
+    th[0] = 59; th[1] = 53; th[2] = 49; th[3] = 48; th[4] = 23;
+    rg[0] = KADI_ZAMBARAU; rg[1] = SURA_BAHARI; rg[2] = KADI_DHAHABU; rg[3] = SURA_CHANYA; rg[4] = SURA_HASI;
+    sura_pau_lililopangwa(x + pw + UI_N5, y + 2, pw, 10, th, rg, 5, 232, 2);
+    mtz_jina("sura_pau_lililopangwa", x + pw + UI_N5, y + 16);
+    y = y + 16 + UI_H_MAELEZO + UI_N4;
+    n64 v[20];
+    n64 i = 0;
+    wakati (i < 20) { v[i] = 50 + (i * 7) % 23 + i * 2; i = i + 1; }
+    sura_sparkline(v, 20, x, y, pw, 32, SURA_BAHARI, 40);
+    mtz_jina("sura_sparkline", x, y + 32 + UI_N2);
+    kadi_vipindi(x + pw + UI_N5, y + 14, pw, 5, 2);
+    mtz_jina("kadi_vipindi", x + pw + UI_N5, y + 32 + UI_N2);
+    y = y + 32 + UI_N2 + UI_H_MAELEZO + UI_N4;
+    sura_legend(ui("Government"), x, y, SURA_CHANYA, 255);
+    sura_legend(ui("Opposition"), x + 110, y, SURA_HASI, 255);
+    mtz_jina("sura_legend", x, y + 16 + UI_N1);
+    sura_avatar("AI", x + pw + UI_N5 + 18, y + 10, 16, SURA_LAFUDHI, 255);
+    mtz_jina("sura_avatar", x + pw + UI_N5 + 44, y + 4);
+    rudisha y + 16 + UI_N1 + UI_H_MAELEZO + UI_N5;
+}
+
+// ---------- ukurasa ----------
+
+w0 mtz_chora(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kati, ui("GALLERY"), x, y + UI_N2, UI_H_MAELEZO);
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_nene, ui("Components"), x, y + UI_N2 + 16, UI_H_UKURASA);
+    n8 maelezo[160];
+    mfuatano_umbiza(maelezo, 160, ui("Every shared component and design token, drawn at interface size %d%%."), (turubai_k * 100 + 128) / 256, 0, 0, 0, 0, 0);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, maelezo, x, y + UI_N2 + 16 + UI_H_UKURASA + UI_N2, UI_H_MWILI);
+    n64 y0 = y + 96;
+    n64 pengo = UI_N6;
+    n64 cw = (w - 2 * pengo) / 3;
+    n64 x1 = x;
+    n64 x2 = x + cw + pengo;
+    n64 x3 = x + 2 * (cw + pengo);
+    n64 yy = mtz_ngazi(x1, y0, cw);
+    yy = mtz_nafasi(x1, yy, cw);
+    yy = mtz_vimo(x1, yy, cw);
+    yy = mtz_ikoni(x1, yy, cw);
+    yy = mtz_vitufe(x2, y0, cw);
+    yy = mtz_vichupo(x2, yy, cw);
+    yy = mtz_vidonge(x2, yy, cw);
+    yy = mtz_ingizo(x2, yy, cw);
+    yy = mtz_paneli(x3, y0, cw);
+    yy = mtz_vigae(x3, yy, cw);
+    yy = mtz_data(x3, yy, cw);
+}
