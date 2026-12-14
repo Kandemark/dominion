@@ -1,0 +1,150 @@
+husisha { moduli/skrini/maamuzi.swa }
+husisha { moduli/hifadhi/hifadhi.swa }
+
+// jaribio_panga_kikao.swa -- dirisha la kupanga mkutano: siku na saa iliyo
+// wazi, saa zenye shughuli hazichaguliwi, urefu, mahali, mgeni, athari za
+// msimamo na mtaji, ombi hujibiwa, shajara huhifadhi kila kitu (toleo 25),
+// na ukihudhuria ajenda hufika kwenye maelekezo ya mkutano.
+// Hifadhi huandikwa kwenye nafasi 93 ya majaribio.
+
+n32 shindwa(n8* s) { andika("SHINDWA: %s\n", s, 0, 0, 0, 0, 0); rudisha 1; }
+
+n32 ina(n8* s, n8* kipande) {
+    n64 n = urefu_wa_mfuatano(kipande);
+    n64 i = 0;
+    wakati (s[i] != 0) {
+        n64 j = 0;
+        wakati (j < n && s[i + j] == kipande[j]) { j = j + 1; }
+        kama (j == n) { rudisha 1; }
+        i = i + 1;
+    }
+    rudisha 0;
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    tarehe_weka_mwaka_wa_mwanzo(1900);
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { rudisha shindwa("mchezo_anzisha"); }
+    hifadhi_anzisha_dominion(g, 1900);
+    mipangilio_akili = akili_usanidi_chaguomsingi();
+    mkutano_nafasi = 93;
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 taifa = tm->faharisi_ya_taifa_la_mchezaji;
+    Dola* d = skrini_siasa_dola(g, taifa);
+    Wahusika* w = skrini_mkutano_watu(g, taifa);
+    kama (w == 0 || d == 0 || w->idadi < 4) { rudisha shindwa("hakuna maafisa"); }
+    n64 zamu = g->zamu_ya_sasa;
+    n64 leo = tarehe_siku_ya_zamu(zamu);
+    kikasha_ongeza(3, UJUMBE_OMBI, zamu, leo, "Request for a meeting", "Reports unrest in the ranks.");
+    n64 uj = kikasha_idadi - 1;
+
+    // 1. kufungua: siku ya baadaye yenye saa iliyo wazi
+    pkk_fungua(g, 3, uj);
+    kama (pkk_wazi == 0) { rudisha shindwa("dirisha halikufunguka"); }
+    kama (pkk_siku <= leo || pkk_saa < PKK_SAA_YA_KWANZA) { rudisha shindwa("siku au saa ya mwanzo"); }
+    pkk_hesabu(g, d, w, taifa);
+
+    // 2. saa zenye shughuli hazichaguliwi: Jumanne ina vikao vya baraza 14:00+
+    n64 s = leo + 1;
+    wakati (tarehe_siku_ya_wiki(s) != 1) { s = s + 1; }
+    n64 maski = pkk_maski_ya_siku(g, d, w, taifa, s, 0);
+    kama (d->mabaraza > 0 && (maski & (1 << (14 - PKK_SAA_YA_KWANZA))) == 0) { rudisha shindwa("kikao cha 14:00 hakionekani kama shughuli"); }
+    pkk_bofya(g, PKK_SIKU, s);
+    kama (pkk_siku != s) { rudisha shindwa("siku haikuchaguliwa"); }
+    kama (pkk_saa >= 0 && pkk_saa_wazi(maski, pkk_saa - PKK_SAA_YA_KWANZA) == 0) { rudisha shindwa("saa iliyochaguliwa ina shughuli"); }
+    // saa mbili: saa ya mwisho ya siku haiwezi kuanza mkutano wa saa mbili
+    pkk_bofya(g, PKK_UREFU, 120);
+    kama (pkk_saa_wazi(0, PKK_SAA_IDADI - 1) != 0) { rudisha shindwa("saa mbili zinavuka siku"); }
+    pkk_bofya(g, PKK_SAA, 10);
+    kama (pkk_saa != 10 || pkk_dakika != 120) { rudisha shindwa("saa na urefu"); }
+
+    // 3. mahali: chakula cha jioni hugharimu mtaji
+    pkk_bofya(g, PKK_MAHALI, 0);
+    pkk_bofya(g, PKK_MAHALI, 0);
+    pkk_bofya(g, PKK_MAHALI, 0);
+    kama (pkk_mahali != PKK_MAHALI_CHAKULA || pkk_mtaji() != 1) { rudisha shindwa("chakula cha jioni"); }
+
+    // 4. mgeni
+    n64 wg[9];
+    n64 nw = pkk_wagombea(w, wg);
+    kama (nw < 1) { rudisha shindwa("hakuna wageni"); }
+    n64 mgeni = wg[0];
+    pkk_bofya(g, PKK_MGENI_ONGEZA, 0);
+    kama (pkk_orodha_wazi == 0) { rudisha shindwa("orodha ya wageni"); }
+    pkk_bofya(g, PKK_MGENI_CHAGUA, mgeni);
+    kama (pkk_mgeni1 != mgeni) { rudisha shindwa("mgeni hakuongezwa"); }
+    n64 wg2[9];
+    n64 nw2 = pkk_wagombea(w, wg2);
+    n64 q = 0;
+    wakati (q < nw2) { kama (wg2[q] == mgeni) { rudisha shindwa("mgeni bado ni mgombea"); } q = q + 1; }
+    n8 aj[400];
+    pkk_ajenda_aya(w, aj, 400);
+    MhusikaWaDola* mg = wahusika_pata(w, mgeni);
+    kama (ina(aj, mg->jina) == 0) { andika("[%s]\n", aj, 0, 0, 0, 0, 0); rudisha shindwa("mgeni hayumo kwenye ajenda"); }
+
+    // 5. kukubali: shajara, ombi, msimamo, mtaji
+    MhusikaWaDola* m = wahusika_pata(w, 3);
+    m->msimamo = 0;
+    mg->msimamo = 0;
+    nguvu_mtaji = 40;
+    n64 tarajio = pkk_msimamo();
+    n64 kabla = kalenda_idadi;
+    pkk_bofya(g, PKK_KUBALI, 0);
+    kama (pkk_wazi) { rudisha shindwa("dirisha halikufungwa"); }
+    kama (kalenda_idadi != kabla + 1) { rudisha shindwa("mkutano haukuingia shajarani"); }
+    n64 i = kalenda_idadi - 1;
+    kama (kalenda_siku[i] != s || kalenda_saa[i] != 10 || kalenda_dakika[i] != 120) { rudisha shindwa("siku, saa au urefu wa shajara"); }
+    kama (kalenda_mahali[i] != PKK_MAHALI_CHAKULA || kalenda_mgeni1[i] != mgeni || kalenda_ujumbe[i] != uj) { rudisha shindwa("mahali, mgeni au ombi"); }
+    kama (kalenda_mwisho(i) != 12) { rudisha shindwa("mwisho wa mkutano"); }
+    Ujumbe* u = kikasha_pata(uj);
+    kama (u->jibu != 1) { rudisha shindwa("ombi halikujibiwa"); }
+    kama (m->msimamo != tarajio) { rudisha shindwa("msimamo wa mwombaji"); }
+    kama (mg->msimamo != 1) { rudisha shindwa("msimamo wa mgeni"); }
+    kama (nguvu_mtaji != 39) { rudisha shindwa("mtaji wa kisiasa"); }
+    kama (m->mkutano != 3 || m->mkutano_siku != s) { rudisha shindwa("hali ya mkutano ya afisa"); }
+
+    // 6. shajara inaonyesha mkutano wa saa mbili
+    TukioLaSiku* t = tenga(ukubwa(TukioLaSiku) * TUKIO_JUU);
+    n64 n = kalenda_matukio_ya_siku(d, w, s, t);
+    n32 imeonekana = 0;
+    q = 0;
+    wakati (q < n) { kama (t[q].aina == TUKIO_MKUTANO && t[q].kuanza == 10 && t[q].kumaliza == 12) { imeonekana = 1; } q = q + 1; }
+    kama (imeonekana == 0) { rudisha shindwa("mkutano haupo kwenye siku yake"); }
+
+    // 7. hifadhi na pakia (toleo 25)
+    kama (hifadhi_andika(g, 93) != HIFADHI_SAWA) { rudisha shindwa("hifadhi"); }
+    kalenda_dakika[i] = 0;
+    kalenda_mahali[i] = 0 - 1;
+    kama (hifadhi_pakia(g, 93) != HIFADHI_SAWA) { rudisha shindwa("pakia"); }
+    i = kalenda_idadi - 1;
+    kama (i < 0 || kalenda_dakika[i] != 120 || kalenda_mahali[i] != PKK_MAHALI_CHAKULA || kalenda_mgeni1[i] != mgeni || kalenda_ujumbe[i] != uj) { rudisha shindwa("shajara baada ya kupakia"); }
+    w = skrini_mkutano_watu(g, taifa);
+
+    // 8. kuhudhuria: ajenda, mahali na mgeni hufika kwenye maelekezo
+    n8 mw[512];
+    kama (pkk_ajenda_ya_shajara(w, i, mw, 512) == 0) { rudisha shindwa("ajenda ya shajara"); }
+    kama (ina(mw, "120") == 0 || ina(mw, mg->jina) == 0) { andika("[%s]\n", mw, 0, 0, 0, 0, 0); rudisha shindwa("maelekezo hayana urefu au mgeni"); }
+
+    // 9. kukataa ombi jipya hushusha msimamo
+    kikasha_ongeza(4, UJUMBE_OMBI, zamu, leo, "Request for a meeting", "Wants a word.");
+    n64 uj2 = kikasha_idadi - 1;
+    MhusikaWaDola* m4 = wahusika_pata(w, 4);
+    m4->msimamo = 0;
+    pkk_fungua(g, 4, uj2);
+    pkk_bofya(g, PKK_KATAA, 0);
+    kama (kikasha_pata(uj2)->jibu != 2 || m4->msimamo != 0 - 4 || pkk_wazi) { rudisha shindwa("kukataa"); }
+
+    // 10. Esc hufunga orodha kwanza, kisha dirisha
+    pkk_fungua(g, 4, 0 - 1);
+    pkk_bofya(g, PKK_MGENI_ONGEZA, 0);
+    pkk_esc();
+    kama (pkk_wazi == 0 || pkk_orodha_wazi) { rudisha shindwa("Esc ya orodha"); }
+    pkk_esc();
+    kama (pkk_wazi) { rudisha shindwa("Esc ya dirisha"); }
+
+    andika("panga_kikao: sawa\n", 0, 0, 0, 0, 0, 0);
+    rudisha 0;
+}

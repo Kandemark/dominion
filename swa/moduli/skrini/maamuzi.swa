@@ -28,6 +28,7 @@ n64 MA_AGIZO = 176;             // hoja: agizo 0..4
 n64 MA_TUMA_SASA = 177;
 n64 MA_RUDI = 178;
 n64 MA_ANDIKA = 179;
+n64 MA_PANGA = 167;             // hoja: kipengele -- chagua saa kwenye dirisha la kupanga
 n32 maamuzi_wazi = 0;
 
 // Mkutano wa kufunguliwa na kitanzi kikuu baada ya "Kutana" (-1 hakuna).
@@ -145,7 +146,7 @@ w0 maamuzi_kutana(Wahusika* w, n64 zamu, n64 k) {
         Ujumbe* u = kikasha_pata(ma_faharisi[k]);
         mfuatano_umbiza(maamuzi_kutana_ajenda, 512, ui("You asked for this meeting. Your request read: %s"), u->mwili, 0, 0, 0, 0, 0);
         nakili_mfuatano(maamuzi_kutana_ufunguzi, ui("Come in. You asked to see me. What is it?"));
-    } sivyo {
+    } sivyo kama (pkk_ajenda_ya_shajara(w, ma_faharisi[k], maamuzi_kutana_ajenda, 512) == 0) {
         nakili_mfuatano(maamuzi_kutana_ajenda, ui("A meeting already in the diary for this week. Raise the most pressing matter in your area of responsibility."));
         nakili_mfuatano(maamuzi_kutana_ufunguzi, ui("Thank you for coming. Let us begin."));
     }
@@ -352,7 +353,7 @@ w0 maamuzi_chora(Mchezo* g, Turubai* t) {
     turubai_jaza(t, 0, 0, t->upana, t->kimo);
     // jopo kubwa vya kutosha kwa safu zote
     n64 safu_h = 54;
-    n64 pw = 900;
+    n64 pw = 1000;
     n64 ph = 150 + ma_idadi * safu_h;
     kama (ma_idadi == 0) { ph = 190; }
     kama (ma_tuma_k >= ma_idadi) { ma_tuma_k = 0 - 1; }
@@ -396,12 +397,22 @@ w0 maamuzi_chora(Mchezo* g, Turubai* t) {
             n8 tarehe[48];
             tarehe_maandishi(kalenda_siku[i], tarehe, 48);
             mfuatano_umbiza(maelezo, 240, ui("Meeting on %s at %d:00. Skipping it will offend."), tarehe, kalenda_saa[i], 0, 0, 0, 0);
+            kama (kalenda_mahali[i] >= 0) {
+                n8 pahali[160];
+                n64 h_mtu = pkk_mtu;
+                pkk_mtu = kalenda_mtu[i];
+                pkk_mahali_jina(w, kalenda_mahali[i], pahali, 160);
+                pkk_mtu = h_mtu;
+                mfuatano_umbiza(maelezo, 240, ui("%s at %d:00, %s. Skipping it will offend."), tarehe, kalenda_saa[i], pahali, 0, 0, 0);
+            }
         }
         kama (mh != 0) { mfuatano_umbiza(kichwa, 200, "%s  ·  %s", mh->jina, mh->cheo, 0, 0, 0, 0); } sivyo { nakili_mfuatano(kichwa, ui("An official")); }
         kama (mh != 0) { ny_chora_mhusika(t, mh, skrini_siasa_dola(g, tm->faharisi_ya_taifa_la_mchezaji), tm->faharisi_ya_taifa_la_mchezaji, ny_mwaka_wa_zamu(g->zamu_ya_sasa), px + 46, ry + 24, 19); }
         sura_rangi(SURA_BAHARI);
         sura_lebo_nene(aina_jina, px + 76, ry + 6, 10);
-        turubai_kata(t, px + 76, ry, pw - 440, safu_h);
+        n64 maandishi_w = pw - 440;
+        kama (ma_aina[k] == MA_OMBI) { maandishi_w = pw - 556; }
+        turubai_kata(t, px + 76, ry, maandishi_w, safu_h);
         sura_rangi(SURA_MAANDISHI);
         sura_lebo_kati(kichwa, px + 76 + maandishi_upana(sura_nene, aina_jina, 10) + 10, ry + 4, 13);
         sura_rangi(SURA_HAFIFU);
@@ -409,6 +420,10 @@ w0 maamuzi_chora(Mchezo* g, Turubai* t) {
         turubai_kata_yote(t);
         // vitufe: kutana, tuma mtu, kataa
         n64 bx = px + pw - 352;
+        kama (ma_aina[k] == MA_OMBI) {
+            bx = px + pw - 464;
+            bx = bx + ma_kitufe(t, ui("Pick a time"), bx, ry + 10, 104, 0, MA_PANGA, k) + 8;
+        }
         bx = bx + ma_kitufe(t, kubali, bx, ry + 10, 96, 1, MA_AMUA, k * 2) + 8;
         bx = bx + ma_kitufe(t, ui("Send someone"), bx, ry + 10, 112, 0, MA_TUMA, k) + 8;
         ma_kitufe(t, kataa, bx, ry + 10, 96, 0, MA_AMUA, k * 2 + 1);
@@ -454,6 +469,7 @@ n32 maamuzi_bofya(Mchezo* g, n64 px, n64 py) {
         kama (k == MA_TUMA_SASA) { maamuzi_tuma(g, w, g->zamu_ya_sasa); }
         rudisha 0;
     }
+    kama (k == MA_PANGA && hoja >= 0 && hoja < ma_idadi) { pkk_fungua(g, ma_mtu_wa(hoja), ma_faharisi[hoja]); rudisha 0; }
     kama (k == MA_TUMA) { ma_tuma_k = hoja; ma_mjumbe = 0 - 1; ma_agizo = 0; ma_maneno_urefu = 0; kama (ma_maneno != 0) { ma_maneno[0] = 0; } rudisha 0; }
     kama (k == MA_AMUA && hoja % 2 == 0) { maamuzi_kutana(w, g->zamu_ya_sasa, hoja / 2); rudisha 0; }
     kama (k == MA_AMUA) { maamuzi_amua(w, g->zamu_ya_sasa, hoja / 2, hoja % 2); }
@@ -499,3 +515,7 @@ n32 maamuzi_bofya(Mchezo* g, n64 px, n64 py) {
     kama (k == MA_ENDELEA) { maamuzi_wazi = 0; rudisha 1; }
     rudisha 0;
 }
+
+// Dirisha la kupanga mkutano hutumia jopo hili (ma_wagombea, maamuzi_msimamo),
+// hivyo huingizwa mwishoni.
+husisha { moduli/skrini/panga_kikao.swa }
