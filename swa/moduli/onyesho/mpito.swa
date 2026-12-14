@@ -1,0 +1,121 @@
+// mpito.swa -- mpito wa kurasa (muundo wa X: mwendo wa ukurasa).
+//
+// Ukurasa au kichupo kinapobadilika, picha ya ukurasa wa zamani huhifadhiwa;
+// kwa ms 240 maudhui mapya hufifia juu yake huku yakipanda pikseli 14 hadi
+// mahali pake (ease-out ya kipeo cha tatu). Fremu ya mchezo (upau wa juu na
+// urambazaji) haipandi: huchanganywa tu. Uchanganyaji ni wa pikseli nzima za
+// biti 32 (jozi mbili za njia kwa kuzidisha kimoja), kwa hiyo ni wa bei nafuu.
+
+n32 mpito_ruhusa = 1;                // 0: picha za majaribio (fremu kamili tu)
+n32 mpito_changanya = 1;            // 0: saa tu (chati hukua) bila kufifia wala kupanda
+n64 MPITO_US = 240000;
+n64 MPITO_PANDA = 14;
+Turubai* mpito_zamani = 0;          // fremu iliyoonyeshwa mwisho (kabla ya mpito)
+n64 mpito_anza = 0;
+n32 mpito_hai = 0;
+n32 mpito_imeisha = 0;               // mpito umekwisha fremu hii: chora ukurasa kamili mara ya mwisho
+n32 mpito_panda = 0;                // ukurasa ulibadilika (maudhui hupanda)
+n64 mpito_saini_ukurasa = -1;
+n64 mpito_saini_juu = -1;
+
+// Maendeleo ya mpito 0..256 kwa ease-out (256 = umekwisha).
+n64 mpito_e() {
+    n64 p = ((saa_us() - mpito_anza) * 256) / MPITO_US;
+    kama (p >= 256) { rudisha 256; }
+    kama (p < 0) { p = 0; }
+    n64 q = 256 - p;
+    rudisha 256 - (q * q * q) / 65536;
+}
+
+// Mstari mmoja: nje = (mpya * e + zamani * (256 - e)) / 256, kwa kila njia
+// ya rangi. Pikseli mbili kwa neno la biti 64: kila njia ina nafasi ya biti
+// 16, na a * e + b * (256 - e) <= 255 * 256 haivuki nafasi yake.
+w0 mpito_safu(n32* nje, n32* mpya, n32* zamani, n64 n, n64 e) {
+    n64 f = 256 - e;
+    n64 M = 71777214294589695;                     // 00FF00FF00FF00FF
+    n64* N = nje;
+    n64* A = mpya;
+    n64* B = zamani;
+    n64 jozi = n / 2;
+    n64 i = 0;
+    wakati (i < jozi) {
+        n64 a = A[i];
+        n64 b = B[i];
+        n64 rb = ((((a & M) * e + (b & M) * f)) >> 8) & M;
+        n64 ag = (((((a >> 8) & M) * e + ((b >> 8) & M) * f)) >> 8) & M;
+        N[i] = rb | (ag << 8);
+        i = i + 1;
+    }
+    kama (n % 2 == 1) {
+        n64 a = mpya[n - 1] & 4294967295;
+        n64 b = zamani[n - 1] & 4294967295;
+        n64 rb = (((a & 16711935) * e + (b & 16711935) * f) >> 8) & 16711935;
+        n64 ag = ((((a >> 8) & 16711935) * e + ((b >> 8) & 16711935) * f) >> 8) & 16711935;
+        nje[n - 1] = rb | (ag << 8);
+    }
+}
+
+w0 mpito_nakili(Turubai* nje, Turubai* t) {
+    n64 j = 0;
+    wakati (j < t->kimo) {
+        nakili(&nje->pikseli[j * nje->hatua], &t->pikseli[j * t->hatua], t->upana * 4);
+        j = j + 1;
+    }
+}
+
+// Huitwa mwishoni mwa kila fremu ya ukurasa, t ikiwa tayari imechorwa.
+// saini_ukurasa: ukurasa na kichupo (likibadilika maudhui hupanda);
+// saini_juu: madirisha yanayoelea (yakibadilika fremu hufifia tu).
+// (x0, y0): kona ya eneo la maudhui. Hurudisha 1 mpito ukiendelea.
+n32 mpito_fremu(Turubai* t, n64 saini_ukurasa, n64 saini_juu, n64 x0, n64 y0) {
+    kama (mpito_zamani != 0 && (mpito_zamani->upana != t->upana || mpito_zamani->kimo != t->kimo)) {
+        achilia mpito_zamani->pikseli;
+        achilia mpito_zamani;
+        mpito_zamani = 0;
+    }
+    kama (mpito_zamani == 0) {
+        mpito_zamani = turubai_unda(t->upana, t->kimo);
+        mpito_nakili(mpito_zamani, t);
+        mpito_saini_ukurasa = saini_ukurasa;
+        mpito_saini_juu = saini_juu;
+        rudisha 0;
+    }
+    n32 ukurasa = saini_ukurasa != mpito_saini_ukurasa;
+    kama (ukurasa || saini_juu != mpito_saini_juu) {
+        mpito_hai = 1;
+        mpito_anza = saa_us();
+        mpito_panda = ukurasa;
+        mpito_saini_ukurasa = saini_ukurasa;
+        mpito_saini_juu = saini_juu;
+    }
+    kama (mpito_hai == 0) { mpito_nakili(mpito_zamani, t); rudisha 0; }
+    n64 e = mpito_e();
+    kama (e >= 256) { mpito_hai = 0; mpito_imeisha = 1; mpito_nakili(mpito_zamani, t); rudisha 0; }
+    kama (mpito_changanya == 0) { mpito_nakili(mpito_zamani, t); rudisha 1; }
+    n64 dy = 0;
+    kama (mpito_panda) { dy = (MPITO_PANDA * (256 - e)) / 256; }
+    // kutoka chini kwenda juu: mstari wa juu (chanzo cha kupanda) bado haujaguswa
+    n64 y = t->kimo - 1;
+    wakati (y >= 0) {
+        n8* nje = t->pikseli + y * t->hatua;
+        n8* zamani = mpito_zamani->pikseli + y * mpito_zamani->hatua;
+        kama (y < y0 || dy == 0) {
+            mpito_safu(nje, nje, zamani, t->upana, e);
+        } sivyo {
+            mpito_safu(nje, nje, zamani, x0, e);
+            n64 ys = y - dy;
+            kama (ys < y0) { ys = y0; }
+            mpito_safu(nje + x0 * 4, t->pikseli + ys * t->hatua + x0 * 4, zamani + x0 * 4, t->upana - x0, e);
+        }
+        y = y - 1;
+    }
+    rudisha 1;
+}
+
+// Saini ya maandishi (k.m. jina la kichupo).
+n64 mpito_saini_ya(n8* s) {
+    n64 h = 5381;
+    n64 i = 0;
+    wakati (s[i] != 0) { h = (h * 33 + (s[i] & 255)) & 1099511627775; i = i + 1; }
+    rudisha h;
+}

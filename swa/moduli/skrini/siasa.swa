@@ -1,6 +1,7 @@
 husisha { moduli/skrini/muhtasari.swa }
 husisha { moduli/skrini/ramani.swa }
 husisha { moduli/onyesho/bunge.swa }
+husisha { moduli/onyesho/jedwali.swa }
 husisha { moduli/skrini/dola_ya_taifa.swa }
 husisha { moduli/skrini/jopo.swa }
 husisha { moduli/skrini/terminali.swa }
@@ -95,8 +96,17 @@ w0 skrini_siasa_mabaraza_chora(Dola* d, n64 x, n64 y, n64 w, n64 h) {
         mfuatano_umbiza(chombo, 64, ui("%s seats"), m1, 0, 0, 0, 0, 0);
         sura_rangi(SURA_MAANDISHI);
         sura_lebo(chombo, bx + 4, y + h - 44, 12);
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(dola_uteuzi_jina(d->baraza_uteuzi[b]), bx + 4, y + h - 26, 11);
+        // maelezo ya uteuzi na tarehe ya uchaguzi yasigongane: baraza jembamba huonyesha tarehe pekee
+        n8 uj0[64];
+        uj0[0] = 0;
+        kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA && siasa_uchaguzi_ujao > 0) {
+            mfuatano_umbiza(uj0, 64, ui("election %s %d"), tarehe_jina_la_mwezi(siasa_uchaguzi_ujao % 100), siasa_uchaguzi_ujao / 100, 0, 0, 0, 0);
+        }
+        n64 upana_wote = maandishi_upana(sura_kawaida, dola_uteuzi_jina(d->baraza_uteuzi[b]), 11) + maandishi_upana(sura_kawaida, uj0, 11) + 16;
+        kama (uj0[0] == 0 || upana_wote <= wb - 12) {
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(dola_uteuzi_jina(d->baraza_uteuzi[b]), bx + 4, y + h - 26, 11);
+        }
         n64 vs = dola_viti_vya_serikali(d, b);
         sura_namba(m1, vs);
         sura_asilimia(m2, (vs * 10000) / d->baraza_viti[b], 0);
@@ -105,12 +115,10 @@ w0 skrini_siasa_mabaraza_chora(Dola* d, n64 x, n64 y, n64 w, n64 h) {
         sivyo { sura_rangi(SURA_HASI); }
         sura_lebo_kulia(chombo, bx + wb - 8, y + h - 44, 12);
         // maelezo ya pili huachwa baraza likiwa jembamba, yasigongane
-        kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA && siasa_uchaguzi_ujao > 0) {
+        kama (uj0[0] != 0) {
             // tarehe ya uchaguzi ujao, kama katiba inavyoiweka
-            n8 uj[64];
-            mfuatano_umbiza(uj, 64, ui("election %s %d"), tarehe_jina_la_mwezi(siasa_uchaguzi_ujao % 100), siasa_uchaguzi_ujao / 100, 0, 0, 0, 0);
             sura_rangi(SURA_LAFUDHI);
-            sura_lebo_kulia(uj, bx + wb - 8, y + h - 26, 11);
+            kama (upana_wote <= wb - 12) { sura_lebo_kulia(uj0, bx + wb - 8, y + h - 26, 11); } sivyo { sura_lebo(uj0, bx + 4, y + h - 26, 11); }
         } sivyo kama (wb >= 230) { sura_rangi(SURA_HAFIFU); sura_lebo_kulia(ui("government"), bx + wb - 8, y + h - 26, 11); }
         b = b + 1;
     }
@@ -135,9 +143,7 @@ n64 skrini_siasa_kambi(n64 itikadi) {
 // ---------- kituo cha siasa ----------
 
 n64 PT_TABO = 130;
-n64 PT_UKURASA = 132;
 n64 pt_tabo = 0;                // 0 DESK, 1 MONITOR
-n64 pt_ukurasa = 0;
 
 n8* pt_tukio_jina(n64 a) {
     kama (a == TUKIO_MGOMO) { rudisha ui("STRIKE"); }
@@ -179,71 +185,19 @@ Wahusika* pt_watu(Mchezo* g, n64 taifa) {
     rudisha wahusika_wa_taifa(taifa, d, tn->idadi_ya_watu);
 }
 
-// Mstari wa amri: "GLD <GOVT> DESK NATION <GO>", vichupo na wigo.
+// Kichwa cha ukurasa: Politics, vichupo na wigo.
 w0 pt_amri(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
-    n8 m[160];
-    n8* kazi = "DESK";
-    kama (pt_tabo == 1) { kazi = "MON"; }
-    n8* wigo = "NATION";
-    kama (skrini_wigo == WIGO_MKOA) { wigo = "REGION"; }
-    kama (skrini_wigo == WIGO_DUNIA) { wigo = "WORLD"; }
-    mfuatano_umbiza(m, 160, "%s <GOVT> %s %s <GO>", soko_sarafu_ya(taifa)->msimbo, kazi, wigo, 0, 0, 0);
-    n64 bx = kt_amri(m, x, y, w);
-    bx = bx + kt_kitufe(ui("1 DESK"), bx, y + 5, pt_tabo == 0, PT_TABO, 0) + 4;
-    kt_kitufe(ui("2 MONITOR"), bx, y + 5, pt_tabo == 1, PT_TABO, 1);
+    n64 bx = kt_amri(ui("Politics"), x, y, w);
+    bx = bx + kt_kichupo(ui("1 OVERVIEW"), bx, y + 5, pt_tabo == 0, PT_TABO, 0) + 4;
+    kt_kichupo(ui("2 MONITOR"), bx, y + 5, pt_tabo == 1, PT_TABO, 1);
+    kt_kichwa_maliza();
     kt_wigo(x + w, y, JOPO_WIGO);
-}
-
-// Mstari unaopita: viashiria vya taifa, kisha utulivu wa mataifa makubwa ya wigo.
-w0 pt_mstari(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    n64 xx = kt_mstari_anza(x, y, w);
-    n8 m[32];
-    sura_namba(m, hs_pata(taifa, HS_UTULIVU, 0));
-    xx = kt_kipande(xx, y, ui("STAB"), m, hs_badiliko(taifa, HS_UTULIVU, 1), 1);
-    sura_namba(m, hs_pata(taifa, HS_UHALALI, 0));
-    xx = kt_kipande(xx, y, ui("LEGIT"), m, hs_badiliko(taifa, HS_UHALALI, 1), 1);
-    sura_namba(m, hs_pata(taifa, HS_HAZINA, 0));
-    xx = kt_kipande(xx, y, ui("TREAS"), m, hs_badiliko(taifa, HS_HAZINA, 1), 1);
-    kama (taifa == tm->faharisi_ya_taifa_la_mchezaji) {
-        sura_namba(m, nguvu_mtaji);
-        xx = kt_kipande(xx, y, ui("CAPITAL"), m, 0, 0);
-        sura_namba(m, nguvu_hatari);
-        xx = kt_kipande(xx, y, ui("SCANDAL"), m, 0, 0);
-    }
-    xx = xx + 12;
-    // mataifa ya wigo kwa pato, utulivu na badiliko la wiki 4
-    n64* mp = tenga(8 * tm->idadi + 8);
-    n64 n = 0;
-    n64 i = 0;
-    wakati (i < tm->idadi) {
-        kama (i != taifa && jopo_inafaa(i)) {
-            n64 p = n;
-            wakati (p > 0 && hs_pata(mp[p - 1], HS_PATO, 0) < hs_pata(i, HS_PATO, 0)) { mp[p] = mp[p - 1]; p = p - 1; }
-            mp[p] = i;
-            n = n + 1;
-        }
-        i = i + 1;
-    }
-    i = 0;
-    wakati (i < n && xx < x + w) {
-        n64 t = mp[i];
-        kama (t >= 0) {
-            sura_namba(m, hs_pata(t, HS_UTULIVU, 0));
-            xx = kt_kipande(xx, y, soko_sarafu_ya(t)->msimbo, m, hs_badiliko(t, HS_UTULIVU, 4), 1);
-        }
-        i = i + 1;
-    }
-    achilia mp;
-    kt_mstari_maliza();
 }
 
 // GOVT DES: maelezo ya dola.
 w0 pt_maelezo(Mchezo* g, Dola* d, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), taifa);
-    n8 k[96];
-    mfuatano_umbiza(k, 96, "%s <GOVT> DES", soko_sarafu_ya(taifa)->msimbo, 0, 0, 0, 0, 0);
-    kt_paneli(x, y, w, h, k);
+    kt_paneli(x, y, w, h, ui("The state"));
     kt_nene(tn->jina, x + 12, y + 32, 18, SURA_MAANDISHI);
     kt_maandishi(dola_aina_jina(d->aina), x + 12, y + 56, 11, SURA_BAHARI);
     n64 yy = y + 80;
@@ -295,23 +249,59 @@ w0 pt_maelezo(Mchezo* g, Dola* d, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
 }
 
 // Viashiria vyenye mabadiliko ya wiki 1/4/26/52.
+n64 PT_GRIDI_VIASHIRIA = 46;
+
+w0 pt_kiashiria(Jedwali* j, n64 r0, n8* lebo, n64 taifa, n64 k) {
+    n8 m[24];
+    n64 r = jedwali_safu(j, r0, 0 - 1, 0);
+    jedwali_seli(j, r, 0, lebo, 0, SURA_HAFIFU, 0);
+    n64 sasa = hs_pata(taifa, k, 0);
+    sura_namba(m, sasa);
+    jedwali_seli(j, r, 1, m, sasa, SURA_MAANDISHI, 0);
+    n64 i = 0;
+    wakati (i < 4) {
+        n64 nyuma = 1;
+        kama (i == 1) { nyuma = 4; }
+        kama (i == 2) { nyuma = 26; }
+        kama (i == 3) { nyuma = 52; }
+        kama (hs_zilizopo() > nyuma) {
+            n64 b = hs_badiliko(taifa, k, nyuma);
+            kt_badiliko(m, b);
+            jedwali_seli(j, r, 2 + i, m, b, kt_rangi_ya_badiliko(b), 0);
+        } sivyo { jedwali_seli(j, r, 2 + i, "-", 0, SURA_HAFIFU, 0); }
+        i = i + 1;
+    }
+}
+
 w0 pt_viashiria(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     kt_paneli(x, y, w, h, ui("KEY INDICATORS"));
-    kt_vichwa_vya_historia(x + 12, y + 30, w - 24);
-    n64 yy = y + 48;
-    kt_kipimo_na_historia(ui("Stability"), taifa, HS_UTULIVU, x + 12, yy, w - 24);
-    kt_kipimo_na_historia(ui("Legitimacy"), taifa, HS_UHALALI, x + 12, yy + 18, w - 24);
-    kt_kipimo_na_historia(ui("Treasury"), taifa, HS_HAZINA, x + 12, yy + 36, w - 24);
-    kt_kipimo_na_historia(ui("Govt seats ‰"), taifa, HS_VITI, x + 12, yy + 54, w - 24);
-    kt_kipimo_na_historia(ui("Military index"), taifa, HS_JESHI, x + 12, yy + 72, w - 24);
-    kt_kipimo_na_historia(ui("GDP, millions"), taifa, HS_PATO, x + 12, yy + 90, w - 24);
-    n8 m[32];
-    kama (taifa == mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji && yy + 140 < y + h) {
+    Jedwali* j = jedwali_anza(PT_GRIDI_VIASHIRIA, x + 2, y + 26, w - 4, h - 28, 6);
+    jedwali_mtindo(j, 20, 11);
+    jedwali_bila_chini(j);
+    jedwali_safuwima(j, 0, ui("INDICATOR"), 110, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("LAST"), 64, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, "1W", 44, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 3, "4W", 44, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 4, "26W", 44, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 5, "52W", 44, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    pt_kiashiria(j, 0, ui("Stability"), taifa, HS_UTULIVU);
+    pt_kiashiria(j, 1, ui("Legitimacy"), taifa, HS_UHALALI);
+    pt_kiashiria(j, 2, ui("Treasury"), taifa, HS_HAZINA);
+    pt_kiashiria(j, 3, ui("Govt seats ‰"), taifa, HS_VITI);
+    pt_kiashiria(j, 4, ui("Military index"), taifa, HS_JESHI);
+    pt_kiashiria(j, 5, ui("GDP, millions"), taifa, HS_PATO);
+    kama (taifa == mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji) {
+        n8 m[32];
+        n64 r = jedwali_safu(j, 6, 0 - 1, SURA_LAFUDHI);
+        jedwali_seli(j, r, 0, ui("Political capital"), 0, SURA_HAFIFU, 0);
         sura_namba(m, nguvu_mtaji);
-        kt_thamani(ui("Political capital"), m, x + 12, yy + 116, w - 24, SURA_LAFUDHI);
+        jedwali_seli(j, r, 1, m, nguvu_mtaji, SURA_LAFUDHI, 0);
+        r = jedwali_safu(j, 7, 0 - 1, SURA_HASI);
+        jedwali_seli(j, r, 0, ui("Scandal risk"), 0, SURA_HAFIFU, 0);
         sura_namba(m, nguvu_hatari);
-        kt_thamani(ui("Scandal risk"), m, x + 12, yy + 134, w - 24, SURA_HASI);
+        jedwali_seli(j, r, 1, m, nguvu_hatari, SURA_HASI, 0);
     }
+    jedwali_maliza(j);
 }
 
 // Chati mbili: utulivu na uhalali, wiki zote zilizopo.
@@ -336,61 +326,50 @@ w0 pt_vyama(Mchezo* g, Dola* d, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
         rudisha;
     }
     Wahusika* wh = pt_watu(g, taifa);
-    n64 x_jina = x + 22;
-    n64 x_it = x + (w * 30) / 100;
-    n64 x_kambi = x + (w * 45) / 100;
-    n64 x_viti = x + (w * 52) / 100;
-    n64 hatua_viti = 44;
-    n64 x_sehemu = x_viti + d->mabaraza * hatua_viti + 50;
-    n64 x_kiongozi = x_sehemu + 16;
-    n64 x_nafasi = x + w - 12;
-    n64 yh = y + 30;
-    kt_kichwa(ui("PARTY"), x_jina, yh);
-    kt_kichwa(ui("IDEOLOGY"), x_it, yh);
-    kt_kichwa(ui("BLOC"), x_kambi, yh);
+    Jedwali* j = jedwali_anza(PT_GRIDI_VYAMA, x + 2, y + 26, w - 4, h - 96, 6 + d->mabaraza);
+    jedwali_mtindo(j, 24, 11);
+    jedwali_tabo(j, ui("All"), 0 - 1);
+    jedwali_tabo(j, ui("Government"), 1);
+    jedwali_tabo(j, ui("Opposition"), 0);
+    jedwali_safuwima(j, 0, ui("PARTY"), 130, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("IDEOLOGY"), 100, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("BLOC"), 40, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
     n64 b = 0;
-    wakati (b < d->mabaraza) { kt_kichwa_kulia(skrini_siasa_namba_ya_kirumi(b), x_viti + (b + 1) * hatua_viti, yh); b = b + 1; }
-    kt_kichwa_kulia(ui("SHARE"), x_sehemu, yh);
-    kt_kichwa(ui("LEADER"), x_kiongozi, yh);
-    kt_kichwa_kulia(ui("ROLE"), x_nafasi, yh);
+    wakati (b < d->mabaraza) { jedwali_safuwima(j, 3 + b, skrini_siasa_namba_ya_kirumi(b), 44, JW_NAMBA, JW_JUMLA, JW_UMBIZO_NAMBA); b = b + 1; }
+    n64 cs = 3 + d->mabaraza;
+    jedwali_safuwima(j, cs, ui("SHARE"), 100, JW_PAU, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, cs + 1, ui("LEADER"), 120, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, cs + 2, ui("ROLE"), 50, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    kama (j->panga < 0) { j->panga = cs; j->panga_juu = 1; }
     n8 m[64];
     n64 c = 0;
-    n64 ry = yh + 16;
-    wakati (c < d->vyama && ry + 18 < y + h - 70) {
-        kt_safu(x + 2, ry - 2, w - 4, 18, c, 0);
-        turubai_brashi(sura_t, itikadi_rangi(d->chama_itikadi[c]), 255);
-        turubai_jaza(sura_t, x + 10, ry + 1, 6, 10);
-        turubai_kata(sura_t, x_jina, ry - 2, x_it - x_jina - 8, 18);
-        kt_maandishi(d->chama_jina[c], x_jina, ry, 11, SURA_MAANDISHI);
-        turubai_kata(sura_t, x_it, ry - 2, x_kambi - x_it - 6, 18);
-        kt_maandishi(itikadi_jina(d->chama_itikadi[c]), x_it, ry, 11, SURA_HAFIFU);
-        turubai_kata_yote(sura_t);
+    wakati (c < d->vyama) {
+        n64 r = jedwali_safu(j, c, 0 - 1, itikadi_rangi(d->chama_itikadi[c]));
+        jedwali_kundi(j, r, d->chama_serikalini[c] != 0);
+        jedwali_seli(j, r, 0, d->chama_jina[c], 0, SURA_MAANDISHI, 0);
+        jedwali_seli(j, r, 1, itikadi_jina(d->chama_itikadi[c]), 0, SURA_HAFIFU, 0);
         n64 kb = skrini_siasa_kambi(d->chama_itikadi[c]);
         n8* kambi = ui("L");
         kama (kb == 1) { kambi = ui("C"); }
         kama (kb == 2) { kambi = ui("R"); }
         kama (kb == 3) { kambi = "-"; }
-        kt_maandishi(kambi, x_kambi, ry, 11, SURA_HAFIFU);
+        jedwali_seli(j, r, 2, kambi, kb, SURA_HAFIFU, 0);
         b = 0;
         wakati (b < d->mabaraza) {
             sura_namba(m, d->viti[b * DOLA_VYAMA_JUU + c]);
-            kt_maandishi_kulia(m, x_viti + (b + 1) * hatua_viti, ry, 11, SURA_MAANDISHI);
+            jedwali_seli(j, r, 3 + b, m, d->viti[b * DOLA_VYAMA_JUU + c], SURA_MAANDISHI, 0);
             b = b + 1;
         }
         n64 sehemu = (d->viti[c] * 1000) / d->baraza_viti[0];
         mfuatano_umbiza(m, 64, "%d.%d%%", sehemu / 10, sehemu % 10, 0, 0, 0, 0);
-        kt_maandishi_kulia(m, x_sehemu, ry, 11, SURA_MAANDISHI);
+        jedwali_seli(j, r, cs, m, sehemu, itikadi_rangi(d->chama_itikadi[c]), sehemu);
         MhusikaWaDola* kiongozi = pt_kiongozi(wh, c);
-        kama (kiongozi != 0) {
-            turubai_kata(sura_t, x_kiongozi, ry - 2, x_nafasi - 60 - x_kiongozi, 18);
-            kt_maandishi(kiongozi->jina, x_kiongozi, ry, 11, SURA_HAFIFU);
-            turubai_kata_yote(sura_t);
-        }
-        kama (d->chama_serikalini[c]) { kt_maandishi_kulia(ui("GOVT"), x_nafasi, ry, 11, SURA_CHANYA); }
-        sivyo { kt_maandishi_kulia(ui("OPP"), x_nafasi, ry, 11, SURA_HAFIFU); }
-        ry = ry + 18;
+        kama (kiongozi != 0) { jedwali_seli(j, r, cs + 1, kiongozi->jina, 0, SURA_HAFIFU, 0); }
+        kama (d->chama_serikalini[c]) { jedwali_seli(j, r, cs + 2, ui("GOVT"), 1, SURA_CHANYA, 0); }
+        sivyo { jedwali_seli(j, r, cs + 2, ui("OPP"), 0, SURA_HAFIFU, 0); }
         c = c + 1;
     }
+    jedwali_maliza(j);
     // jumla kwa kila baraza: viti, wingi unaohitajika, serikali, tofauti
     n64 yt = y + h - 66;
     turubai_brashi(sura_t, SURA_MPAKA, 255);
@@ -425,180 +404,195 @@ w0 pt_vyama(Mchezo* g, Dola* d, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     }
 }
 
-// Hoja na miswada ya baraza (taifa la mchezaji pekee).
+// Hoja na miswada ya baraza (taifa la mchezaji pekee): gridi yenye vichupo
+// vya hali (zinasubiri / zimepita / zimeshindwa).
+n64 PT_GRIDI_HOJA = 40;
+n64 PT_GRIDI_FUPI = 41;
+n64 PT_GRIDI_MAWAZIRI = 42;
+n64 PT_GRIDI_MONITOR = 43;
+n64 PT_GRIDI_VYAMA = 44;
+n64 PT_GRIDI_MATAIFA = 45;
 w0 pt_hoja(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     kt_paneli(x, y, w, h, ui("MOTIONS AND BILLS"));
     kama (taifa != mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji) {
         kt_maandishi(ui("Motions are followed for your own government."), x + 12, y + 40, 11, SURA_HAFIFU);
         rudisha;
     }
-    Dola* d = skrini_siasa_dola(g, taifa);
-    n64 x_aina = x + 12;
-    n64 x_ch = x + (w * 42) / 100;
-    n64 x_upande = x_ch + 36;
-    n64 x_wiki = x_upande + 70;
-    n64 x_hatua = x_wiki + 56;
-    n64 x_kura = x + w - 12;
-    n64 yh = y + 30;
-    kt_kichwa(ui("MOTION"), x_aina, yh);
-    kt_kichwa(ui("CH"), x_ch, yh);
-    kt_kichwa(ui("SIDE"), x_upande, yh);
-    kt_kichwa(ui("VOTE"), x_wiki, yh);
-    kt_kichwa(ui("STATUS"), x_hatua, yh);
-    kt_kichwa_kulia(ui("AYES-NOES"), x_kura, yh);
+    kama (nguvu_hoja_idadi == 0) {
+        kt_maandishi(ui("No motions before the chambers. Members table them as the weeks pass."), x + 12, y + 40, 11, SURA_HAFIFU);
+        rudisha;
+    }
+    Jedwali* j = jedwali_anza(PT_GRIDI_HOJA, x + 2, y + 26, w - 4, h - 28, 6);
+    jedwali_mtindo(j, 24, 11);
+    jedwali_tabo(j, ui("All"), 0 - 1);
+    jedwali_tabo(j, ui("Pending"), 0);
+    jedwali_tabo(j, ui("Passed"), 1);
+    jedwali_tabo(j, ui("Failed"), 2);
+    jedwali_safuwima(j, 0, ui("MOTION"), 180, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("CHAMBER"), 50, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("SIDE"), 54, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 3, ui("VOTE"), 60, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 4, ui("STATUS"), 110, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 5, ui("AYES-NOES"), 70, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    kama (j->panga < 0) { j->panga = 3; j->panga_juu = 1; }
     n8 m[64];
-    n64 ry = yh + 16;
-    n64 r = 0;
     n64 i = nguvu_hoja_idadi - 1;
-    wakati (i >= 0 && ry + 18 < y + h) {
+    wakati (i >= 0) {
         Hoja* ho = nguvu_hoja_pata(i);
-        kt_safu(x + 2, ry - 2, w - 4, 18, r, 0);
-        turubai_kata(sura_t, x_aina, ry - 2, x_ch - x_aina - 6, 18);
-        kt_maandishi(hoja_jina(ho->aina), x_aina, ry, 11, SURA_MAANDISHI);
-        turubai_kata_yote(sura_t);
-        kt_maandishi(skrini_siasa_namba_ya_kirumi(ho->baraza), x_ch, ry, 11, SURA_HAFIFU);
-        kama (ho->upande) { kt_maandishi(ui("YOURS"), x_upande, ry, 11, SURA_LAFUDHI); } sivyo { kt_maandishi(ui("OPP"), x_upande, ry, 11, SURA_HAFIFU); }
+        n64 r = jedwali_safu(j, i, i, 0);
+        n64 kundi = 0;
+        n64 rangi = SURA_MAANDISHI;
+        kama (ho->hatua == HOJA_IMEPITA || ho->hatua == HOJA_SHERIA || ho->hatua == HOJA_TURUFU_IMEPINDULIWA) { rangi = SURA_CHANYA; kundi = 1; }
+        kama (ho->hatua == HOJA_IMESHINDWA || ho->hatua == HOJA_IMEZUIWA) { rangi = SURA_HASI; kundi = 2; }
+        kama (ho->hatua != HOJA_INASUBIRI && kundi == 0) { kundi = 1; }
+        jedwali_kundi(j, r, kundi);
+        jedwali_seli(j, r, 0, hoja_jina(ho->aina), 0, SURA_MAANDISHI, 0);
+        jedwali_seli(j, r, 1, skrini_siasa_namba_ya_kirumi(ho->baraza), 0, SURA_HAFIFU, 0);
+        kama (ho->upande) { jedwali_seli(j, r, 2, ui("Yours"), 0, SURA_LAFUDHI, 0); } sivyo { jedwali_seli(j, r, 2, ui("Opp."), 0, SURA_HAFIFU, 0); }
         n64 wiki = ho->zamu_ya_kura - g->zamu_ya_sasa;
         kama (ho->hatua == HOJA_INASUBIRI) { mfuatano_umbiza(m, 64, ui("in %dw"), wiki, 0, 0, 0, 0, 0); } sivyo { mfuatano_umbiza(m, 64, ui("wk %d"), ho->zamu_ya_kura, 0, 0, 0, 0, 0); }
-        kt_maandishi(m, x_wiki, ry, 11, SURA_HAFIFU);
-        n64 rangi = SURA_MAANDISHI;
-        kama (ho->hatua == HOJA_IMEPITA || ho->hatua == HOJA_SHERIA || ho->hatua == HOJA_TURUFU_IMEPINDULIWA) { rangi = SURA_CHANYA; }
-        kama (ho->hatua == HOJA_IMESHINDWA || ho->hatua == HOJA_IMEZUIWA) { rangi = SURA_HASI; }
-        kt_maandishi(pt_hatua_jina(ho->hatua), x_hatua, ry, 11, rangi);
+        jedwali_seli(j, r, 3, m, ho->zamu_ya_kura, SURA_HAFIFU, 0);
+        jedwali_seli(j, r, 4, pt_hatua_jina(ho->hatua), 0, rangi, 0);
         kama (ho->hatua != HOJA_INASUBIRI) {
             mfuatano_umbiza(m, 64, "%d-%d", ho->ndiyo, ho->hapana, 0, 0, 0, 0);
-            kt_maandishi_kulia(m, x_kura, ry, 11, SURA_MAANDISHI);
+            jedwali_seli(j, r, 5, m, ho->ndiyo - ho->hapana, SURA_MAANDISHI, 0);
         }
-        ry = ry + 18;
-        r = r + 1;
         i = i - 1;
     }
-    kama (r == 0) { kt_maandishi(ui("No motions before the chambers. Members table them as the weeks pass."), x + 12, ry + 4, 11, SURA_HAFIFU); }
-    kama (d == 0) { rudisha; }
+    jedwali_maliza(j);
 }
 
-// Ufunguo wa safuwima ya MONITOR kwa taifa t (kubwa = juu ikipangwa kubwa kwanza).
-//   0 jina  1 aina  2 mkuu wa dola  3 utulivu  4 badiliko 1W  5 4W  6 26W
-//   7 uhalali  8 badiliko lake 4W  9 hazina  10 viti vya serikali  11 vyama
-//   12 mabaraza  13 umri wa katiba  14 pato
-n64 pt_ufunguo(Mchezo* g, n64 t, n64 safu) {
-    Dola* d = skrini_siasa_dola(g, t);
-    kama (safu == 0) { rudisha kt_ufunguo_wa_jina(dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t)->jina); }
-    kama (safu == 1) { kama (d == 0) { rudisha 0; } rudisha kt_ufunguo_wa_jina(dola_aina_jina(d->aina)); }
-    kama (safu == 2) { kama (d == 0) { rudisha 0; } rudisha kt_ufunguo_wa_jina(d->mkuu_wa_dola); }
-    kama (safu == 3) { rudisha hs_pata(t, HS_UTULIVU, 0); }
-    kama (safu == 4) { rudisha hs_badiliko(t, HS_UTULIVU, 1); }
-    kama (safu == 5) { rudisha hs_badiliko(t, HS_UTULIVU, 4); }
-    kama (safu == 6) { rudisha hs_badiliko(t, HS_UTULIVU, 26); }
-    kama (safu == 7) { rudisha hs_pata(t, HS_UHALALI, 0); }
-    kama (safu == 8) { rudisha hs_badiliko(t, HS_UHALALI, 4); }
-    kama (safu == 9) { rudisha hs_pata(t, HS_HAZINA, 0); }
-    kama (safu == 10) { rudisha hs_pata(t, HS_VITI, 0); }
-    kama (d == 0) { rudisha 0; }
-    kama (safu == 11) { rudisha d->vyama; }
-    kama (safu == 12) { rudisha d->mabaraza; }
-    kama (safu == 13) { rudisha d->umri_wa_katiba; }
-    rudisha hs_pata(t, HS_PATO, 0);
-}
-
-// Mataifa ya wigo yaliyopangwa kwa safuwima ya jedwali; hurudisha idadi.
-n64 pt_orodha(Mchezo* g, n64* nje, n64 jedwali) {
+// Serikali za wigo kwenye gridi: `kamili` = 0 ni toleo fupi la DESK.
+w0 pt_gridi_ya_serikali(Mchezo* g, n64 taifa, Jedwali* j, n32 kamili) {
     TaifaMfumo* tm = mchezo_pata_taifa(g);
-    n64* funguo = tenga(8 * tm->idadi + 8);
-    n64 safu = kt_panga_safu_ya(jedwali);
-    n64 n = 0;
-    n64 i = 0;
-    wakati (i < tm->idadi) {
-        kama (jopo_inafaa(i)) { nje[n] = i; funguo[n] = pt_ufunguo(g, i, safu); n = n + 1; }
-        i = i + 1;
+    jedwali_kitendo(j, JOPO_FUNGUA);
+    j->kiangazio = taifa;
+    jedwali_safuwima(j, 0, ui("NATION"), 150, JW_TAIFA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("FORM"), 120, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    // pau zinahitaji nafasi: toleo fupi huonyesha namba tu
+    n64 aina_pau = JW_NAMBA;
+    kama (kamili) { aina_pau = JW_PAU; }
+    jedwali_safuwima(j, 2, ui("STABILITY"), 70 + 30 * kamili, aina_pau, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 3, "4W", 46, JW_ALAMA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 4, ui("LEGITIMACY"), 70 + 30 * kamili, aina_pau, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 5, "4W", 46, JW_ALAMA, JW_JUMLA_HAKUNA, 0);
+    kama (kamili) {
+        jedwali_safuwima(j, 6, ui("HEAD OF STATE"), 130, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+        jedwali_safuwima(j, 7, ui("26 WEEKS"), 80, JW_CHECHE, JW_JUMLA_HAKUNA, 0);
+        jedwali_safuwima(j, 8, ui("TREASURY"), 64, JW_NAMBA, JW_WASTANI, JW_UMBIZO_NAMBA);
+        jedwali_safuwima(j, 9, ui("GOVT SEATS"), 64, JW_NAMBA, JW_WASTANI, JW_UMBIZO_NAMBA);
+        jedwali_safuwima(j, 10, ui("PARTIES"), 56, JW_NAMBA, JW_WASTANI, JW_UMBIZO_NAMBA);
+        jedwali_safuwima(j, 11, ui("CHAMBERS"), 60, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+        jedwali_safuwima(j, 12, ui("CONSTITUTION"), 70, JW_NAMBA, JW_WASTANI, JW_UMBIZO_NAMBA);
     }
-    kt_panga_kwa_funguo(nje, funguo, n, kt_panga_juu[jedwali]);
-    achilia funguo;
-    rudisha n;
+    kama (j->panga < 0) { j->panga = 2; j->panga_juu = 0; }
+    n64 hist = hs_zilizopo();
+    n64 nh = 26;
+    kama (nh > hist) { nh = hist; }
+    n64 sp[26];
+    n8 m[48];
+    n64 t = 0;
+    wakati (t < tm->idadi) {
+        kama (jopo_inafaa(t) == 0) { t = t + 1; endelea; }
+        Dola* d = skrini_siasa_dola(g, t);
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+        n64 r = jedwali_safu(j, t, t, 0);
+        jedwali_seli(j, r, 0, tn->jina, 0, tn->rangi, t);
+        kama (d != 0) { jedwali_seli(j, r, 1, dola_aina_jina(d->aina), 0, SURA_HAFIFU, 0); }
+        n64 su = hs_pata(t, HS_UTULIVU, 0);
+        sura_namba(m, su);
+        n64 rs = SURA_BAHARI;
+        kama (su < 40) { rs = SURA_HASI; }
+        jedwali_seli(j, r, 2, m, su, rs, su * 10);
+        n64 bd = hs_badiliko(t, HS_UTULIVU, 4);
+        kt_badiliko(m, bd);
+        jedwali_seli(j, r, 3, m, bd, kt_rangi_ya_badiliko(bd), 0);
+        n64 uh = hs_pata(t, HS_UHALALI, 0);
+        sura_namba(m, uh);
+        jedwali_seli(j, r, 4, m, uh, 11032472, uh * 10);
+        n64 bl = hs_badiliko(t, HS_UHALALI, 4);
+        kt_badiliko(m, bl);
+        jedwali_seli(j, r, 5, m, bl, kt_rangi_ya_badiliko(bl), 0);
+        kama (kamili) {
+            kama (d != 0) { jedwali_seli(j, r, 6, d->mkuu_wa_dola, 0, SURA_HAFIFU, 0); }
+            kama (nh >= 2) {
+                n64 q = 0;
+                wakati (q < nh) { sp[q] = hs_pata(t, HS_UTULIVU, nh - 1 - q); q = q + 1; }
+                n64 rc = SURA_CHANYA;
+                kama (sp[nh - 1] < sp[0]) { rc = SURA_HASI; }
+                jedwali_seli_cheche(j, r, 7, sp, nh, rc);
+            }
+            n64 hz = hs_pata(t, HS_HAZINA, 0);
+            sura_namba(m, hz);
+            jedwali_seli(j, r, 8, m, hz, SURA_MAANDISHI, 0);
+            n64 viti = hs_pata(t, HS_VITI, 0);
+            mfuatano_umbiza(m, 48, "%d.%d%%", viti / 10, viti % 10, 0, 0, 0, 0);
+            kama (d == 0 || d->mabaraza == 0) { nakili_mfuatano(m, "-"); viti = 0; }
+            jedwali_seli(j, r, 9, m, viti / 10, SURA_MAANDISHI, 0);
+            kama (d != 0) {
+                sura_namba(m, d->vyama);
+                jedwali_seli(j, r, 10, m, d->vyama, SURA_HAFIFU, 0);
+                sura_namba(m, d->mabaraza);
+                jedwali_seli(j, r, 11, m, d->mabaraza, SURA_HAFIFU, 0);
+                mfuatano_umbiza(m, 48, ui("%dy"), d->umri_wa_katiba, 0, 0, 0, 0, 0);
+                jedwali_seli(j, r, 12, m, d->umri_wa_katiba, SURA_HAFIFU, 0);
+            }
+        }
+        t = t + 1;
+    }
+    jedwali_maliza(j);
 }
 
 // Ufuatiliaji mfupi wa serikali za wigo (DESK).
 w0 pt_ufuatiliaji(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
     n8 k[96];
     mfuatano_umbiza(k, 96, ui("GOVERNMENT MONITOR  %s"), jopo_jina_la_wigo(), 0, 0, 0, 0, 0);
     kt_paneli(x, y, w, h, k);
-    n64* orodha = tenga(8 * tm->idadi + 8);
-    kt_panga_chaguo(KT_JEDWALI_SIASA_FUPI, 3, 1);
-    n64 n = pt_orodha(g, orodha, KT_JEDWALI_SIASA_FUPI);
-    n64 x_aina = x + (w * 38) / 100;
-    n64 x_s = x + w - 140;
-    n64 x_sd = x + w - 100;
-    n64 x_l = x + w - 56;
-    n64 x_ld = x + w - 12;
-    n64 yh = y + 30;
-    kt_kichwa_p(ui("NATION"), x + 12, yh, 0, KT_JEDWALI_SIASA_FUPI, 0);
-    kt_kichwa_p(ui("FORM"), x_aina, yh, 0, KT_JEDWALI_SIASA_FUPI, 1);
-    kt_kichwa_p(ui("STAB"), x_s, yh, 1, KT_JEDWALI_SIASA_FUPI, 3);
-    kt_kichwa_p("4W", x_sd, yh, 1, KT_JEDWALI_SIASA_FUPI, 5);
-    kt_kichwa_p(ui("LEGIT"), x_l, yh, 1, KT_JEDWALI_SIASA_FUPI, 7);
-    kt_kichwa_p("4W", x_ld, yh, 1, KT_JEDWALI_SIASA_FUPI, 8);
-    n8 m[32];
-    n64 r = 0;
-    n64 ry = yh + 16;
-    wakati (r < n && ry + 18 < y + h) {
-        n64 t = orodha[r];
-        Dola* d = skrini_siasa_dola(g, t);
-        kt_safu(x + 2, ry - 2, w - 4, 18, r, t == taifa);
-        bofya_ongeza(x + 2, ry - 2, w - 4, 18, JOPO_FUNGUA, t);
-        turubai_kata(sura_t, x + 12, ry - 2, x_aina - x - 18, 18);
-        kt_maandishi(dunia_taifa_mfumo_pata_kwa_faharisi(tm, t)->jina, x + 12, ry, 11, SURA_MAANDISHI);
-        turubai_kata(sura_t, x_aina, ry - 2, x_s - 34 - x_aina, 18);
-        kama (d != 0) { kt_maandishi(dola_aina_jina(d->aina), x_aina, ry, 10, SURA_HAFIFU); }
-        turubai_kata_yote(sura_t);
-        n64 s = hs_pata(t, HS_UTULIVU, 0);
-        sura_namba(m, s);
-        n64 rangi = SURA_MAANDISHI;
-        kama (s < 40) { rangi = SURA_HASI; }
-        kt_maandishi_kulia(m, x_s, ry, 11, rangi);
-        n64 bd = hs_badiliko(t, HS_UTULIVU, 4);
-        kt_badiliko(m, bd);
-        kt_maandishi_kulia(m, x_sd, ry, 11, kt_rangi_ya_badiliko(bd));
-        sura_namba(m, hs_pata(t, HS_UHALALI, 0));
-        kt_maandishi_kulia(m, x_l, ry, 11, SURA_MAANDISHI);
-        bd = hs_badiliko(t, HS_UHALALI, 4);
-        kt_badiliko(m, bd);
-        kt_maandishi_kulia(m, x_ld, ry, 11, kt_rangi_ya_badiliko(bd));
-        ry = ry + 18;
-        r = r + 1;
-    }
-    achilia orodha;
+    Jedwali* j = jedwali_anza(PT_GRIDI_FUPI, x + 2, y + 26, w - 4, h - 28, 6);
+    jedwali_mtindo(j, 24, 11);
+    pt_gridi_ya_serikali(g, taifa, j, 0);
 }
 
 // Habari za kisiasa za dunia: mapya kwanza.
 w0 pt_habari(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     kt_paneli(x, y, w, h, ui("POLITICAL WIRE"));
-    n8 m[160];
-    n64 ry = y + 30;
-    n64 r = 0;
+    Jedwali* j = jedwali_anza(PT_GRIDI_MATAIFA, x + 2, y + 26, w - 4, h - 28, 3);
+    jedwali_mtindo(j, 24, 11);
+    jedwali_kitendo(j, JOPO_FUNGUA);
+    j->kiangazio = taifa;
+    jedwali_tabo(j, ui("All"), 0 - 1);
+    jedwali_tabo(j, ui("Coups"), TUKIO_MAPINDUZI);
+    jedwali_tabo(j, ui("Elections"), TUKIO_UCHAGUZI);
+    jedwali_tabo(j, ui("Unrest"), TUKIO_MAANDAMANO);
+    jedwali_safuwima(j, 0, ui("WEEK"), 50, JW_NAMBA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("EVENT"), 110, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("NATION"), 140, JW_TAIFA, JW_JUMLA_HAKUNA, 0);
+    kama (j->panga < 0) { j->panga = 0; j->panga_juu = 1; }
+    n8 m[32];
     n64 i = soko_matukio_idadi - 1;
-    wakati (i >= 0 && ry + 18 < y + h) {
+    wakati (i >= 0) {
         TukioLaTaifa* e = soko_tukio_pata(i);
         n8* aina = pt_tukio_jina(e->aina);
         kama (aina[0] != 0 && e->taifa >= 0 && e->taifa < tm->idadi) {
-            kt_safu(x + 2, ry - 2, w - 4, 18, r, e->taifa == taifa);
-            bofya_ongeza(x + 2, ry - 2, w - 4, 18, JOPO_FUNGUA, e->taifa);
-            mfuatano_umbiza(m, 160, "W%d", e->zamu, 0, 0, 0, 0, 0);
-            kt_maandishi(m, x + 12, ry, 10, SURA_HAFIFU);
-            kt_maandishi(soko_sarafu_ya(e->taifa)->msimbo, x + 56, ry, 11, SURA_BAHARI);
+            TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, e->taifa);
+            n64 r = jedwali_safu(j, i, e->taifa, 0);
+            n64 kundi = e->aina;
             n64 rangi = SURA_MAANDISHI;
-            kama (e->aina == TUKIO_MAPINDUZI || e->aina == TUKIO_JARIBIO_LA_MAPINDUZI) { rangi = SURA_HASI; }
-            kt_maandishi(aina, x + 98, ry, 11, rangi);
-            turubai_kata(sura_t, x + 210, ry - 2, w - 222, 18);
-            kt_maandishi(dunia_taifa_mfumo_pata_kwa_faharisi(tm, e->taifa)->jina, x + 210, ry, 11, SURA_HAFIFU);
-            turubai_kata_yote(sura_t);
-            ry = ry + 18;
-            r = r + 1;
+            kama (e->aina == TUKIO_MAPINDUZI || e->aina == TUKIO_JARIBIO_LA_MAPINDUZI) { rangi = SURA_HASI; kundi = TUKIO_MAPINDUZI; }
+            kama (e->aina == TUKIO_MGOMO) { kundi = TUKIO_MAANDAMANO; }
+            jedwali_kundi(j, r, kundi);
+            mfuatano_umbiza(m, 32, "W%d", e->zamu, 0, 0, 0, 0, 0);
+            jedwali_seli(j, r, 0, m, e->zamu, SURA_HAFIFU, 0);
+            jedwali_seli(j, r, 1, aina, e->aina, rangi, 0);
+            jedwali_seli(j, r, 2, tn->jina, 0, tn->rangi, e->taifa);
         }
         i = i - 1;
     }
-    kama (r == 0) { kt_maandishi(ui("No coups, elections or protests yet."), x + 12, ry + 4, 11, SURA_HAFIFU); }
+    kama (j->nr == 0) {
+        j->hai = 0;
+        kt_maandishi(ui("No coups, elections or protests yet."), x + 12, y + 34, 11, SURA_HAFIFU);
+    } sivyo { jedwali_maliza(j); }
 }
 
 // Baraza la mawaziri: kila cheo cha utendaji, mwenyewe, chama, itikadi,
@@ -607,137 +601,40 @@ w0 pt_mawaziri(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
     kt_paneli(x, y, w, h, ui("CABINET AND EXECUTIVE"));
     Wahusika* wh = pt_watu(g, taifa);
     kama (wh == 0) { rudisha; }
-    n64 x_jina = x + (w * 36) / 100;
-    n64 x_chama = x + (w * 54) / 100;
-    n64 x_it = x + (w * 72) / 100;
-    n64 x_ms = x + w - 12;
-    n64 yh = y + 30;
-    kt_kichwa(ui("OFFICE"), x + 12, yh);
-    kt_kichwa(ui("HOLDER"), x_jina, yh);
-    kt_kichwa(ui("PARTY"), x_chama, yh);
-    kt_kichwa(ui("IDEOLOGY"), x_it, yh);
-    kt_kichwa_kulia(ui("STANCE"), x_ms, yh);
+    Jedwali* j = jedwali_anza(PT_GRIDI_MAWAZIRI, x + 2, y + 26, w - 4, h - 28, 5);
+    jedwali_mtindo(j, 24, 11);
+    jedwali_safuwima(j, 0, ui("OFFICE"), 150, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("HOLDER"), 120, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("PARTY"), 110, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 3, ui("IDEOLOGY"), 100, JW_MAANDISHI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 4, ui("STANCE"), 60, JW_ALAMA, JW_WASTANI, JW_UMBIZO_NAMBA);
     n8 m[24];
-    n64 ry = yh + 16;
-    n64 r = 0;
     n64 i = 0;
-    wakati (i < wh->idadi && ry + 18 < y + h) {
+    wakati (i < wh->idadi) {
         MhusikaWaDola* mh = wahusika_pata(wh, i);
         kama (mh->tawi == TAWI_UTENDAJI) {
-            kt_safu(x + 2, ry - 2, w - 4, 18, r, 0);
-            turubai_kata(sura_t, x + 12, ry - 2, x_jina - x - 18, 18);
-            kt_maandishi(mh->cheo, x + 12, ry, 11, SURA_MAANDISHI);
-            turubai_kata(sura_t, x_jina, ry - 2, x_chama - x_jina - 6, 18);
-            kt_maandishi(mh->jina, x_jina, ry, 11, SURA_HAFIFU);
-            turubai_kata(sura_t, x_chama, ry - 2, x_it - x_chama - 6, 18);
-            kama (mh->chama != 0) { kt_maandishi(mh->chama, x_chama, ry, 11, SURA_HAFIFU); } sivyo { kt_maandishi(ui("Independent"), x_chama, ry, 11, SURA_HAFIFU); }
-            turubai_kata(sura_t, x_it, ry - 2, x_ms - 40 - x_it, 18);
-            kt_maandishi(itikadi_jina(mh->itikadi), x_it, ry, 11, SURA_HAFIFU);
-            turubai_kata_yote(sura_t);
+            n64 r = jedwali_safu(j, i, i, itikadi_rangi(mh->itikadi));
+            jedwali_seli(j, r, 0, mh->cheo, 0, SURA_MAANDISHI, 0);
+            jedwali_seli(j, r, 1, mh->jina, 0, SURA_HAFIFU, 0);
+            kama (mh->chama != 0) { jedwali_seli(j, r, 2, mh->chama, 0, SURA_HAFIFU, 0); } sivyo { jedwali_seli(j, r, 2, ui("Independent"), 0, SURA_HAFIFU, 0); }
+            jedwali_seli(j, r, 3, itikadi_jina(mh->itikadi), 0, SURA_HAFIFU, 0);
             kt_badiliko(m, mh->msimamo);
-            kt_maandishi_kulia(m, x_ms, ry, 11, kt_rangi_ya_badiliko(mh->msimamo));
-            ry = ry + 18;
-            r = r + 1;
+            jedwali_seli(j, r, 4, m, mh->msimamo, kt_rangi_ya_badiliko(mh->msimamo), 0);
         }
         i = i + 1;
     }
+    jedwali_maliza(j);
 }
 
-// MONITOR: jedwali la serikali zote za wigo.
+// MONITOR: serikali zote za wigo, kwa kina.
 w0 pt_monitor(Mchezo* g, n64 taifa, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
     n8 k[96];
     mfuatano_umbiza(k, 96, ui("GOVERNMENT MONITOR  %s"), jopo_jina_la_wigo(), 0, 0, 0, 0, 0);
     kt_paneli(x, y, w, h, k);
-    kt_maandishi_kulia(ui("Click a column heading to sort; again to reverse."), x + w - 12, y + 10, 10, SURA_HAFIFU);
-    n64* orodha = tenga(8 * tm->idadi + 8);
-    kt_panga_chaguo(KT_JEDWALI_SIASA, 3, 1);
-    n64 n = pt_orodha(g, orodha, KT_JEDWALI_SIASA);
-    // safuwima
-    n64 c_sar = x + 12;
-    n64 c_jina = x + 60;
-    n64 c_aina = x + (w * 20) / 100;
-    n64 c_mkuu = x + (w * 38) / 100;
-    n64 c0 = x + (w * 50) / 100;
-    n64 hatua = (w - (c0 - x) - 12) / 11;
-    n64 yh = y + 38;
-    kt_kichwa("CCY", c_sar, yh);
-    kt_kichwa_p(ui("NATION"), c_jina, yh, 0, KT_JEDWALI_SIASA, 0);
-    kt_kichwa_p(ui("FORM"), c_aina, yh, 0, KT_JEDWALI_SIASA, 1);
-    kt_kichwa_p(ui("HEAD OF STATE"), c_mkuu, yh, 0, KT_JEDWALI_SIASA, 2);
-    kt_kichwa_p(ui("STAB"), c0 + hatua, yh, 1, KT_JEDWALI_SIASA, 3);
-    kt_kichwa_p("1W", c0 + 2 * hatua, yh, 1, KT_JEDWALI_SIASA, 4);
-    kt_kichwa_p("4W", c0 + 3 * hatua, yh, 1, KT_JEDWALI_SIASA, 5);
-    kt_kichwa_p("26W", c0 + 4 * hatua, yh, 1, KT_JEDWALI_SIASA, 6);
-    kt_kichwa_p(ui("LEGIT"), c0 + 5 * hatua, yh, 1, KT_JEDWALI_SIASA, 7);
-    kt_kichwa_p("4W", c0 + 6 * hatua, yh, 1, KT_JEDWALI_SIASA, 8);
-    kt_kichwa_p(ui("TREAS"), c0 + 7 * hatua, yh, 1, KT_JEDWALI_SIASA, 9);
-    kt_kichwa_p(ui("GOVT %"), c0 + 8 * hatua, yh, 1, KT_JEDWALI_SIASA, 10);
-    kt_kichwa_p(ui("PARTIES"), c0 + 9 * hatua, yh, 1, KT_JEDWALI_SIASA, 11);
-    kt_kichwa_p(ui("CHAMB"), c0 + 10 * hatua, yh, 1, KT_JEDWALI_SIASA, 12);
-    kt_kichwa_p(ui("CONST"), c0 + 11 * hatua, yh, 1, KT_JEDWALI_SIASA, 13);
-    n64 safu_h = 19;
-    n64 kwa_ukurasa = (h - 80) / safu_h;
-    kama (pt_ukurasa * kwa_ukurasa >= n) { pt_ukurasa = 0; }
-    n8 m[48];
-    n64 r = 0;
-    wakati (r < kwa_ukurasa && pt_ukurasa * kwa_ukurasa + r < n) {
-        n64 t = orodha[pt_ukurasa * kwa_ukurasa + r];
-        Dola* d = skrini_siasa_dola(g, t);
-        n64 ry = yh + 16 + r * safu_h;
-        kt_safu(x + 2, ry - 2, w - 4, safu_h, r, t == taifa);
-        bofya_ongeza(x + 2, ry - 2, w - 4, safu_h, JOPO_FUNGUA, t);
-        kt_maandishi(soko_sarafu_ya(t)->msimbo, c_sar, ry, 11, SURA_BAHARI);
-        turubai_kata(sura_t, c_jina, ry - 2, c_aina - c_jina - 8, safu_h);
-        kt_maandishi(dunia_taifa_mfumo_pata_kwa_faharisi(tm, t)->jina, c_jina, ry, 11, SURA_MAANDISHI);
-        turubai_kata(sura_t, c_aina, ry - 2, c_mkuu - c_aina - 8, safu_h);
-        kama (d != 0) { kt_maandishi(dola_aina_jina(d->aina), c_aina, ry, 11, SURA_HAFIFU); }
-        turubai_kata(sura_t, c_mkuu, ry - 2, c0 - c_mkuu - 8, safu_h);
-        kama (d != 0) { kt_maandishi(d->mkuu_wa_dola, c_mkuu, ry, 11, SURA_HAFIFU); }
-        turubai_kata_yote(sura_t);
-        n64 s = hs_pata(t, HS_UTULIVU, 0);
-        sura_namba(m, s);
-        kama (s < 40) { kt_maandishi_kulia(m, c0 + hatua, ry, 11, SURA_HASI); } sivyo { kt_maandishi_kulia(m, c0 + hatua, ry, 11, SURA_MAANDISHI); }
-        n64 q = 0;
-        wakati (q < 3) {
-            n64 nyuma = 1;
-            kama (q == 1) { nyuma = 4; }
-            kama (q == 2) { nyuma = 26; }
-            kama (hs_zilizopo() > nyuma) {
-                n64 bd = hs_badiliko(t, HS_UTULIVU, nyuma);
-                kt_badiliko(m, bd);
-                kt_maandishi_kulia(m, c0 + (q + 2) * hatua, ry, 11, kt_rangi_ya_badiliko(bd));
-            } sivyo { kt_maandishi_kulia("-", c0 + (q + 2) * hatua, ry, 11, SURA_HAFIFU); }
-            q = q + 1;
-        }
-        sura_namba(m, hs_pata(t, HS_UHALALI, 0));
-        kt_maandishi_kulia(m, c0 + 5 * hatua, ry, 11, SURA_MAANDISHI);
-        n64 bl = hs_badiliko(t, HS_UHALALI, 4);
-        kt_badiliko(m, bl);
-        kt_maandishi_kulia(m, c0 + 6 * hatua, ry, 11, kt_rangi_ya_badiliko(bl));
-        sura_namba(m, hs_pata(t, HS_HAZINA, 0));
-        kt_maandishi_kulia(m, c0 + 7 * hatua, ry, 11, SURA_MAANDISHI);
-        n64 viti = hs_pata(t, HS_VITI, 0);
-        mfuatano_umbiza(m, 48, "%d.%d", viti / 10, viti % 10, 0, 0, 0, 0);
-        kama (d == 0 || d->mabaraza == 0) { nakili_mfuatano(m, "-"); }
-        kt_maandishi_kulia(m, c0 + 8 * hatua, ry, 11, SURA_MAANDISHI);
-        kama (d != 0) {
-            sura_namba(m, d->vyama);
-            kt_maandishi_kulia(m, c0 + 9 * hatua, ry, 11, SURA_HAFIFU);
-            sura_namba(m, d->mabaraza);
-            kt_maandishi_kulia(m, c0 + 10 * hatua, ry, 11, SURA_HAFIFU);
-            mfuatano_umbiza(m, 48, ui("%dy"), d->umri_wa_katiba, 0, 0, 0, 0, 0);
-            kt_maandishi_kulia(m, c0 + 11 * hatua, ry, 11, SURA_HAFIFU);
-        }
-        r = r + 1;
-    }
-    n64 kurasa = (n + kwa_ukurasa - 1) / kwa_ukurasa;
-    kama (kurasa < 1) { kurasa = 1; }
-    mfuatano_umbiza(m, 48, ui("%d GOVERNMENTS  PAGE %d/%d"), n, pt_ukurasa + 1, kurasa, 0, 0, 0);
-    kt_maandishi(m, x + 12, y + h - 20, 10, SURA_HAFIFU);
-    kama (pt_ukurasa > 0) { kt_kitufe("<PREV", x + w - 124, y + h - 24, 0, PT_UKURASA, 0 - 1); }
-    kama (pt_ukurasa + 1 < kurasa) { kt_kitufe("NEXT>", x + w - 62, y + h - 24, 0, PT_UKURASA, 1); }
-    achilia orodha;
+    kt_maandishi_kulia(ui("Sort by a heading, drag it to move."), x + w - 12, y + 10, 10, SURA_HAFIFU);
+    Jedwali* j = jedwali_anza(PT_GRIDI_MONITOR, x + 2, y + 26, w - 4, h - 28, 13);
+    jedwali_mtindo(j, 26, 12);
+    pt_gridi_ya_serikali(g, taifa, j, 1);
 }
 
 w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
@@ -754,9 +651,7 @@ w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
     n64 y = SKRINI_UPAU_WA_JUU + 6;
     n64 w = t->upana - x - 8;
     pt_amri(g, taifa, x, y, w);
-    y = y + 32;
-    pt_mstari(g, taifa, x, y, w);
-    y = y + 28;
+    y = y + KT_KICHWA_H;
     n64 h = t->kimo - y - 8;
     n64 p = 6;
     kama (pt_tabo == 1) { pt_monitor(g, taifa, x, y, w, h); rudisha; }
@@ -766,23 +661,27 @@ w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
     n64 x2 = x + w1 + p;
     n64 x3 = x2 + w2 + p;
     // kushoto: maelezo, viashiria, chati
-    n64 h_des = 290;
+    n64 h_des = 262;
     pt_maelezo(g, d, taifa, x, y, w1, h_des);
-    n64 h_vi = 196;
+    n64 h_vi = 22 + 34 + 8 * 20 + 6;
     pt_viashiria(g, taifa, x, y + h_des + p, w1, h_vi);
     pt_chati(taifa, x, y + h_des + h_vi + 2 * p, w1, h - h_des - h_vi - 2 * p);
     // katikati: mabaraza, vyama, hoja
     n64 h_mab = 0;
     siasa_uchaguzi_ujao = uchaguzi_ujao(d, taifa, g->zamu_ya_sasa);
     kama (d->mabaraza > 0) { h_mab = 200; skrini_siasa_mabaraza_chora(d, x2, y, w2, h_mab); h_mab = h_mab + p; }
-    n64 h_vy = 30 + 16 + d->vyama * 18 + 74;
+    // gridi: vichupo 38 + kichwa 34 + chini 34 + safu za 24, kisha muhtasari wa mabaraza 70
+    n64 h_vy = 22 + 38 + 34 + 34 + d->vyama * 24 + 70;
     kama (d->vyama == 0 || d->mabaraza == 0) { h_vy = 80; }
     pt_vyama(g, d, taifa, x2, y + h_mab, w2, h_vy);
     n64 yh = y + h_mab + h_vy + p;
     n64 hoja = nguvu_hoja_idadi;
     kama (taifa != mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji) { hoja = 1; }
     kama (hoja < 2) { hoja = 2; }
-    n64 h_hoja = 52 + hoja * 18;
+    // vichupo 38 + kichwa 34 + chini 34 + safu za 24 (angalau tatu)
+    n64 hs = hoja;
+    kama (hs < 3) { hs = 3; }
+    n64 h_hoja = 24 + 38 + 34 + 34 + hs * 24;
     kama (h_hoja > (y + h - yh) / 2) { h_hoja = (y + h - yh) / 2; }
     pt_hoja(g, taifa, x2, yh, w2, h_hoja);
     pt_mawaziri(g, taifa, x2, yh + h_hoja + p, w2, y + h - yh - h_hoja - p);
@@ -796,8 +695,6 @@ w0 skrini_siasa_chora(Mchezo* g, Turubai* t, n64 taifa) {
 n32 skrini_siasa_bofya(n64 px, n64 py) {
     n64 hoja = 0;
     n64 k = bofya_tafuta(px, py, &hoja);
-    kama (k == PT_TABO) { pt_tabo = hoja; pt_ukurasa = 0; rudisha 1; }
-    kama (k == KT_PANGA_SAFU) { kt_panga_bofya(hoja); pt_ukurasa = 0; rudisha 1; }
-    kama (k == PT_UKURASA) { pt_ukurasa = pt_ukurasa + hoja; kama (pt_ukurasa < 0) { pt_ukurasa = 0; } rudisha 1; }
+    kama (k == PT_TABO) { pt_tabo = hoja; rudisha 1; }
     rudisha 0;
 }

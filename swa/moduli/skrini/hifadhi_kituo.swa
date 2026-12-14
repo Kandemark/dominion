@@ -1,0 +1,214 @@
+husisha { moduli/onyesho/kadi.swa }
+
+// hifadhi_kituo.swa -- Settings > Saves (muundo wa X 13b). Hujumuishwa na
+// dominion.swa baada ya skrini/kwanza.swa (kuihusisha hapa kungeunda mzunguko).
+//
+// Nafasi sita za kuhifadhi kama kadi: taifa, tarehe ya mchezo, wiki na
+// lini ilihifadhiwa (saa ya faili). Nafasi inayolingana na mchezo huu
+// (taifa na wiki) huwekwa alama "Playing now". Vitendo:
+//   Load       hufunga mchezo huu (unahifadhiwa kwenye Autosave kwanza) na
+//              kuanzisha mchezo upya ukipakia nafasi hiyo (--pakia N)
+//   Save here  huhifadhi mchezo huu kwenye nafasi 1..5
+//   Delete     mibofyo miwili; hufuta faili zote za nafasi
+
+n64 HK_PAKIA = 580;
+n64 HK_HIFADHI = 581;
+n64 HK_FUTA = 582;
+
+n64 hk_futa_kwanza = -1;            // nafasi inayosubiri uthibitisho wa kufuta
+n64 hk_pakia_baadaye = -1;          // nafasi ya kupakia mchezo ukifungwa
+n8 hk_ujumbe[128];
+
+// Hufuta kila faili la saves/nafasi_N (orodha ya saraka kwa getdents64).
+w0 hk_futa_nafasi(n64 nafasi) {
+    n8 saraka[128];
+    hifadhi_saraka(saraka, nafasi);
+    n64 fd = wito_wa_mfumo(2, saraka, 65536, 0, 0, 0);
+    kama (fd < 0) { rudisha; }
+    n8* buf = tenga(4096);
+    n8 njia[200];
+    n64 n = wito_wa_mfumo(217, fd, buf, 4096, 0, 0);
+    wakati (n > 0) {
+        n64 i = 0;
+        wakati (i < n) {
+            n64 urefu = (buf[i + 16] & 255) + (buf[i + 17] & 255) * 256;
+            n8* jina = buf + i + 19;
+            kama (linganisha_mfuatano(jina, ".") != 0 && linganisha_mfuatano(jina, "..") != 0) {
+                mfuatano_umbiza(njia, 200, "%s/%s", saraka, jina, 0, 0, 0, 0);
+                mfumo_futa(njia);
+            }
+            i = i + urefu;
+        }
+        n = wito_wa_mfumo(217, fd, buf, 4096, 0, 0);
+    }
+    mfumo_funga(fd);
+    achilia buf;
+}
+
+// Je, nafasi ina mchezo huu (taifa na wiki sawa)?
+n32 hk_ni_mchezo_huu(Mchezo* g, n64 nafasi) {
+    kama (hifadhi_mwaka_wa_nafasi(nafasi) == 0) { rudisha 0; }
+    n8 m[256];
+    n8 jina[96];
+    n8 zamu[16];
+    uanz_maelezo_ghafi(nafasi, m, 256);
+    uanz_sehemu(m, 0, jina, 96);
+    uanz_sehemu(m, 1, zamu, 16);
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, tm->faharisi_ya_taifa_la_mchezaji);
+    kama (tn == 0) { rudisha 0; }
+    rudisha linganisha_mfuatano(jina, tn->jina) == 0 && mfuatano_hadi_n64(zamu) == g->zamu_ya_sasa;
+}
+
+// "saved 3 h ago" kutoka saa ya faili.
+w0 hk_lini(n64 nafasi, n8* nje, n64 uwezo) {
+    n64 b[2];
+    wito_wa_mfumo(228, 0, b, 0, 0, 0, 0);
+    n64 s = b[0] - hifadhi_saa_ya_nafasi(nafasi);
+    kama (s < 0) { s = 0; }
+    kama (s < 90) { nakili_mfuatano(nje, ui("saved just now")); }
+    sivyo kama (s < 5400) { mfuatano_umbiza(nje, uwezo, ui("saved %d min ago"), s / 60, 0, 0, 0, 0, 0); }
+    sivyo kama (s < 172800) { mfuatano_umbiza(nje, uwezo, ui("saved %d h ago"), s / 3600, 0, 0, 0, 0, 0); }
+    sivyo { mfuatano_umbiza(nje, uwezo, ui("saved %d days ago"), s / 86400, 0, 0, 0, 0, 0); }
+}
+
+// Kitufe kidogo; hurudisha upana wake.
+n64 hk_kitufe(n8* lebo, n64 x, n64 y, n32 msingi, n64 rangi, n64 kitendo, n64 hoja) {
+    n64 w = maandishi_upana(sura_kati, lebo, 13) + 32;
+    kama (msingi) {
+        turubai_brashi(sura_t, rangi, 255);
+        turubai_mviringo(sura_t, x, y, w, 34, 8);
+        turubai_brashi(sura_t, SURA_USULI, 255);
+    } sivyo {
+        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+        turubai_mviringo(sura_t, x, y, w, 34, 8);
+        turubai_brashi(sura_t, 2898786, 255);
+        turubai_mpaka(sura_t, x, y, w, 34, 8);
+        turubai_brashi(sura_t, rangi, 255);
+    }
+    maandishi_chora(sura_t, sura_kati, lebo, x + 16, y + 9, 13);
+    bofya_ongeza(x, y, w, 34, kitendo, hoja);
+    rudisha w;
+}
+
+w0 hk_kadi(Mchezo* g, Turubai* t, n64 k, n64 x, n64 y, n64 w, n64 h) {
+    n32 huu = hk_ni_mchezo_huu(g, k);
+    n64 mwaka = hifadhi_mwaka_wa_nafasi(k);
+    turubai_brashi(t, SURA_PANELI, 255);
+    turubai_mviringo(t, x, y, w, h, 12);
+    kama (huu) { turubai_brashi(t, SURA_LAFUDHI, 255); } sivyo { turubai_brashi(t, 2109000, 255); }
+    turubai_mpaka(t, x, y, w, h, 12);
+    n8 lebo[32];
+    kama (k == 0) { nakili_mfuatano(lebo, ui("Autosave")); }
+    sivyo { mfuatano_umbiza(lebo, 32, ui("Slot %d"), k, 0, 0, 0, 0, 0); }
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kati, lebo, x + 22, y + 20, 12);
+    n8 m[256];
+    n8 jina[96];
+    n8 zamu[16];
+    n8 tarehe[64];
+    uanz_maelezo_ghafi(k, m, 256);
+    kama (mwaka == 0) {
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        kama (m[0] != 0) {
+            uanz_sehemu(m, 0, jina, 96);
+            mfuatano_umbiza(m, 256, ui("%s, saved by an older version"), jina, 0, 0, 0, 0, 0);
+            maandishi_chora(t, sura_kawaida, m, x + 22, y + 62, 13);
+        } sivyo { maandishi_chora(t, sura_kawaida, ui("Empty"), x + 22, y + 62, 15); }
+    } sivyo {
+        uanz_sehemu(m, 0, jina, 96);
+        uanz_sehemu(m, 1, zamu, 16);
+        uanz_sehemu(m, 2, tarehe, 64);
+        turubai_brashi(t, uanz_rangi_ya_jina(jina), 255);
+        turubai_mviringo(t, x + 22, y + 52, 44, 30, 5);
+        turubai_brashi(t, SURA_MAANDISHI, 255);
+        maandishi_chora(t, sura_nene, jina, x + 80, y + 52, 20);
+        kama (huu) {
+            n8* pl = ui("Playing now");
+            n64 pw = maandishi_upana(sura_kati, pl, 11) + 20;
+            turubai_brashi(t, fremu_changanya(SURA_PANELI, SURA_LAFUDHI, 50), 255);
+            turubai_mviringo(t, x + w - 22 - pw, y + 16, pw, 22, 11);
+            turubai_brashi(t, SURA_LAFUDHI, 255);
+            maandishi_chora(t, sura_kati, pl, x + w - 12 - pw, y + 20, 11);
+        }
+        turubai_brashi(t, SURA_MAANDISHI, 255);
+        maandishi_chora(t, sura_kati, tarehe, x + 22, y + 100, 14);
+        n8 lini[64];
+        hk_lini(k, lini, 64);
+        mfuatano_umbiza(m, 256, ui("week %s  ·  began %d  ·  %s"), zamu, mwaka, lini, 0, 0, 0);
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, m, x + 22, y + 122, 12);
+    }
+    // vitendo
+    n64 by = y + h - 54;
+    n64 bx = x + 22;
+    kama (mwaka > 0 && huu == 0) { bx = bx + hk_kitufe(ui("Load"), bx, by, 1, SURA_LAFUDHI, HK_PAKIA, k) + 10; }
+    kama (k > 0) { bx = bx + hk_kitufe(ui("Save here"), bx, by, 0, SURA_MAANDISHI, HK_HIFADHI, k) + 10; }
+    kama (k > 0 && (mwaka > 0 || m[0] != 0)) {
+        n8* fl = ui("Delete");
+        kama (hk_futa_kwanza == k) { fl = ui("Delete for good"); }
+        n64 fw = maandishi_upana(sura_kati, fl, 13) + 32;
+        hk_kitufe(fl, x + w - 22 - fw, by, hk_futa_kwanza == k, SURA_HASI, HK_FUTA, k);
+    }
+}
+
+w0 hifadhi_kituo_chora(Mchezo* g, Turubai* t, n64 x, n64 y, n64 w) {
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_nene, ui("Saves"), x, y, 26);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, ui("Five slots and an autosave. The game also saves every four weeks and when you close the window."), x, y + 38, 13);
+    kama (hk_ujumbe[0] != 0) {
+        turubai_brashi(t, SURA_LAFUDHI, 255);
+        n64 uw = maandishi_upana(sura_kati, hk_ujumbe, 13);
+        maandishi_chora(t, sura_kati, hk_ujumbe, x + w - uw, y + 10, 13);
+    }
+    n64 pengo = 20;
+    n64 kw = (w - 2 * pengo) / 3;
+    n64 kh = 230;
+    n64 k = 0;
+    wakati (k < HIFADHI_NAFASI) {
+        hk_kadi(g, t, k, x + (k % 3) * (kw + pengo), y + 80 + (k / 3) * (kh + pengo), kw, kh);
+        k = k + 1;
+    }
+}
+
+// Bofya. Hurudisha 1 ikiwa kitu kimebadilika.
+n32 hifadhi_kituo_bofya(Mchezo* g, n64 k, n64 hoja) {
+    kama (k != HK_FUTA) { hk_futa_kwanza = 0 - 1; }
+    kama (k == HK_PAKIA) { hk_pakia_baadaye = hoja; rudisha 1; }
+    kama (k == HK_HIFADHI) {
+        kama (hifadhi_andika(g, hoja) == HIFADHI_SAWA) { mfuatano_umbiza(hk_ujumbe, 128, ui("Saved to slot %d."), hoja, 0, 0, 0, 0, 0); }
+        sivyo { nakili_mfuatano(hk_ujumbe, ui("Could not save.")); }
+        rudisha 1;
+    }
+    kama (k == HK_FUTA) {
+        kama (hk_futa_kwanza == hoja) {
+            hk_futa_nafasi(hoja);
+            hk_futa_kwanza = 0 - 1;
+            mfuatano_umbiza(hk_ujumbe, 128, ui("Slot %d deleted."), hoja, 0, 0, 0, 0, 0);
+        } sivyo { hk_futa_kwanza = hoja; hk_ujumbe[0] = 0; }
+        rudisha 1;
+    }
+    rudisha 0;
+}
+
+// Mchezo unafungwa ili kupakia nafasi: anzisha mchezo mpya (kikundi kipya,
+// bila faili za dirisha hili) ukipakia nafasi hiyo.
+w0 hifadhi_kituo_anzisha_upya(n8** env) {
+    kama (hk_pakia_baadaye < 0) { rudisha; }
+    n64 pid = mfumo_gawanyika();
+    kama (pid == 0) {
+        wito_wa_mfumo(112, 0, 0, 0, 0, 0);                 // setsid
+        n64 fd = 3;
+        wakati (fd < 1024) { wito_wa_mfumo(3, fd, 0, 0, 0, 0); fd = fd + 1; }
+        n8 nafasi[16];
+        mfuatano_umbiza(nafasi, 16, "%d", hk_pakia_baadaye, 0, 0, 0, 0, 0);
+        n8** argv = tenga(32);
+        argv[0] = "dominion";
+        argv[1] = "--pakia";
+        argv[2] = nafasi;
+        argv[3] = 0;
+        wito_wa_mfumo(59, "/proc/self/exe", argv, env, 0, 0);
+        wito_wa_mfumo(231, 127, 0, 0, 0, 0);
+    }
+}

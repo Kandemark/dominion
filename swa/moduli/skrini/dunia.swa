@@ -4,6 +4,7 @@ husisha { moduli/akili/uamuzi.swa }
 husisha { moduli/onyesho/chati_kadi.swa }
 husisha { moduli/onyesho/bofya.swa }
 husisha { moduli/onyesho/miraba.swa }
+husisha { moduli/onyesho/jedwali.swa }
 
 // dunia.swa -- ukurasa wa World: kituo cha dunia nzima.
 //
@@ -373,8 +374,7 @@ w0 habari_zamu(Mchezo* g) {
 n64 DUNIA_JIBU = 1;             // jibu habari (hoja = faharisi ya habari mpya)
 n64 DUNIA_FUNGUA = 2;           // fungua taifa (hoja = taifa)
 n64 DUNIA_CHUJIO = 3;           // chujio la habari (hoja = aina, -1 zote)
-n64 DUNIA_PANGA = 4;            // mpangilio wa jedwali (hoja = 0..3)
-n64 DUNIA_UKURASA = 5;          // ukurasa wa jedwali (hoja = -1 / +1)
+n64 DUNIA_PANGA = 4;            // eneo la treemap (hoja = 0 pato, 3 watu)
 n64 DUNIA_HABARI_UKURASA = 6;   // ukurasa wa habari (hoja = -1 / +1)
 
 n64 skrini_dunia_chujio = -1;
@@ -382,7 +382,6 @@ n64 skrini_dunia_mpangilio = 0;
 n64 skrini_dunia_miraba = 0;           // RANKINGS: 0 jedwali, 1 treemap
 n64 DUNIA_MTAZAMO = 10;                // hoja: 0 jedwali, 1 treemap
 n8* dunia_maelezo_ya_miraba = 0;       // mistari ya pili ya elea, 24 kwa kila taifa
-n64 skrini_dunia_ukurasa = 0;
 n64 skrini_dunia_habari_ukurasa = 0;
 
 // Kitendo kilicho chini ya (px, py), na hoja yake kwenye *hoja; 0 ikiwa hakuna.
@@ -578,21 +577,6 @@ w0 skrini_dunia_habari(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
     kama (skrini_dunia_habari_ukurasa + 1 < kurasa) { skrini_dunia_kitufe(">", kx + 36, y + h - 32, 0, DUNIA_HABARI_UKURASA, 1); }
 }
 
-// Thamani ya mpangilio wa jedwali kwa taifa.
-n64 skrini_dunia_thamani_ya_mpangilio(Mchezo* g, n64 t) {
-    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t);
-    kama (skrini_dunia_mpangilio == 1) { rudisha skrini_dunia_ukuaji(g, t, 52); }
-    kama (skrini_dunia_mpangilio == 2) {
-        Dola* d = skrini_siasa_dola(g, t);
-        kama (d == 0) { rudisha 0; }
-        rudisha d->utulivu;
-    }
-    kama (skrini_dunia_mpangilio == 3) { rudisha tn->idadi_ya_watu; }
-    rudisha skrini_pato_la_taifa(tn);
-}
-
-// Jedwali la nafasi: nafasi, taifa, pato, ukuaji wa mwaka (pamoja na
-// mstari mdogo), utulivu, uhalali, aina ya utawala.
 // Treemap ya mataifa yote: eneo = pato (au watu ukipanga kwa watu), rangi =
 // rangi ya taifa kwenye ramani. Kubofya kigae hufungua taifa.
 w0 skrini_dunia_miraba_chora(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
@@ -619,119 +603,80 @@ w0 skrini_dunia_miraba_chora(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
     wakati (i < miraba_idadi) { bofya_ongeza(miraba_x[i], miraba_y[i], miraba_w[i], miraba_h[i], DUNIA_FUNGUA, miraba_kitambulisho[i]); i = i + 1; }
 }
 
+// Jedwali la nafasi: mataifa yote katika jedwali hai (onyesho/jedwali.swa):
+// bofya kichwa kupanga (safu huteleza), buruta kichwa kuhamisha safuwima,
+// gurudumu kutembeza; mstari wa chini una jumla ya pato na wastani.
+n64 DUNIA_JEDWALI_ID = 1;
+
 w0 skrini_dunia_jedwali(Mchezo* g, n64 x, n64 y, n64 w, n64 h) {
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     sura_paneli(x, y, w, h, ui("RANKINGS"));
-    n64 sx = x + w - 16;
-    n8** lebo = tenga(32);
-    lebo[0] = ui("GDP");
-    lebo[1] = ui("Growth");
-    lebo[2] = ui("Stability");
-    lebo[3] = ui("Population");
-    n64 k = 3;
-    wakati (k >= 0) {
-        n64 bw = maandishi_upana(sura_kati, lebo[k], 11) + 20;
-        sx = sx - bw;
-        skrini_dunia_kitufe(lebo[k], sx, y + 8, skrini_dunia_mpangilio == k, DUNIA_PANGA, k);
-        sx = sx - 6;
-        k = k - 1;
-    }
-    achilia lebo;
     // mtazamo: jedwali au treemap
     n64 tx = x + 16 + maandishi_upana(sura_nene, ui("RANKINGS"), 12) + 18;
     tx = tx + skrini_dunia_kitufe(ui("Table"), tx, y + 8, skrini_dunia_miraba == 0, DUNIA_MTAZAMO, 0) + 6;
     skrini_dunia_kitufe(ui("Treemap"), tx, y + 8, skrini_dunia_miraba == 1, DUNIA_MTAZAMO, 1);
-    kama (skrini_dunia_miraba == 1) { skrini_dunia_miraba_chora(g, x, y, w, h); rudisha; }
-    // panga
-    n64 n = tm->idadi;
-    n64* mpangilio = tenga(8 * n);
-    n64* thamani = tenga(8 * n);
-    n64 i = 0;
-    wakati (i < n) { mpangilio[i] = i; thamani[i] = skrini_dunia_thamani_ya_mpangilio(g, i); i = i + 1; }
-    i = 1;
-    wakati (i < n) {
-        n64 kk = mpangilio[i];
-        n64 j = i - 1;
-        n32 bado = 1;
-        wakati (bado) {
-            kama (j < 0) { bado = 0; }
-            sivyo kama (thamani[mpangilio[j]] >= thamani[kk]) { bado = 0; }
-            sivyo { mpangilio[j + 1] = mpangilio[j]; j = j - 1; }
-        }
-        mpangilio[j + 1] = kk;
-        i = i + 1;
+    kama (skrini_dunia_miraba == 1) {
+        // treemap: eneo ni pato au watu
+        n64 sx = x + w - 16;
+        n64 bw = maandishi_upana(sura_kati, ui("Population"), 11) + 20;
+        sx = sx - bw;
+        skrini_dunia_kitufe(ui("Population"), sx, y + 8, skrini_dunia_mpangilio == 3, DUNIA_PANGA, 3);
+        bw = maandishi_upana(sura_kati, ui("GDP"), 11) + 20;
+        sx = sx - 6 - bw;
+        skrini_dunia_kitufe(ui("GDP"), sx, y + 8, skrini_dunia_mpangilio != 3, DUNIA_PANGA, 0);
+        skrini_dunia_miraba_chora(g, x, y, w, h);
+        rudisha;
     }
-    // vichwa
-    n64 yh = y + 42;
-    n64 x_pato = x + w * 40 / 100;
-    n64 x_ukuaji = x + w * 54 / 100;
-    n64 x_utulivu = x + w * 72 / 100;
-    n64 x_uhalali = x + w * 86 / 100;
-    sura_kichwa_cha_safuwima("#", x + 16, yh, 0);
-    sura_kichwa_cha_safuwima(ui("NATION"), x + 44, yh, 0);
-    sura_kichwa_cha_safuwima(ui("GDP"), x_pato + 70, yh, 1);
-    sura_kichwa_cha_safuwima(ui("1Y"), x_ukuaji + 50, yh, 1);
-    sura_kichwa_cha_safuwima(ui("STABILITY"), x_utulivu, yh, 0);
-    sura_kichwa_cha_safuwima(ui("LEGITIMACY"), x_uhalali, yh, 0);
-    n64 safu_h = 30;
-    n64 kwa_ukurasa = (h - 60 - 36) / safu_h;
-    kama (skrini_dunia_ukurasa * kwa_ukurasa >= n) { skrini_dunia_ukurasa = 0; }
-    n64 r = 0;
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo_kulia(ui("Click a header to sort, drag it to move"), x + w - 16, y + 13, 11);
+    Jedwali* j = jedwali_anza(DUNIA_JEDWALI_ID, x + 4, y + 38, w - 8, h - 42, 8);
+    jedwali_safuwima(j, 0, "#", 30, JW_NAFASI, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("NATION"), 150, JW_TAIFA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 2, ui("GDP"), 84, JW_NAMBA, JW_JUMLA, JW_UMBIZO_FUPI);
+    jedwali_safuwima(j, 3, ui("PEOPLE"), 76, JW_NAMBA, JW_JUMLA, JW_UMBIZO_FUPI);
+    jedwali_safuwima(j, 4, ui("1Y"), 64, JW_ALAMA, JW_WASTANI, JW_UMBIZO_ASILIMIA);
+    jedwali_safuwima(j, 5, ui("12 WEEKS"), 76, JW_CHECHE, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 6, ui("STABILITY"), 110, JW_PAU, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 7, ui("LEGITIMACY"), 110, JW_PAU, JW_WASTANI, JW_UMBIZO_NAMBA);
+    kama (j->panga < 0) { j->panga = 2; j->panga_juu = 1; }
+    j->kiangazio = tm->faharisi_ya_taifa_la_mchezaji;
     n8 m[48];
-    wakati (r < kwa_ukurasa && skrini_dunia_ukurasa * kwa_ukurasa + r < n) {
-        n64 nafasi = skrini_dunia_ukurasa * kwa_ukurasa + r;
-        n64 t = mpangilio[nafasi];
+    n64 t = 0;
+    wakati (t < tm->idadi) {
         TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
         Dola* d = skrini_siasa_dola(g, t);
-        n64 ry = yh + 18 + r * safu_h;
-        sura_safu(x + 8, ry, w - 16, safu_h - 2, r, t == tm->faharisi_ya_taifa_la_mchezaji);
-        bofya_ongeza(x + 8, ry, w - 16, safu_h - 2, DUNIA_FUNGUA, t);
-        sura_namba(m, nafasi + 1);
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(m, x + 16, ry + 7, 12);
-        turubai_brashi(sura_t, tn->rangi, 255);
-        turubai_duara(sura_t, x + 50, ry + 14, 4);
-        sura_rangi(SURA_MAANDISHI);
-        turubai_kata(sura_t, x + 58, ry, x_pato - x - 70, safu_h);
-        sura_lebo(tn->jina, x + 60, ry + 6, 13);
-        turubai_kata_yote(sura_t);
-        sura_namba_fupi(m, skrini_pato_la_taifa(tn));
-        sura_lebo_kulia(m, x_pato + 70, ry + 7, 12);
-        // ukuaji wa mwaka na mstari mdogo wa wiki 12
+        n64 r = jedwali_safu(j, t, t, 0);
+        jedwali_seli(j, r, 1, tn->jina, 0, tn->rangi, t);
+        n64 pato = skrini_pato_la_taifa(tn);
+        sura_namba_fupi(m, pato);
+        jedwali_seli(j, r, 2, m, pato, SURA_MAANDISHI, 0);
+        sura_namba_fupi(m, tn->idadi_ya_watu);
+        jedwali_seli(j, r, 3, m, tn->idadi_ya_watu, SURA_HAFIFU, 0);
         n64 u = skrini_dunia_ukuaji(g, t, 52);
         sura_asilimia(m, u, 1);
-        kama (u >= 0) { sura_rangi(SURA_CHANYA); } sivyo { sura_rangi(SURA_HASI); }
-        sura_lebo_kulia(m, x_ukuaji + 50, ry + 7, 12);
+        n64 ru = SURA_CHANYA;
+        kama (u < 0) { ru = SURA_HASI; }
+        jedwali_seli(j, r, 4, m, u, ru, 0);
         TakwimuHistoria* hh = mchezo_pata_historia_ya_taifa(g, t);
         kama (hh != 0 && hh->idadi >= 12) {
             n64 sp[12];
             n64 q = 0;
-            wakati (q < 12) { d64 s = hh->sampuli[hh->idadi - 12 + q] * 1000.0; sp[q] = s; q = q + 1; }
+            wakati (q < 12) { d64 sv = hh->sampuli[hh->idadi - 12 + q] * 1000.0; sp[q] = sv; q = q + 1; }
             n64 rangi_sp = SURA_CHANYA;
             kama (sp[11] < sp[0]) { rangi_sp = SURA_HASI; }
-            sura_sparkline(sp, 12, x_ukuaji + 60, ry + 6, x_utulivu - x_ukuaji - 76, safu_h - 14, rangi_sp, 30);
+            jedwali_seli_cheche(j, r, 5, sp, 12, rangi_sp);
         }
         kama (d != 0) {
             n64 rangi_u = SURA_BAHARI;
             kama (d->utulivu < 40) { rangi_u = SURA_HASI; }
-            sura_pau(x_utulivu, ry + 11, x_uhalali - x_utulivu - 40, 6, d->utulivu * 10, rangi_u);
             sura_namba(m, d->utulivu);
-            sura_rangi(SURA_HAFIFU);
-            sura_lebo_kulia(m, x_uhalali - 12, ry + 7, 11);
-            sura_pau(x_uhalali, ry + 11, x + w - 56 - x_uhalali, 6, d->uhalali * 10, 11032472);
+            jedwali_seli(j, r, 6, m, d->utulivu, rangi_u, d->utulivu * 10);
             sura_namba(m, d->uhalali);
-            sura_lebo_kulia(m, x + w - 16, ry + 7, 11);
+            jedwali_seli(j, r, 7, m, d->uhalali, 11032472, d->uhalali * 10);
         }
-        r = r + 1;
+        t = t + 1;
     }
-    n64 kurasa = (n + kwa_ukurasa - 1) / kwa_ukurasa;
-    mfuatano_umbiza(m, 48, ui("%d nations  ·  page %d of %d"), n, skrini_dunia_ukurasa + 1, kurasa, 0, 0, 0);
-    sura_rangi(SURA_HAFIFU);
-    sura_lebo(m, x + 16, y + h - 28, 11);
-    kama (skrini_dunia_ukurasa > 0) { skrini_dunia_kitufe("<", x + w - 86, y + h - 32, 0, DUNIA_UKURASA, 0 - 1); }
-    kama (skrini_dunia_ukurasa + 1 < kurasa) { skrini_dunia_kitufe(">", x + w - 50, y + h - 32, 0, DUNIA_UKURASA, 1); }
-    achilia mpangilio;
-    achilia thamani;
+    jedwali_maliza(j);
 }
 
 // Wanaopanda na wanaoshuka zaidi kwa wiki 4.

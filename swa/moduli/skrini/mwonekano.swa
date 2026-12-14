@@ -1,0 +1,261 @@
+husisha { moduli/onyesho/kadi.swa }
+husisha { moduli/skrini/muhtasari.swa }
+
+// mwonekano.swa -- Settings > Appearance (muundo wa X 13a).
+//
+// Kinachobadilika kweli, na kuhifadhiwa kwa kila mchezo kwenye
+// saves/mwonekano (tarakimu moja kwa kila chaguo):
+//   lafudhi   rangi ya vitufe, kichupo hai na viungo (SURA_LAFUDHI)
+//   pembeni   urambazaji kamili au ukingo mwembamba (skrini_pembeni_weka)
+//   ujao      kadi ya "Up next" chini ya urambazaji
+//   takwimu   takwimu nne za upau wa juu kati ya nane (skrini_tk_teule)
+//   cheche    mwenendo chini ya kila takwimu
+//   mpito     ukurasa mpya hufifia na kupanda (onyesho/mpito.swa)
+//   kuza      chati hukua ukurasa unapofunguka (turubai_kuza)
+
+n64 MW_LAFUDHI = 571;
+n64 MW_PEMBENI = 572;
+n64 MW_UJAO = 573;
+n64 MW_TAKWIMU = 574;
+n64 MW_CHECHE = 575;
+n64 MW_MPITO = 576;
+n64 MW_KUZA = 577;
+
+n64 mw_lafudhi = 0;
+n64 mw_pembeni = 0;
+n64 mw_ujao = 1;
+n64 mw_cheche = 1;
+n64 mw_mpito = 1;
+n64 mw_kuza = 1;
+
+n64 mw_rangi_ya_lafudhi(n64 i) {
+    kama (i == 1) { rudisha 7252223; }             // 6EA8FF
+    kama (i == 2) { rudisha 11107317; }            // A97BF5
+    kama (i == 3) { rudisha 15906891; }            // F2B84B
+    kama (i == 4) { rudisha 15764043; }            // F08A4B
+    kama (i == 5) { rudisha 16743050; }            // FF7A8A
+    kama (i == 6) { rudisha 4052620; }             // 3DD68C
+    kama (i == 7) { rudisha 15265528; }            // E8EEF8
+    rudisha 6477509;                               // 62D6C5
+}
+
+w0 mw_tumia() {
+    SURA_LAFUDHI = mw_rangi_ya_lafudhi(mw_lafudhi);
+    skrini_pembeni_weka(mw_pembeni == 1);
+    skrini_ujao_onyesha = mw_ujao;
+    skrini_tk_cheche = mw_cheche;
+}
+
+w0 mw_hifadhi() {
+    skrini_tk_andaa();
+    mfumo_unda_saraka("saves", 493);
+    n64 fd = mfumo_fungua("saves/mwonekano", 577, 420);
+    kama (fd < 0) { rudisha; }
+    n8 b[16];
+    b[0] = 48 + mw_lafudhi;
+    b[1] = 48 + mw_pembeni;
+    b[2] = 48 + mw_ujao;
+    b[3] = 48 + mw_cheche;
+    b[4] = 48 + mw_mpito;
+    b[5] = 48 + mw_kuza;
+    n64 i = 0;
+    wakati (i < 4) { b[6 + i] = 48 + skrini_tk_teule[i]; i = i + 1; }
+    b[10] = 48 + skrini_tk_idadi_teule;
+    mfumo_andika(fd, b, 11);
+    mfumo_funga(fd);
+}
+
+n64 mw_tarakimu(n8* b, n64 i, n64 juu, n64 msingi) {
+    n64 v = (b[i] & 255) - 48;
+    kama (v < 0 || v > juu) { rudisha msingi; }
+    rudisha v;
+}
+
+w0 mw_soma() {
+    skrini_tk_andaa();
+    n64 fd = mfumo_fungua("saves/mwonekano", 0, 0);
+    kama (fd >= 0) {
+        n8 b[16];
+        n64 n = mfumo_soma(fd, b, 11);
+        mfumo_funga(fd);
+        kama (n >= 11) {
+            mw_lafudhi = mw_tarakimu(b, 0, 7, 0);
+            mw_pembeni = mw_tarakimu(b, 1, 1, 0);
+            mw_ujao = mw_tarakimu(b, 2, 1, 1);
+            mw_cheche = mw_tarakimu(b, 3, 1, 1);
+            mw_mpito = mw_tarakimu(b, 4, 1, 1);
+            mw_kuza = mw_tarakimu(b, 5, 1, 1);
+            n64 i = 0;
+            wakati (i < 4) { skrini_tk_teule[i] = mw_tarakimu(b, 6 + i, SKRINI_TK_IDADI - 1, i); i = i + 1; }
+            skrini_tk_idadi_teule = mw_tarakimu(b, 10, 4, 4);
+            kama (skrini_tk_idadi_teule < 1) { skrini_tk_idadi_teule = 1; }
+        }
+    }
+    mw_tumia();
+}
+
+// Takwimu ya upau wa juu: ikiwa imechaguliwa huondolewa (moja hubaki
+// angalau); la sivyo huongezwa, ikichukua nafasi ya ya mwisho zikiwa nne.
+w0 mw_geuza_takwimu(n64 id) {
+    skrini_tk_andaa();
+    n64 i = 0;
+    n64 ipo = 0 - 1;
+    wakati (i < skrini_tk_idadi_teule) { kama (skrini_tk_teule[i] == id) { ipo = i; } i = i + 1; }
+    kama (ipo >= 0) {
+        kama (skrini_tk_idadi_teule <= 1) { rudisha; }
+        i = ipo;
+        wakati (i + 1 < skrini_tk_idadi_teule) { skrini_tk_teule[i] = skrini_tk_teule[i + 1]; i = i + 1; }
+        skrini_tk_idadi_teule = skrini_tk_idadi_teule - 1;
+        rudisha;
+    }
+    kama (skrini_tk_idadi_teule < 4) {
+        skrini_tk_teule[skrini_tk_idadi_teule] = id;
+        skrini_tk_idadi_teule = skrini_tk_idadi_teule + 1;
+    } sivyo { skrini_tk_teule[3] = id; }
+}
+
+// Bofya la kitendo cha Appearance. Hurudisha 1 ikiwa kitu kimebadilika.
+n32 mw_bofya(n64 k, n64 hoja) {
+    kama (k == MW_LAFUDHI) { mw_lafudhi = hoja; }
+    sivyo kama (k == MW_PEMBENI) { mw_pembeni = hoja; }
+    sivyo kama (k == MW_UJAO) { mw_ujao = 1 - mw_ujao; }
+    sivyo kama (k == MW_TAKWIMU) { mw_geuza_takwimu(hoja); }
+    sivyo kama (k == MW_CHECHE) { mw_cheche = 1 - mw_cheche; }
+    sivyo kama (k == MW_MPITO) { mw_mpito = 1 - mw_mpito; }
+    sivyo kama (k == MW_KUZA) { mw_kuza = 1 - mw_kuza; }
+    sivyo { rudisha 0; }
+    mw_tumia();
+    mw_hifadhi();
+    rudisha 1;
+}
+
+// ---------- kuchora ----------
+
+// Swichi: kidonge chenye kifundo; hujiandikisha.
+w0 mw_swichi(n64 x, n64 y, n32 imewashwa, n64 kitendo) {
+    kama (imewashwa) { turubai_brashi(sura_t, SURA_LAFUDHI, 255); }
+    sivyo { turubai_brashi(sura_t, 2898786, 255); }
+    turubai_mviringo(sura_t, x, y, 44, 24, 12);
+    turubai_brashi(sura_t, SURA_USULI, 255);
+    kama (imewashwa) { turubai_duara(sura_t, x + 32, y + 12, 8); }
+    sivyo { turubai_brashi(sura_t, SURA_HAFIFU, 255); turubai_duara(sura_t, x + 12, y + 12, 8); }
+    bofya_ongeza(x - 4, y - 4, 52, 32, kitendo, 0);
+}
+
+w0 mw_kadi_kichwa(n8* kichwa, n8* maelezo, n64 x, n64 y) {
+    turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+    maandishi_chora(sura_t, sura_kati, kichwa, x, y, 16);
+    turubai_brashi(sura_t, SURA_HAFIFU, 255);
+    maandishi_chora(sura_t, sura_kawaida, maelezo, x, y + 22, 12);
+}
+
+w0 mw_mstari_wa_swichi(n8* lebo, n64 x, n64 y, n64 w, n32 imewashwa, n64 kitendo) {
+    turubai_brashi(sura_t, SURA_HAFIFU, 255);
+    maandishi_chora(sura_t, sura_kawaida, lebo, x, y + 4, 13);
+    mw_swichi(x + w - 44, y, imewashwa, kitendo);
+}
+
+// Picha ndogo ya urambazaji: kamili (lebo) au ukingo mwembamba.
+w0 mw_picha_ya_pembeni(n64 x, n64 y, n64 w, n64 h, n32 mwembamba, n32 teule) {
+    turubai_brashi(sura_t, SKRINI_PEMBENI_USULI, 255);
+    turubai_mviringo(sura_t, x, y, w, h, 10);
+    kama (teule) { turubai_brashi(sura_t, SURA_LAFUDHI, 255); } sivyo { turubai_brashi(sura_t, 2109000, 255); }
+    turubai_mpaka(sura_t, x, y, w, h, 10);
+    n64 pw = w / 2;
+    kama (mwembamba) { pw = 30; }
+    turubai_brashi(sura_t, 1121072, 255);
+    turubai_mviringo(sura_t, x + 8, y + 8, pw, h - 16, 6);
+    n64 i = 0;
+    wakati (i < 6) {
+        n64 ry = y + 20 + i * 20;
+        turubai_brashi(sura_t, fremu_changanya(SURA_PANELI, skrini_tk_rangi(i % 4 + 1), 140), 255);
+        turubai_mviringo(sura_t, x + 16, ry, 10, 10, 3);
+        kama (mwembamba == 0) {
+            turubai_brashi(sura_t, 4410224, 255);
+            turubai_mviringo(sura_t, x + 32, ry + 2, pw - 36, 6, 3);
+        }
+        i = i + 1;
+    }
+}
+
+w0 mwonekano_chora(Turubai* t, n64 x, n64 y, n64 w) {
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_nene, ui("Appearance"), x, y, 26);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, ui("Changes show at once and are saved for every game on this computer."), x, y + 38, 13);
+    n64 ky = y + 80;
+    n64 pengo = 20;
+    n64 kw = (w - 2 * pengo) / 3;
+    n64 kh = 340;
+    // Accent
+    n64 ax = x;
+    kadi_paneli(ax, ky, kw, kh);
+    mw_kadi_kichwa(ui("Accent"), ui("Buttons, the selected tab, links"), ax + 22, ky + 22);
+    n64 i = 0;
+    wakati (i < 8) {
+        n64 cx = ax + 48 + (i % 4) * 64;
+        n64 cy = ky + 108 + (i / 4) * 64;
+        kama (i == mw_lafudhi) {
+            turubai_brashi(t, SURA_MAANDISHI, 255);
+            turubai_duara(t, cx, cy, 25);
+            turubai_brashi(t, SURA_PANELI, 255);
+            turubai_duara(t, cx, cy, 22);
+        }
+        turubai_brashi(t, mw_rangi_ya_lafudhi(i), 255);
+        turubai_duara(t, cx, cy, 19);
+        bofya_ongeza(cx - 24, cy - 24, 48, 48, MW_LAFUDHI, i);
+        i = i + 1;
+    }
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, ui("Data keeps its own colours."), ax + 22, ky + 236, 12);
+    // Side bar
+    n64 sx = x + kw + pengo;
+    kadi_paneli(sx, ky, kw, kh);
+    mw_kadi_kichwa(ui("Side bar"), ui("Full with labels, or a narrow rail"), sx + 22, ky + 22);
+    n64 pw = (kw - 44 - 16) / 2;
+    mw_picha_ya_pembeni(sx + 22, ky + 76, pw, 150, 0, mw_pembeni == 0);
+    mw_picha_ya_pembeni(sx + 22 + pw + 16, ky + 76, pw, 150, 1, mw_pembeni == 1);
+    bofya_ongeza(sx + 22, ky + 76, pw, 176, MW_PEMBENI, 0);
+    bofya_ongeza(sx + 22 + pw + 16, ky + 76, pw, 176, MW_PEMBENI, 1);
+    turubai_brashi(t, SURA_MAANDISHI, 255);
+    maandishi_chora(t, sura_kati, ui("Full"), sx + 22 + (pw - maandishi_upana(sura_kati, ui("Full"), 13)) / 2, ky + 236, 13);
+    maandishi_chora(t, sura_kati, ui("Rail"), sx + 38 + pw + (pw - maandishi_upana(sura_kati, ui("Rail"), 13)) / 2, ky + 236, 13);
+    mw_mstari_wa_swichi(ui("Show the Up next card"), sx + 22, ky + 286, kw - 44, mw_ujao == 1, MW_UJAO);
+    // Top bar
+    n64 tx = x + 2 * (kw + pengo);
+    kadi_paneli(tx, ky, kw, kh);
+    mw_kadi_kichwa(ui("Top bar"), ui("Pick up to four figures to watch"), tx + 22, ky + 22);
+    n64 cx = tx + 22;
+    n64 cy = ky + 80;
+    i = 0;
+    wakati (i < SKRINI_TK_IDADI) {
+        n8* l = skrini_tk_lebo(i);
+        n32 teule = 0;
+        n64 j = 0;
+        wakati (j < skrini_tk_idadi_teule) { kama (skrini_tk_teule[j] == i) { teule = 1; } j = j + 1; }
+        n64 lw = maandishi_upana(sura_kati, l, 12) + 28;
+        kama (cx + lw > tx + kw - 22) { cx = tx + 22; cy = cy + 42; }
+        kama (teule) {
+            turubai_brashi(t, fremu_changanya(SURA_PANELI, SURA_LAFUDHI, 50), 255);
+            turubai_mviringo(t, cx, cy, lw, 32, 16);
+            turubai_brashi(t, SURA_LAFUDHI, 255);
+            turubai_mpaka(t, cx, cy, lw, 32, 16);
+            turubai_brashi(t, SURA_MAANDISHI, 255);
+        } sivyo {
+            turubai_brashi(t, 2898786, 255);
+            turubai_mpaka(t, cx, cy, lw, 32, 16);
+            turubai_brashi(t, SURA_HAFIFU, 255);
+        }
+        maandishi_chora(t, sura_kati, l, cx + 14, cy + 8, 12);
+        bofya_ongeza(cx, cy, lw, 32, MW_TAKWIMU, i);
+        cx = cx + lw + 8;
+        i = i + 1;
+    }
+    mw_mstari_wa_swichi(ui("Trend under each figure"), tx + 22, ky + 286, kw - 44, mw_cheche == 1, MW_CHECHE);
+    // Motion
+    n64 my = ky + kh + pengo;
+    kadi_paneli(x, my, w, 150);
+    mw_kadi_kichwa(ui("Motion"), ui("Movement when pages and charts change"), x + 22, my + 22);
+    mw_mstari_wa_swichi(ui("Pages fade and rise into place"), x + 22, my + 76, w - 44, mw_mpito == 1, MW_MPITO);
+    mw_mstari_wa_swichi(ui("Charts grow as a page opens"), x + 22, my + 110, w - 44, mw_kuza == 1, MW_KUZA);
+}

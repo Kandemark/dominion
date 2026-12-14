@@ -1,0 +1,341 @@
+husisha { moduli/skrini/dawati.swa }
+husisha { moduli/onyesho/ingizo.swa }
+
+// amri.swa -- Ctrl K: tafuta chochote na ukifungue, kutoka skrini yoyote
+// (mockup 11b). Matokeo huja kwa makundi: kurasa, mataifa, maafisa wako,
+// makampuni, barua, na vitendo. Juu/chini husogeza, Enter hufungua,
+// Esc hufunga. Kubofya safu hufungua; kubofya nje hufunga.
+//
+// Ukurasa huu huchagua tu; programu (dominion.swa) hufanya kitendo kwa
+// amri_teule_aina / amri_teule_id.
+
+n64 AMRI_UKURASA = 0;
+n64 AMRI_TAIFA = 1;
+n64 AMRI_MTU = 2;
+n64 AMRI_KAMPUNI = 3;
+n64 AMRI_BARUA = 4;
+n64 AMRI_KITENDO = 5;
+n64 AMRI_MAKUNDI = 6;
+
+n64 AMRI_K_ENDELEA = 0;         // vitendo
+n64 AMRI_K_MAAMUZI = 1;
+n64 AMRI_K_MSHAURI = 2;
+n64 AMRI_K_WASIFU = 3;
+n64 AMRI_K_MIPANGILIO = 4;
+n64 AMRI_K_IDADI = 5;
+
+n64 AMRI_BOFYA = 470;           // hoja: safu
+n64 AMRI_JUU = 24;
+
+n64 amri_wazi = 0;
+Ingizo* amri_ingizo = 0;
+n64 amri_teule = 0;
+n64 amri_n = 0;
+n64* amri_aina = 0;
+n64* amri_id = 0;
+
+w0 amri_fungua() {
+    kama (amri_ingizo == 0) {
+        amri_ingizo = ingizo_mpya(64);
+        amri_aina = tenga(8 * AMRI_JUU);
+        amri_id = tenga(8 * AMRI_JUU);
+    }
+    ingizo_safisha(amri_ingizo);
+    amri_teule = 0;
+    amri_wazi = 1;
+}
+
+w0 amri_funga() { amri_wazi = 0; }
+
+n64 amri_ndogo(n64 c) { kama (c >= 65 && c <= 90) { rudisha c + 32; } rudisha c; }
+
+// Alama ya mfanano: 0 hakuna; 3 mwanzo wa jina; 2 mwanzo wa neno; 1 popote.
+n64 amri_linganisha(n8* jina, n8* swali) {
+    kama (jina == 0) { rudisha 0; }
+    kama (swali[0] == 0) { rudisha 1; }
+    n64 bora = 0;
+    n64 i = 0;
+    wakati (jina[i] != 0) {
+        n64 k = 0;
+        wakati (swali[k] != 0 && jina[i + k] != 0 && amri_ndogo(jina[i + k]) == amri_ndogo(swali[k])) { k = k + 1; }
+        kama (swali[k] == 0) {
+            n64 a = 1;
+            kama (i == 0) { a = 3; }
+            sivyo kama (jina[i - 1] == 32 || jina[i - 1] == 45) { a = 2; }
+            kama (a > bora) { bora = a; }
+        }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+n8* amri_kitendo_jina(n64 k) {
+    kama (k == AMRI_K_ENDELEA) { rudisha ui("Continue one week"); }
+    kama (k == AMRI_K_MAAMUZI) { rudisha ui("Review your decisions"); }
+    kama (k == AMRI_K_MSHAURI) { rudisha ui("Ask the adviser"); }
+    kama (k == AMRI_K_WASIFU) { rudisha ui("Open your profile"); }
+    rudisha ui("Open settings");
+}
+
+n8* amri_kundi_jina(n64 a) {
+    kama (a == AMRI_UKURASA) { rudisha ui("GO TO"); }
+    kama (a == AMRI_TAIFA) { rudisha ui("NATIONS"); }
+    kama (a == AMRI_MTU) { rudisha ui("YOUR OFFICIALS"); }
+    kama (a == AMRI_KAMPUNI) { rudisha ui("COMPANIES"); }
+    kama (a == AMRI_BARUA) { rudisha ui("LETTERS"); }
+    rudisha ui("DO");
+}
+
+n64 amri_kundi_rangi(n64 a) {
+    kama (a == AMRI_UKURASA) { rudisha SURA_BAHARI; }
+    kama (a == AMRI_MTU) { rudisha KADI_ZAMBARAU; }
+    kama (a == AMRI_KAMPUNI) { rudisha 6332390; }          // 609FE6
+    kama (a == AMRI_BARUA) { rudisha KADI_DHAHABU; }
+    rudisha SURA_LAFUDHI;
+}
+
+// Ongeza bora `juu` za kundi moja kwa mpangilio wa alama (3, 2, kisha 1).
+n64 amri_kundi(Mchezo* g, n64 aina, n64 n_vyote, n64 juu, n8* swali) {
+    n64 ongezwa = 0;
+    n64 alama = 3;
+    wakati (alama >= 1 && ongezwa < juu && amri_n < AMRI_JUU) {
+        n64 i = 0;
+        wakati (i < n_vyote && ongezwa < juu && amri_n < AMRI_JUU) {
+            n64 a = amri_linganisha(amri_jina(g, aina, i), swali);
+            kama (a == alama) {
+                amri_aina[amri_n] = aina;
+                amri_id[amri_n] = i;
+                amri_n = amri_n + 1;
+                ongezwa = ongezwa + 1;
+            }
+            i = i + 1;
+        }
+        alama = alama - 1;
+    }
+    rudisha ongezwa;
+}
+
+// Jina la kipengele i cha kundi (au 0 kisichoweza kuchaguliwa).
+n8* amri_jina(Mchezo* g, n64 aina, n64 i) {
+    kama (aina == AMRI_UKURASA) { rudisha skrini_nav_jina(i); }
+    kama (aina == AMRI_TAIFA) {
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), i);
+        kama (tn == 0) { rudisha 0; }
+        rudisha tn->jina;
+    }
+    kama (aina == AMRI_MTU) {
+        Wahusika* wh = skrini_mkutano_watu(g, mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji);
+        kama (wh == 0 || i == mkutano_ofisi) { rudisha 0; }
+        MhusikaWaDola* m = wahusika_pata(wh, i);
+        kama (m == 0) { rudisha 0; }
+        rudisha m->jina;
+    }
+    kama (aina == AMRI_KAMPUNI) {
+        Kampuni* c = soko_kampuni_pata(i);
+        kama (c == 0 || c->hai == 0) { rudisha 0; }
+        rudisha c->jina;
+    }
+    kama (aina == AMRI_BARUA) {
+        // za karibuni kwanza
+        Ujumbe* u = kikasha_pata(kikasha_idadi - 1 - i);
+        kama (u == 0) { rudisha 0; }
+        rudisha u->kichwa;
+    }
+    kama (aina == AMRI_KITENDO) {
+        kama (i == AMRI_K_MAAMUZI && maamuzi_kusanya(g->zamu_ya_sasa) == 0) { rudisha 0; }
+        rudisha amri_kitendo_jina(i);
+    }
+    rudisha 0;
+}
+
+// Alama bora ya kundi zima kwa swali hili.
+n64 amri_kundi_bora(Mchezo* g, n64 aina, n64 n_vyote, n8* swali) {
+    n64 bora = 0;
+    n64 i = 0;
+    wakati (i < n_vyote && bora < 3) {
+        n64 a = amri_linganisha(amri_jina(g, aina, i), swali);
+        kama (a > bora) { bora = a; }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+w0 amri_tafuta(Mchezo* g) {
+    amri_n = 0;
+    n8* s = amri_ingizo->maandishi;
+    kama (s[0] == 0) {
+        // bila swali: vitendo na kurasa zote
+        amri_kundi(g, AMRI_KITENDO, AMRI_K_IDADI, AMRI_K_IDADI, s);
+        amri_kundi(g, AMRI_UKURASA, SKRINI_NAV_IDADI, 8, s);
+    } sivyo {
+        // makundi yenye mfanano bora huja kwanza (mwanzo wa jina kabla ya katikati)
+        n64 n_vyote[6];
+        n64 juu[6];
+        n64 bora[6];
+        Wahusika* wh = skrini_mkutano_watu(g, mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji);
+        n_vyote[AMRI_UKURASA] = SKRINI_NAV_IDADI; juu[AMRI_UKURASA] = 3;
+        n_vyote[AMRI_TAIFA] = mchezo_pata_taifa(g)->idadi; juu[AMRI_TAIFA] = 4;
+        n_vyote[AMRI_MTU] = 0; juu[AMRI_MTU] = 4;
+        kama (wh != 0) { n_vyote[AMRI_MTU] = wh->idadi; }
+        n_vyote[AMRI_KAMPUNI] = soko_kampuni_idadi; juu[AMRI_KAMPUNI] = 3;
+        n_vyote[AMRI_BARUA] = kikasha_idadi; juu[AMRI_BARUA] = 3;
+        n_vyote[AMRI_KITENDO] = AMRI_K_IDADI; juu[AMRI_KITENDO] = 3;
+        n64 k = 0;
+        wakati (k < AMRI_MAKUNDI) { bora[k] = amri_kundi_bora(g, k, n_vyote[k], s); k = k + 1; }
+        n64 alama = 3;
+        wakati (alama >= 1) {
+            k = 0;
+            wakati (k < AMRI_MAKUNDI) {
+                kama (bora[k] == alama) { amri_kundi(g, k, n_vyote[k], juu[k], s); }
+                k = k + 1;
+            }
+            alama = alama - 1;
+        }
+    }
+    kama (amri_teule >= amri_n) { amri_teule = amri_n - 1; }
+    kama (amri_teule < 0) { amri_teule = 0; }
+}
+
+// Maelezo madogo ya safu: aina na hali halisi.
+w0 amri_maelezo(Mchezo* g, n64 aina, n64 i, n8* nje) {
+    nje[0] = 0;
+    n64 mimi = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+    kama (aina == AMRI_UKURASA) { nakili_mfuatano(nje, ui("Page")); }
+    kama (aina == AMRI_TAIFA) {
+        kama (i == mimi) { nakili_mfuatano(nje, ui("Your nation")); }
+        sivyo { mfuatano_umbiza(nje, 96, ui("Nation  ·  stability %d  ·  friendship %d"), hs_pata(i, HS_UTULIVU, 0), diplomasia_urafiki(i), 0, 0, 0, 0); }
+    }
+    kama (aina == AMRI_MTU) {
+        MhusikaWaDola* m = wahusika_pata(skrini_mkutano_watu(g, mimi), i);
+        mfuatano_umbiza(nje, 96, ui("%s  ·  standing %d"), m->cheo, m->msimamo, 0, 0, 0, 0);
+    }
+    kama (aina == AMRI_KAMPUNI) {
+        Kampuni* c = soko_kampuni_pata(i);
+        TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), c->taifa);
+        n8* nchi = "";
+        kama (tn != 0) { nchi = tn->jina; }
+        mfuatano_umbiza(nje, 96, "%s  ·  %s  ·  %s", c->tika, sekta_jina(c->sekta), nchi, 0, 0, 0);
+    }
+    kama (aina == AMRI_BARUA) {
+        Ujumbe* u = kikasha_pata(kikasha_idadi - 1 - i);
+        n8* hali_y = ui("read");
+        kama (u->umesomwa == 0) { hali_y = ui("unread"); }
+        kama (u->aina == UJUMBE_OMBI && u->jibu == 0) { hali_y = ui("needs your answer"); }
+        n8 tarehe[48];
+        tarehe_maandishi_mafupi(u->siku, tarehe, 48);
+        MhusikaWaDola* mt = wahusika_pata(skrini_mkutano_watu(g, mimi), u->mtumaji);
+        n8* kutoka = "";
+        kama (mt != 0) { kutoka = mt->jina; }
+        mfuatano_umbiza(nje, 96, ui("from %s  ·  %s  ·  %s"), kutoka, tarehe, hali_y, 0, 0, 0);
+    }
+    kama (aina == AMRI_KITENDO) {
+        kama (i == AMRI_K_ENDELEA) { nakili_mfuatano(nje, ui("Space")); }
+        kama (i == AMRI_K_MAAMUZI) { mfuatano_umbiza(nje, 96, ui("%d waiting"), maamuzi_kusanya(g->zamu_ya_sasa), 0, 0, 0, 0, 0); }
+        kama (i == AMRI_K_MSHAURI) { nakili_mfuatano(nje, ui("Inbox conversation")); }
+    }
+}
+
+w0 amri_chora(Mchezo* g, Turubai* t) {
+    sura_anzisha(t);
+    amri_tafuta(g);
+    n64 w = 800;
+    n64 x = (t->upana - w) / 2;
+    n64 y = 140;
+    n64 safu_h = 40;
+    // kimo: kichwa + makundi + safu + chini
+    n64 makundi = 0;
+    n64 i = 0;
+    wakati (i < amri_n) { kama (i == 0 || amri_aina[i] != amri_aina[i - 1]) { makundi = makundi + 1; } i = i + 1; }
+    n64 h = 64 + makundi * 28 + amri_n * safu_h + 16 + 40;
+    kama (amri_n == 0) { h = 64 + 60 + 40; }
+    kama (h > t->kimo - y - 40) { h = t->kimo - y - 40; }
+    // kubofya nje hufunga
+    bofya_ongeza(0, 0, t->upana, t->kimo, AMRI_BOFYA, 0 - 1);
+    kadi_dirisha(x, y, w, h);
+    bofya_ongeza(x, y, w, h, AMRI_BOFYA, 0 - 2);
+    // kichwa: ikoni ya kutafuta, maandishi, Esc
+    sura_ikoni(x + 34, y + 34, 26, SURA_ICON_SEARCH, SURA_HAFIFU, 255);
+    n8* s = amri_ingizo->maandishi;
+    n64 kx = x + 58;
+    kama (s[0] == 0) {
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, ui("Search nations, people, companies, letters, pages..."), kx + 8, y + 22, 18);
+    } sivyo {
+        turubai_brashi(t, SURA_MAANDISHI, 255);
+        maandishi_chora(t, sura_kawaida, s, kx, y + 22, 18);
+        kx = kx + maandishi_upana(sura_kawaida, s, 18);
+    }
+    turubai_brashi(t, SURA_LAFUDHI, 255);
+    turubai_jaza(t, kx + 2, y + 20, 2, 26);
+    kadi_kidonge("Esc", x + w - 58, y + 21, SURA_HAFIFU);
+    turubai_brashi(t, 2635360, 255);
+    turubai_jaza(t, x, y + 64, w, 1);
+    // matokeo
+    n64 ry = y + 72;
+    n64 chini_y = y + h - 40;
+    kama (amri_n == 0) {
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, ui("Nothing matches."), x + 24, ry + 20, 14);
+    }
+    n8 m[128];
+    i = 0;
+    wakati (i < amri_n && ry + safu_h <= chini_y) {
+        n64 aina = amri_aina[i];
+        kama (i == 0 || aina != amri_aina[i - 1]) {
+            turubai_brashi(t, SURA_HAFIFU, 255);
+            maandishi_chora(t, sura_kati, amri_kundi_jina(aina), x + 24, ry + 10, 10);
+            ry = ry + 28;
+        }
+        kama (i == amri_teule) {
+            turubai_brashi(t, 1714502, 255);              // 1A2946
+            turubai_mviringo(t, x + 10, ry, w - 20, safu_h - 4, 8);
+            turubai_brashi(t, fremu_changanya(1714502, SURA_LAFUDHI, 110), 255);
+            turubai_mpaka(t, x + 10, ry, w - 20, safu_h - 4, 8);
+            kadi_kidonge("Enter", x + w - 78, ry + 7, SURA_HAFIFU);
+        }
+        n64 id = amri_id[i];
+        kama (aina == AMRI_TAIFA) {
+            TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), id);
+            bendera_chora(t, id, tn->rangi, x + 24, ry + 9, 26, 18);
+        } sivyo {
+            n64 rangi = amri_kundi_rangi(aina);
+            turubai_brashi(t, kadi_fifia(rangi, 70), 255);
+            turubai_mviringo(t, x + 24, ry + 6, 24, 24, 6);
+            n8 herufi[2];
+            herufi[0] = amri_jina(g, aina, id)[0];
+            herufi[1] = 0;
+            turubai_brashi(t, rangi, 255);
+            maandishi_chora(t, sura_nene, herufi, x + 36 - maandishi_upana(sura_nene, herufi, 12) / 2, ry + 11, 12);
+        }
+        n8* jina = amri_jina(g, aina, id);
+        turubai_kata(t, x + 60, ry, w - 160, safu_h);
+        turubai_brashi(t, SURA_MAANDISHI, 255);
+        maandishi_chora(t, sura_kati, jina, x + 62, ry + 9, 14);
+        amri_maelezo(g, aina, id, m);
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, m, x + 76 + maandishi_upana(sura_kati, jina, 14), ry + 12, 11);
+        turubai_kata_yote(t);
+        bofya_ongeza(x + 10, ry, w - 20, safu_h - 4, AMRI_BOFYA, i);
+        ry = ry + safu_h;
+        i = i + 1;
+    }
+    // chini: maelekezo
+    turubai_brashi(t, 2635360, 255);
+    turubai_jaza(t, x, chini_y, w, 1);
+    turubai_brashi(t, SURA_HAFIFU, 255);
+    maandishi_chora(t, sura_kawaida, ui("Up/down to move  ·  Enter to open  ·  Esc to close"), x + 24, chini_y + 14, 11);
+    n8* kulia = ui("Ctrl K from any screen");
+    maandishi_chora(t, sura_kawaida, kulia, x + w - 24 - maandishi_upana(sura_kawaida, kulia, 11), chini_y + 14, 11);
+}
+
+// Kitufe ndani ya Ctrl K. Hurudisha 1 ikiwa mchezaji amechagua (Enter).
+n32 amri_kibodi(Mchezo* g, n64 msimbo, n64 juu) {
+    n64 r = ingizo_kibodi(amri_ingizo, msimbo, juu);
+    kama (r == INGIZO_ESC) { amri_funga(); rudisha 0; }
+    kama (r == INGIZO_IMEBADILIKA) { amri_teule = 0; rudisha 0; }
+    amri_tafuta(g);
+    kama (r == INGIZO_JUU && amri_teule > 0) { amri_teule = amri_teule - 1; }
+    kama ((r == INGIZO_CHINI || r == INGIZO_TAB) && amri_teule < amri_n - 1) { amri_teule = amri_teule + 1; }
+    kama (r == INGIZO_ENTER && amri_n > 0) { rudisha 1; }
+    rudisha 0;
+}

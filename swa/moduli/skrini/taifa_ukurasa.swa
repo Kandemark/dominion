@@ -1,3 +1,4 @@
+husisha { moduli/skrini/utamaduni.swa }
 husisha { moduli/skrini/kampuni.swa }
 husisha { moduli/utamaduni/harakati.swa }
 husisha { moduli/skrini/diplomasia.swa }
@@ -258,409 +259,656 @@ w0 np_taarifa(Mchezo* g, n8* taifa, n8* hatua, n8* jibu) {
 
 n64 np_rangi(Mchezo* g, n64 t) { rudisha dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t)->rangi; }
 
-// ---------- kuchora ----------
+// Maelezo mafupi ya hatua (mstari mmoja, chini ya jina lake).
+n8* np_maelezo_mafupi(n64 aina) {
+    kama (aina == NP_MJUMBE) { rudisha ui("warms relations a little"); }
+    kama (aina == UAMUZI_MSAADA) { rudisha ui("from your treasury; your choice alone"); }
+    kama (aina == UAMUZI_VIKWAZO) { rudisha ui("a year of restricted trade; your choice alone"); }
+    kama (aina == UAMUZI_VITA) { rudisha ui("your forces mobilise; confirm to proceed"); }
+    rudisha "";
+}
 
+// ---------- kuchora: lugha ya mabaraza ----------
+//
+// Ukurasa wa taifa huonyesha kitu chenyewe, kama mabaraza ya Politics:
+// watu na imani kama nukta (kila nukta ni sehemu ya watu), jeshi kama
+// picha za vikosi, bunge kama nusu-duara ya viti, historia ya pamoja kama
+// mstari wa wakati. Kila kipengele: kichwa kimoja, namba moja kuu yenye
+// rangi, maelezo mafupi hafifu. Majedwali hayapo; kila kadi hufungua
+// ukurasa wake.
+
+n64 NP_HAFIFU_ZAIDI = 7240852;     // maelezo ya tatu (0x6E7C94)
+
+// Kiungo cha maandishi (rangi ya lafudhi), si kitufe; hurudisha upana wake.
+n64 np_kiungo(n8* s, n64 x, n64 y, n64 kitendo, n64 hoja) {
+    n64 lw = maandishi_upana(sura_kati, s, 13);
+    sura_rangi(SURA_LAFUDHI);
+    sura_lebo_kati(s, x, y, 13);
+    bofya_ongeza(x - 4, y - 4, lw + 8, 24, kitendo, hoja);
+    rudisha lw;
+}
+
+// "+17" / "-12" / "0".
+w0 np_ishara(n8* nje, n64 v) {
+    kama (v > 0) { mfuatano_umbiza(nje, 16, "+%d", v, 0, 0, 0, 0, 0); rudisha; }
+    mfuatano_umbiza(nje, 16, "%d", v, 0, 0, 0, 0, 0);
+}
+
+// Gridi ya nukta: kundi k lina hisa[k] (jumla yoyote), rangi[k]; hujazwa safu wima kwa safu wima.
+w0 np_nukta(n64 x, n64 y, n64 wima, n64 safu, n64 r, n64 pengo, n64* hisa, n64* rangi, n64 n) {
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < n) { jumla = jumla + hisa[i]; i = i + 1; }
+    kama (jumla <= 0) { rudisha; }
+    n64 nukta = wima * safu;
+    n64 kundi = 0;
+    n64 limbikizo = hisa[0];
+    n64 mpaka = (limbikizo * nukta) / jumla;
+    n64 k = 0;
+    wakati (k < nukta) {
+        wakati (kundi < n - 1 && k >= mpaka) {
+            kundi = kundi + 1;
+            limbikizo = limbikizo + hisa[kundi];
+            mpaka = (limbikizo * nukta) / jumla;
+        }
+        turubai_brashi(sura_t, rangi[kundi], 255);
+        turubai_duara(sura_t, x + (k / safu) * pengo + r, y + (k % safu) * pengo + r, r);
+        k = k + 1;
+    }
+}
+
+// Kadi: uso, kichwa (sans 16), na bofya hufungua skrini yake.
+w0 np_kadi(n64 x, n64 y, n64 w, n64 h, n8* kichwa, n64 skrini) {
+    sura_paneli(x, y, w, h, 0);
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo(kichwa, x + 22, y + 16, 16);
+    kama (skrini >= 0) { bofya_ongeza(x, y, w, h, NP_SKRINI, skrini); }
+}
+
+// Chini ya kadi: namba kuu, maelezo, na dokezo.
+w0 np_kadi_chini(n64 x, n64 y, n64 h, n8* kubwa, n64 rangi, n8* maelezo, n8* dokezo) {
+    sura_rangi(rangi);
+    sura_lebo_nene(kubwa, x + 22, y + h - 112, 28);
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(maelezo, x + 22, y + h - 66, 13);
+    sura_rangi(NP_HAFIFU_ZAIDI);
+    sura_lebo(dokezo, x + 22, y + h - 40, 11);
+}
+
+// Makundi makubwa zaidi ya safu (hisa za TM_KAMILI): faharisi zao kwa ukubwa.
+n64 np_makubwa(n64* hisa, n64 n, n64* nje, n64 juu) {
+    n64 k = 0;
+    wakati (k < juu) {
+        n64 bora = 0 - 1;
+        n64 i = 0;
+        wakati (i < n) {
+            n32 tayari = 0;
+            n64 q = 0;
+            wakati (q < k) { kama (nje[q] == i) { tayari = 1; } q = q + 1; }
+            kama (tayari == 0 && hisa[i] > 0 && (bora < 0 || hisa[i] > hisa[bora])) { bora = i; }
+            i = i + 1;
+        }
+        kama (bora < 0) { rudisha k; }
+        nje[k] = bora;
+        k = k + 1;
+    }
+    rudisha k;
+}
+
+// Watu au imani kama nukta (aina 0 watu, 1 imani).
+w0 np_kadi_ya_nukta(Mchezo* g, n64 t, n64 mimi, n64 aina, n64 x, n64 y, n64 w, n64 h) {
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(mchezo_pata_taifa(g), t);
+    n64* safu = 0;
+    n64 n = 0;
+    kama (tm_jamii != 0 && t < tm_mataifa) {
+        kama (aina == 0) { safu = &tm_jamii[t * TM_JAMII]; n = TM_JAMII; }
+        sivyo { safu = &tm_imani[t * TM_IMANI]; n = TM_IMANI; }
+    }
+    n8* kichwa = ui("Its people");
+    kama (aina == 0 && t == mimi) { kichwa = ui("Your people"); }
+    kama (aina == 1 && t == mimi) { kichwa = ui("Your people's faith"); }
+    kama (aina == 1 && t != mimi) { kichwa = ui("Their faith"); }
+    np_kadi(x, y, w, h, kichwa, 5);
+    kama (safu == 0) { rudisha; }
+    n64 juu[4];
+    n64 k = np_makubwa(safu, n, juu, 4);
+    n64 hisa[5];
+    n64 rangi[5];
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < k) { hisa[i] = safu[juu[i]]; rangi[i] = cu_rangi(i); jumla = jumla + hisa[i]; i = i + 1; }
+    hisa[k] = TM_KAMILI - jumla;
+    kama (hisa[k] < 0) { hisa[k] = 0; }
+    rangi[k] = SURA_HAFIFU;
+    n64 wima = (w - 44) / 16;
+    np_nukta(x + 24, y + 54, wima, 7, 5, 16, hisa, rangi, k + 1);
+    n64 vikundi = 0;
+    i = 0;
+    wakati (i < n) { kama (safu[i] >= 1000) { vikundi = vikundi + 1; } i = i + 1; }
+    n8 jina[64];
+    n8 kubwa[64];
+    n8 maelezo[160];
+    n8 dokezo[160];
+    kama (k == 0) { rudisha; }
+    kama (aina == 0) {
+        tm_jina_la_jamii(juu[0], jina, 64);
+        sura_namba_fupi(kubwa, tn->idadi_ya_watu);
+        mfuatano_umbiza(maelezo, 160, ui("%d peoples  ·  %s %d%%"), vikundi, jina, safu[juu[0]] / 1000, 0, 0, 0);
+        n8 kila[32];
+        sura_namba_fupi(kila, tn->idadi_ya_watu / (wima * 7) + 1);
+        mfuatano_umbiza(dokezo, 160, ui("each dot is %s people"), kila, 0, 0, 0, 0, 0);
+        np_kadi_chini(x, y, h, kubwa, SURA_MAANDISHI, maelezo, dokezo);
+        rudisha;
+    }
+    n64 f = juu[0];
+    tm_jina_la_imani(f, kubwa, 64);
+    kama (f < TM_BILA_IMANI && hati_historia_kanisa != 0 && t < HATI_MATAIFA_JUU && hati_historia_kanisa[t] > 0 && hati_historia_imani[t] == f) {
+        mfuatano_umbiza(maelezo, 160, ui("established %d  ·  %d%% of the people"), hati_historia_kanisa[t], safu[f] / 1000, 0, 0, 0, 0);
+    } sivyo { mfuatano_umbiza(maelezo, 160, ui("%d%% of the people  ·  %d faiths"), safu[f] / 1000, vikundi, 0, 0, 0, 0); }
+    dokezo[0] = 0;
+    kama (f < TM_BILA_IMANI) {
+        n8 s0[64];
+        n8 s1[64];
+        vt_shule(f, 0, s0, 64);
+        vt_shule(f, 1, s1, 64);
+        n64 h0 = vt_shule_hisa(f);
+        mfuatano_umbiza(dokezo, 160, ui("%s %d%%, %s %d%%"), s0, h0, s1, 100 - h0, 0, 0);
+    }
+    np_kadi_chini(x, y, h, kubwa, cu_rangi(0), maelezo, dokezo);
+}
+
+// Uchumi: mstari wa pato wa miaka miwili.
+w0 np_kadi_uchumi(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+    n8* kichwa = ui("Its economy");
+    kama (t == mimi) { kichwa = ui("Your economy"); }
+    np_kadi(x, y, w, h, kichwa, 1);
+    n64 v[104];
+    n64 n = hs_mfululizo(t, HS_PATO, 104, v);
+    n64 gx = x + 24;
+    n64 gw = w - 48;
+    n64 gy = y + 56;
+    n64 gh = 108;
+    kama (n >= 2) {
+        n64 chini = v[0];
+        n64 juu = v[0];
+        n64 i = 0;
+        wakati (i < n) { kama (v[i] < chini) { chini = v[i]; } kama (v[i] > juu) { juu = v[i]; } i = i + 1; }
+        kama (juu == chini) { juu = chini + 1; }
+        // eneo chini ya mstari
+        n64 px = 0;
+        wakati (px < gw) {
+            n64 j = (px * (n - 1)) / gw;
+            n64 py = gy + gh - ((v[j] - chini) * gh) / (juu - chini);
+            turubai_brashi(sura_t, SURA_BAHARI, 40);
+            turubai_jaza(sura_t, gx + px, py, 1, gy + gh - py);
+            px = px + 1;
+        }
+        turubai_brashi(sura_t, SURA_BAHARI, 255);
+        i = 1;
+        wakati (i < n) {
+            n64 x0 = gx + ((i - 1) * gw) / (n - 1);
+            n64 x1 = gx + (i * gw) / (n - 1);
+            n64 y0 = gy + gh - ((v[i - 1] - chini) * gh) / (juu - chini);
+            n64 y1 = gy + gh - ((v[i] - chini) * gh) / (juu - chini);
+            turubai_mstari(sura_t, x0, y0, x1, y1, 400);
+            i = i + 1;
+        }
+    }
+    n8 kubwa[64];
+    sura_namba_fupi(kubwa, skrini_pato_la_taifa(tn));
+    n8 nafasi[32];
+    sura_namba(nafasi, skrini_nafasi_ya_taifa(tm, t));
+    n8 kwa_mtu[32];
+    n64 watu = tn->idadi_ya_watu;
+    kama (watu < 1) { watu = 1; }
+    sura_namba(kwa_mtu, skrini_pato_la_taifa(tn) / watu);
+    n8 maelezo[160];
+    mfuatano_umbiza(maelezo, 160, ui("%s of %d  ·  %s a head"), nafasi, tm->idadi, kwa_mtu, 0, 0, 0);
+    np_kadi_chini(x, y, h, kubwa, SURA_MAANDISHI, maelezo, ui("GDP, last two years"));
+}
+
+// Jeshi: picha za vikosi kwa aina; kila picha ni askari `kipimo`.
+w0 np_kadi_jeshi(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    n8* kichwa = ui("Its army");
+    kama (t == mimi) { kichwa = ui("Your army"); }
+    np_kadi(x, y, w, h, kichwa, 3);
+    kama (vk_jumla == 0 || t >= vk_mataifa) { rudisha; }
+    n64 jumla = vk_jumla[t];
+    n64 yangu = vk_jumla[mimi];
+    n64 kwa_safu = (w - 44) / 36;
+    n64 nafasi = kwa_safu * 3;
+    n64 kubwa_zaidi = jumla;
+    kama (yangu > kubwa_zaidi) { kubwa_zaidi = yangu; }
+    // kipimo kizuri: 1, 2, 5 x 10^k
+    n64 kipimo = 1000;
+    n64 hatua = 0;
+    wakati (kubwa_zaidi / kipimo > nafasi && hatua < 30) {
+        kama (hatua % 3 == 0) { kipimo = kipimo * 2; }
+        kama (hatua % 3 == 1) { kipimo = (kipimo * 5) / 2; }
+        kama (hatua % 3 == 2) { kipimo = kipimo * 2; }
+        hatua = hatua + 1;
+    }
+    n64 k = 0;
+    n64 a = 0;
+    wakati (a < VK_AINA) {
+        n64 idadi = (vk_aina_watu[t * VK_AINA + a] + kipimo / 2) / kipimo;
+        n64 q = 0;
+        wakati (q < idadi && k < nafasi) {
+            n64 cx = x + 38 + (k % kwa_safu) * 36;
+            n64 cy = y + 66 + (k / kwa_safu) * 36;
+            js_ishara(a, cx, cy, js_rangi_ya_aina(a), SURA_PANELI);
+            k = k + 1;
+            q = q + 1;
+        }
+        a = a + 1;
+    }
+    kama (t != mimi) {
+        n8 yg[32];
+        sura_namba(yg, yangu);
+        n8 ys[64];
+        mfuatano_umbiza(ys, 64, ui("yours: %s"), yg, 0, 0, 0, 0, 0);
+        n64 safu_zilizotumika = 1;
+        kama (k > 0) { safu_zilizotumika = (k - 1) / kwa_safu + 1; }
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ys, x + 24, y + 66 + safu_zilizotumika * 36 + 2, 12);
+    }
+    n8 kubwa[64];
+    sura_namba(kubwa, jumla);
+    n8 maelezo[160];
+    kama (t == mimi) {
+        n8 uh[64];
+        nakili_mfuatano(uh, vk_jina_la_uhamasishaji(vk_uhamasishaji[t]));
+        mfuatano_umbiza(maelezo, 160, ui("soldiers  ·  %s"), uh, 0, 0, 0, 0, 0);
+    } sivyo {
+        n64 uwiano = 0;
+        kama (yangu > 0) { uwiano = (jumla * 100) / yangu; }
+        mfuatano_umbiza(maelezo, 160, ui("%d%% of your army"), uwiano, 0, 0, 0, 0, 0);
+    }
+    n8 kp[32];
+    sura_namba(kp, kipimo);
+    n8 dokezo[160];
+    mfuatano_umbiza(dokezo, 160, ui("each figure is %s soldiers"), kp, 0, 0, 0, 0, 0);
+    np_kadi_chini(x, y, h, kubwa, SURA_MAANDISHI, maelezo, dokezo);
+}
+
+// Kichwa: jina kubwa, maelezo mafupi, na jinsi wanavyokuona.
 w0 np_kichwa(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w) {
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
     Dola* d = skrini_siasa_dola(g, t);
-    n64 h = 86;
-    turubai_brashi(sura_t, SURA_PANELI, 255);
-    turubai_mviringo(sura_t, x, y, w, h, 8);
+    n64 h = 112;
+    sura_paneli(x, y, w, h, 0);
     turubai_brashi(sura_t, np_rangi(g, t), 255);
-    turubai_mviringo(sura_t, x + 16, y + 18, 58, 40, 5);
+    turubai_mviringo(sura_t, x + 22, y + 28, 72, 54, 6);
     sura_rangi(SURA_MAANDISHI);
-    sura_lebo_nene(tn->jina, x + 92, y + 12, 24);
-    n8 m[240];
+    sura_lebo_nene(tn->jina, x + 116, y + 14, 34);
+    // aina ya utawala · mkuu wa dola · asili
+    n8 mkuu[96];
+    mkuu[0] = 0;
+    Wahusika* wh = skrini_mkutano_watu(g, t);
+    kama (d != 0 && wh != 0 && wh->idadi > 0) {
+        MhusikaWaDola* m = wahusika_pata(wh, 0);
+        kama (m != 0) { mfuatano_umbiza(mkuu, 96, "%s %s", ui(d->mkuu_wa_dola), m->jina, 0, 0, 0, 0); }
+    }
+    n8 asili[160];
+    asili[0] = 0;
+    kama (hati_historia_mwanzo != 0 && t < HATI_MATAIFA_JUU) {
+        n64 mz = ht_mzazi_wa(t);
+        // uhuru kutoka historia (ramani au utawala wa jirani kwenye historia yake)
+        kama (mz < 0) {
+            ht_jenga(g, t);
+            n64 hi = 0;
+            wakati (hi < ht_idadi) { kama (ht_aina[hi] == HT_UHURU) { mz = ht_a[hi]; } hi = hi + 1; }
+        }
+        kama (mz >= 0) { mfuatano_umbiza(asili, 160, ui("founded %d, independent from %s"), hati_historia_mwanzo[t], ht_jina_la_taifa(g, mz), 0, 0, 0, 0); }
+        sivyo { mfuatano_umbiza(asili, 160, ui("founded %d"), hati_historia_mwanzo[t], 0, 0, 0, 0, 0); }
+    }
+    n8 m2[400];
     n8* aina = "-";
-    n8* mkuu = "-";
-    kama (d != 0) { aina = dola_aina_jina(d->aina); kama (d->mkuu_wa_dola != 0) { mkuu = d->mkuu_wa_dola; } }
-    n8 nafasi[32];
-    sura_namba(nafasi, skrini_nafasi_ya_taifa(tm, t));
-    n8 watu[32];
-    sura_namba_fupi(watu, tn->idadi_ya_watu);
-    mfuatano_umbiza(m, 240, ui("%s  ·  head of state: %s  ·  %s of %d by GDP  ·  %s people"), aina, mkuu, nafasi, tm->idadi, watu, 0);
+    kama (d != 0) { aina = ui(dola_aina_jina(d->aina)); }
+    mfuatano_umbiza(m2, 400, "%s  ·  %s  ·  %s", aina, mkuu, asili, 0, 0, 0);
     sura_rangi(SURA_HAFIFU);
-    sura_lebo(m, x + 94, y + 48, 11);
-    // uhusiano nawe
+    sura_lebo(m2, x + 118, y + 66, 14);
+    // kulia
+    n64 rw = 360;
+    n64 rx = x + w - rw - 70;
     kama (t != mimi) {
-        n64 rangi = 0;
-        n8* uh = dp_uhusiano(g, mimi, t, &rangi);
-        n8 b[96];
-        mfuatano_umbiza(b, 96, ui("RELATIONS: %s  ·  %d"), uh, diplomasia_urafiki(t), 0, 0, 0, 0);
-        n64 bw = maandishi_upana(sura_mono_nene, b, 12) + 28;
-        turubai_brashi(sura_t, rangi, 60);
-        turubai_mviringo(sura_t, x + w - bw - 16, y + 14, bw, 30, 6);
-        kt_nene(b, x + w - bw - 2, y + 22, 12, rangi);
+        n64 ur = diplomasia_urafiki(t);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo_nene(ui("HOW THEY SEE YOU"), rx, y + 18, 11);
+        n64 ry = y + 50;
+        turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+        turubai_mviringo(sura_t, rx, ry, rw, 8, 4);
+        n64 kati = rx + rw / 2;
+        n64 mx = kati + ((rw / 2) * ur) / 100;
+        n64 rangi = SURA_CHANYA;
+        kama (ur < 0) { rangi = SURA_HASI; }
+        turubai_brashi(sura_t, rangi, 255);
+        kama (ur >= 0) { turubai_mviringo(sura_t, kati, ry, mx - kati + 1, 8, 4); } sivyo { turubai_mviringo(sura_t, mx, ry, kati - mx + 1, 8, 4); }
+        turubai_brashi(sura_t, 16777215, 60);
+        turubai_jaza(sura_t, kati, ry - 5, 1, 18);
+        turubai_brashi(sura_t, SURA_MAANDISHI, 255);
+        turubai_duara(sura_t, mx, ry + 4, 8);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ui("hostile"), rx, ry + 18, 11);
+        sura_lebo_kulia(ui("friendly"), rx + rw, ry + 18, 11);
+        n8 v[16];
+        np_ishara(v, ur);
+        sura_rangi(rangi);
+        sura_lebo_nene(v, rx + rw + 16, y + 34, 26);
+        // lebo hufuata namba (urafiki pamoja na kumbukumbu); vita juu ya yote
+        n8* uh = ui("Neutral");
+        n64 rr = SURA_HAFIFU;
+        kama (ur >= 20) { uh = ui("Friendly"); rr = SURA_CHANYA; }
+        kama (ur <= 0 - 20) { uh = ui("Hostile"); rr = SURA_HASI; }
+        kama (np_vitani(mimi, t)) { uh = ui("War"); rr = SURA_HASI; }
+        sura_rangi(rr);
+        sura_lebo(uh, rx + rw + 18, y + 70, 12);
     } sivyo {
-        kt_maandishi_kulia(ui("YOUR NATION"), x + w - 20, y + 22, 12, SURA_LAFUDHI);
-    }
-    // viungo vya kurasa zao
-    n64 bx = x + w - 16;
-    n64 q = 5;
-    wakati (q >= 0) {
-        n8* lebo = ui("ECONOMY");
-        n64 sk = 1;
-        kama (q == 1) { lebo = ui("POLITICS"); sk = 2; }
-        kama (q == 2) { lebo = ui("MILITARY"); sk = 3; }
-        kama (q == 3) { lebo = ui("CULTURE"); sk = 5; }
-        kama (q == 4) { lebo = ui("TECHNOLOGY"); sk = 6; }
-        kama (q == 5) { lebo = ui("CONSTITUTION"); sk = 14; }
-        bx = bx - maandishi_upana(sura_mono_nene, lebo, 11) - 18;
-        kt_kitufe(lebo, bx, y + 52, 0, NP_SKRINI, sk);
-        bx = bx - 6;
-        q = q - 1;
+        sura_rangi(SURA_LAFUDHI);
+        sura_lebo_nene(ui("YOUR NATION"), rx + rw - 40, y + 22, 13);
+        ht_jenga(g, t);
+        n8 kb[64];
+        mfuatano_umbiza(kb, 64, ui("Your chronicle, %d entries  >"), ht_idadi, 0, 0, 0, 0, 0);
+        np_kiungo(kb, x + w - 22 - maandishi_upana(sura_kati, kb, 13), y + 64, NP_HISTORIA, 1);
     }
 }
 
-w0 np_vigae(Mchezo* g, n64 t, n64 x, n64 y, n64 w) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, t);
+// Bunge lao: baraza kuu kama nusu-duara (lugha ile ile ya Politics) na vyama.
+w0 np_bunge(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
     Dola* d = skrini_siasa_dola(g, t);
-    n64 p = 9;
-    n64 kw = (w - 6 * p) / 7;
-    n64 h = 80;
-    n8 a[48];
-    n8 m[120];
-    n64 pato = skrini_pato_la_taifa(tn);
-    n64 q = 0;
-    wakati (q < 7) {
-        n8* lebo = "";
-        m[0] = 0;
-        kama (q == 0) { lebo = ui("GDP"); sura_namba_fupi(a, pato); mfuatano_umbiza(m, 120, ui("rank %d of %d"), skrini_nafasi_ya_taifa(tm, t), tm->idadi, 0, 0, 0, 0); }
-        kama (q == 1) { lebo = ui("GDP PER HEAD"); n64 k = 0; kama (tn->idadi_ya_watu > 0) { k = pato / tn->idadi_ya_watu; } sura_namba(a, k); }
-        kama (q == 2) { lebo = ui("POPULATION"); sura_namba_fupi(a, tn->idadi_ya_watu); }
-        kama (q == 3) { lebo = ui("STABILITY"); n64 v = 0; kama (d != 0) { v = d->utulivu; } sura_namba(a, v); }
-        kama (q == 4) { lebo = ui("LEGITIMACY"); n64 v = 0; kama (d != 0) { v = d->uhalali; } sura_namba(a, v); }
-        kama (q == 5) { lebo = ui("TREASURY"); n64 v = 0; kama (d != 0) { v = d->hazina; } sura_namba(a, v); }
-        kama (q == 6) { lebo = ui("ARMY"); sura_namba_fupi(a, vk_jumla_ya(t)); }
-        kt_kigae_maneno(x + q * (kw + p), y, kw, h, lebo, a, m, 0);
-        q = q + 1;
+    n8* kichwa = ui("THEIR PARLIAMENT");
+    kama (t == mimi) { kichwa = ui("YOUR PARLIAMENT"); }
+    sura_paneli(x, y, w, h, kichwa);
+    bofya_ongeza(x, y, w, h, NP_SKRINI, 2);
+    kama (d == 0) { rudisha; }
+    kama (d->mabaraza == 0) {
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(ui("No legislature"), x + 24, y + 48, 16);
+        sura_rangi(SURA_HAFIFU);
+        skrini_mkutano_aya(ui("Power rests with the head of state, who rules by decree."), x + 24, y + 76, w - 48, 13, y + 120);
+        rudisha;
+    }
+    // baraza linalochaguliwa lenye viti vingi, au lenye viti vingi
+    n64 b = 0;
+    n64 i = 0;
+    wakati (i < d->mabaraza && i < 4) {
+        n32 bora_ni_kura = d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA;
+        n32 hili_ni_kura = d->baraza_uteuzi[i] == UTEUZI_KUCHAGULIWA;
+        kama ((hili_ni_kura && bora_ni_kura == 0) || (hili_ni_kura == bora_ni_kura && d->baraza_viti[i] > d->baraza_viti[b])) { b = i; }
+        i = i + 1;
+    }
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo(d->baraza_jina[b], x + 24, y + 42, 16);
+    n64 viti[8];
+    n64 rangi[8];
+    n64 uwazi[8];
+    n64 n = skrini_siasa_viti_vya_baraza(d, b, viti, rangi, uwazi);
+    n64 safu = 2 + turubai_kipeuo(d->baraza_viti[b]) / 4;
+    kama (safu > 8) { safu = 8; }
+    n64 hh = 210;
+    kama (n > 0) { sura_bunge_aina(d->baraza_kukaa[b], x + 60, y + 72, w - 120, hh, safu, viti, rangi, uwazi, n, dola_viti_vya_serikali(d, b)); }
+    n64 yy = y + 72 + hh + 12;
+    n8 m1[32];
+    n8 m2[32];
+    n8 s[160];
+    sura_namba(m1, d->baraza_viti[b]);
+    mfuatano_umbiza(s, 160, ui("%s seats"), m1, 0, 0, 0, 0, 0);
+    sura_rangi(SURA_MAANDISHI);
+    sura_lebo(s, x + 24, yy, 15);
+    n64 vs = dola_viti_vya_serikali(d, b);
+    sura_namba(m1, vs);
+    sura_asilimia(m2, (vs * 10000) / (d->baraza_viti[b] + 1), 0);
+    mfuatano_umbiza(s, 160, "%s · %s", m1, m2, 0, 0, 0, 0);
+    kama (vs * 2 > d->baraza_viti[b]) { sura_rangi(SURA_CHANYA); } sivyo { sura_rangi(SURA_HASI); }
+    sura_lebo_nene(s, x + w - 24 - maandishi_upana(sura_nene, s, 15), yy, 15);
+    yy = yy + 24;
+    n64 uj = uchaguzi_ujao(d, t, g->zamu_ya_sasa);
+    kama (d->baraza_uteuzi[b] == UTEUZI_KUCHAGULIWA && uj > 0) {
+        mfuatano_umbiza(s, 160, ui("%s  ·  next election %s %d"), dola_uteuzi_jina(d->baraza_uteuzi[b]), tarehe_jina_la_mwezi(uj % 100), uj / 100, 0, 0, 0);
+    } sivyo { nakili_mfuatano(s, dola_uteuzi_jina(d->baraza_uteuzi[b])); }
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(s, x + 24, yy, 12);
+    yy = yy + 34;
+    // vyama
+    n64 c = 0;
+    wakati (c < d->vyama && yy + 26 < y + h - 8) {
+        turubai_brashi(sura_t, itikadi_rangi(d->chama_itikadi[c]), 255);
+        turubai_duara(sura_t, x + 31, yy + 9, 6);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(d->chama_jina[c], x + 46, yy, 14);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ui(itikadi_jina(d->chama_itikadi[c])), x + (w * 46) / 100, yy + 1, 13);
+        sura_namba(m1, d->viti[b * DOLA_VYAMA_JUU + c]);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo_nene(m1, x + (w * 72) / 100, yy, 14);
+        kama (d->chama_serikalini[c]) { sura_rangi(SURA_CHANYA); sura_lebo(ui("governs"), x + (w * 82) / 100, yy + 1, 12); }
+        sivyo { sura_rangi(SURA_HAFIFU); sura_lebo(ui("opposition"), x + (w * 82) / 100, yy + 1, 12); }
+        yy = yy + 30;
+        c = c + 1;
     }
 }
 
-// Uhusiano: urafiki, biashara, makubaliano yaliyopo, migogoro na historia.
-w0 np_uhusiano(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    TaifaNchi* wewe = dunia_taifa_mfumo_pata_kwa_faharisi(tm, mimi);
-    n8 k[120];
-    mfuatano_umbiza(k, 120, ui("RELATIONS WITH %s"), wewe->jina, 0, 0, 0, 0, 0);
-    sura_paneli(x, y, w, h, k);
-    kama (t == mimi) { np_marafiki(g, mimi, x, y, w, h); rudisha; }
-    // urafiki -100..100
-    n64 ur = diplomasia_urafiki(t);
-    n64 bx = x + 16;
-    n64 bw = w - 32;
-    n64 by = y + 44;
-    turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
-    turubai_mviringo(sura_t, bx, by, bw, 8, 4);
-    turubai_brashi(sura_t, 16777215, 60);
-    turubai_jaza(sura_t, bx + bw / 2, by - 2, 1, 12);
-    turubai_brashi(sura_t, kt_rangi_ya_badiliko(ur), 255);
-    kama (ur >= 0) { turubai_mviringo(sura_t, bx + bw / 2, by, (bw / 2 * ur) / 100 + 1, 8, 4); }
-    sivyo { turubai_mviringo(sura_t, bx + bw / 2 + (bw / 2 * ur) / 100, by, (bw / 2 * (0 - ur)) / 100 + 1, 8, 4); }
-    kt_maandishi(ui("hostile"), bx, by + 14, 9, SURA_HAFIFU);
-    kt_maandishi_kulia(ui("friendly"), bx + bw, by + 14, 9, SURA_HAFIFU);
-    n8 m[160];
-    n64 yy = by + 38;
-    n64 rangi = 0;
-    n8* uh = dp_uhusiano(g, mimi, t, &rangi);
-    kt_thamani(ui("Standing"), uh, x + 16, yy, w - 32, rangi);
-    yy = yy + 22;
-    mfuatano_umbiza(m, 160, ui("%d million a week"), diplomasia_biashara(t), 0, 0, 0, 0, 0);
-    kt_thamani(ui("Trade"), m, x + 16, yy, w - 32, SURA_MAANDISHI);
-    yy = yy + 22;
-    n64 itikadi = np_umbali_wa_itikadi(skrini_siasa_dola(g, mimi), skrini_siasa_dola(g, t));
-    mfuatano_umbiza(m, 160, "%d / 100", itikadi, 0, 0, 0, 0, 0);
-    kt_thamani(ui("Distance between your politics"), m, x + 16, yy, w - 32, SURA_MAANDISHI);
-    yy = yy + 22;
-    n8* mg = ui("none");
-    kama (diplomasia_mgogoro(mimi, t)) { mg = ui("disputed border"); }
-    kt_thamani(ui("Border"), mg, x + 16, yy, w - 32, SURA_MAANDISHI);
-    yy = yy + 22;
-    n8* hs = diplomasia_historia(mimi, t);
-    kama (hs != 0 && hs[0] != 0) { kt_thamani(ui("History"), hs, x + 16, yy, w - 32, SURA_MAANDISHI); yy = yy + 22; }
-    // kumbukumbu ya historia ya pamoja na madai
-    n64 km = dp_kumbukumbu_ya(t);
-    kama (km != 0) {
-        mfuatano_umbiza(m, 160, "%+d", km, 0, 0, 0, 0, 0);
-        kt_thamani(ui("Memory of the past"), m, x + 16, yy, w - 32, kt_rangi_ya_badiliko(km));
-        yy = yy + 22;
+// Je, tukio la historia ya mchezaji linamhusu taifa t? (vita, ndoa, mipaka, utawala)
+n32 np_ni_la_pamoja(n64 i, n64 t) {
+    n64 a = ht_aina[i];
+    kama (a == HT_AMANI || a == HT_NDOA || a == HT_MPAKA || a == HT_CHINI_YA || a == HT_UHURU) { kama (ht_a[i] == t) { rudisha 1; } rudisha 0; }
+    kama (a == HT_KOLONI || a == HT_UTEKAJI || a == HT_ENEO_HURU) { kama (ht_b[i] == t) { rudisha 1; } rudisha 0; }
+    rudisha 0;
+}
+
+// Kati yenu: miaka ya historia ya pamoja kwenye mstari, matukio makuu, kumbukumbu na madai.
+w0 np_kati_yenu(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("BETWEEN YOU"));
+    n64 S = ht_mwaka_wa_mwanzo();
+    n64 kwanza = S - 300;
+    n64 idadi = 0;
+    n64 tawala_kuanza = 0;
+    n64 tawala_kuisha = 0;
+    n32 sisi_tuliwatawala = 0;
+    // historia yao: walipokuwa chini yako na walipopata uhuru kutoka kwako
+    n64 uhuru_wao = 0;
+    n8 uhuru_maandishi[400];
+    uhuru_maandishi[0] = 0;
+    ht_jenga(g, t);
+    n64 i = 0;
+    wakati (i < ht_idadi) {
+        n64 a0 = ht_aina[i];
+        kama (a0 == HT_CHINI_YA && ht_a[i] == mimi) { tawala_kuanza = ht_mwaka[i]; sisi_tuliwatawala = 1; idadi = idadi + 1; }
+        kama ((a0 == HT_KOLONI || a0 == HT_UTEKAJI) && ht_c[i] == 1 && ht_b[i] == mimi) { tawala_kuanza = ht_mwaka[i]; sisi_tuliwatawala = 1; idadi = idadi + 1; }
+        kama (a0 == HT_UHURU && ht_a[i] == mimi) {
+            tawala_kuisha = ht_mwaka[i];
+            uhuru_wao = ht_mwaka[i];
+            ht_tukio_maandishi(g, t, i, uhuru_maandishi, 400);
+            idadi = idadi + 1;
+        }
+        i = i + 1;
     }
+    kama (tawala_kuanza > 0 && tawala_kuanza < kwanza) { kwanza = tawala_kuanza - 20; }
+    ht_jenga(g, mimi);
+    i = 0;
+    wakati (i < ht_idadi) {
+        kama (np_ni_la_pamoja(i, t)) {
+            idadi = idadi + 1;
+            kama (ht_mwaka[i] < kwanza) { kwanza = ht_mwaka[i] - 20; }
+            n64 a = ht_aina[i];
+            kama (a == HT_CHINI_YA || ((a == HT_KOLONI || a == HT_UTEKAJI) && ht_c[i] == 1)) { tawala_kuanza = ht_mwaka[i]; }
+            kama (a == HT_UHURU) { tawala_kuisha = ht_mwaka[i]; }
+            kama ((a == HT_KOLONI || a == HT_UTEKAJI) && ht_c[i] == 0) { tawala_kuanza = ht_mwaka[i]; sisi_tuliwatawala = 1; }
+            kama (a == HT_ENEO_HURU) { tawala_kuisha = ht_mwaka[i]; }
+        }
+        i = i + 1;
+    }
+    sura_rangi(SURA_MAANDISHI);
+    n8 s[400];
+    mfuatano_umbiza(s, 400, ui("%d years of shared history"), S - kwanza, 0, 0, 0, 0, 0);
+    kama (idadi == 0) { nakili_mfuatano(s, ui("No shared history")); }
+    sura_lebo(s, x + 24, y + 42, 16);
+    // mstari wa wakati
+    n64 lx = x + 30;
+    n64 lw = w - 60;
+    n64 ly = y + 104;
+    turubai_brashi(sura_t, SURA_MPAKA, 255);
+    turubai_jaza(sura_t, lx, ly - 1, lw, 3);
+    kama (tawala_kuanza > 0 && tawala_kuisha > tawala_kuanza) {
+        n64 ax = lx + ((tawala_kuanza - kwanza) * lw) / (S - kwanza);
+        n64 bx = lx + ((tawala_kuisha - kwanza) * lw) / (S - kwanza);
+        turubai_brashi(sura_t, 7884890, 255);
+        turubai_mviringo(sura_t, ax, ly - 6, bx - ax + 1, 13, 6);
+        sura_rangi(13146272);
+        kama (sisi_tuliwatawala) { sura_lebo(ui("under your rule"), ax, ly - 30, 11); } sivyo { sura_lebo(ui("under their rule"), ax, ly - 30, 11); }
+    }
+    n64 karne = (kwanza / 100 + 1) * 100;
+    wakati (karne < S) {
+        n64 kx = lx + ((karne - kwanza) * lw) / (S - kwanza);
+        n8 ky[16];
+        mfuatano_umbiza(ky, 16, "%d", karne, 0, 0, 0, 0, 0);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(ky, kx - 14, ly + 14, 11);
+        karne = karne + 100;
+    }
+    i = 0;
+    wakati (i < ht_idadi) {
+        kama (np_ni_la_pamoja(i, t)) {
+            n64 a = ht_aina[i];
+            n64 rangi = SURA_LAFUDHI;
+            kama (a == HT_AMANI || a == HT_UTEKAJI) { rangi = SURA_HASI; }
+            kama (a == HT_NDOA || a == HT_MPAKA) { rangi = SURA_CHANYA; }
+            n64 px = lx + ((ht_mwaka[i] - kwanza) * lw) / (S - kwanza);
+            turubai_brashi(sura_t, rangi, 255);
+            turubai_duara(sura_t, px, ly + 1, 7);
+        }
+        i = i + 1;
+    }
+    kama (uhuru_wao > 0) {
+        n64 ux = lx + ((uhuru_wao - kwanza) * lw) / (S - kwanza);
+        turubai_brashi(sura_t, SURA_LAFUDHI, 255);
+        turubai_duara(sura_t, ux, ly + 1, 7);
+        sura_rangi(SURA_LAFUDHI);
+        sura_lebo(ui("independence"), ux - 30, ly - 30, 11);
+    }
+    // matukio makuu matatu ya karibuni
+    n64 yy = ly + 46;
+    n64 onyeshwa = 0;
+    i = ht_idadi - 1;
+    wakati (i >= 0 && onyeshwa < 3 && yy + 40 < y + h - 150) {
+        n64 a = ht_aina[i];
+        kama (np_ni_la_pamoja(i, t) && a != HT_KOLONI && a != HT_UTEKAJI && a != HT_CHINI_YA) {
+            n64 rangi = SURA_LAFUDHI;
+            kama (a == HT_AMANI) { rangi = SURA_HASI; }
+            kama (a == HT_NDOA || a == HT_MPAKA) { rangi = SURA_CHANYA; }
+            turubai_brashi(sura_t, rangi, 255);
+            turubai_duara(sura_t, x + 32, yy + 9, 6);
+            n8 mw[24];
+            np_mwaka(ht_mwaka[i], mw);
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(mw, x + 46, yy, 13);
+            ht_tukio_maandishi(g, mimi, i, s, 400);
+            sura_rangi(SURA_MAANDISHI);
+            yy = baraza_aya(sura_kawaida, s, x + 96, yy, w - 120, 13, SURA_MAANDISHI, yy + 44) + 8;
+            onyeshwa = onyeshwa + 1;
+        }
+        i = i - 1;
+    }
+    kama (uhuru_wao > 0 && onyeshwa < 4 && yy + 40 < y + h - 150) {
+        turubai_brashi(sura_t, SURA_LAFUDHI, 255);
+        turubai_duara(sura_t, x + 32, yy + 9, 6);
+        n8 mw2[24];
+        np_mwaka(uhuru_wao, mw2);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(mw2, x + 46, yy, 13);
+        yy = baraza_aya(sura_kawaida, uhuru_maandishi, x + 96, yy, w - 120, 13, SURA_MAANDISHI, yy + 44) + 8;
+    }
+    // kumbukumbu na madai
+    n64 km = dp_kumbukumbu_ya(t);
+    n64 yk = y + h - 150;
+    sura_rangi(SURA_HAFIFU);
+    sura_lebo(ui("Memory of the past"), x + 24, yk + 4, 14);
+    np_ishara(s, km);
+    sura_rangi(kt_rangi_ya_badiliko(km));
+    sura_lebo_nene(s, x + w - 24 - maandishi_upana(sura_nene, s, 22), yk, 22);
+    yk = yk + 40;
     n64 di = 0;
-    wakati (di < dp_madai_idadi && yy + 18 < y + h - 70) {
+    n64 madai = 0;
+    wakati (di < dp_madai_idadi && madai < 1) {
         n32 husika = 0;
         kama (dp_dai_mdai[di] == t && dp_dai_mshika[di] == mimi) { husika = 1; }
         kama (dp_dai_mdai[di] == mimi && dp_dai_mshika[di] == t) { husika = 1; }
         kama (husika) {
-            ht_dai_maandishi(g, di, mimi, m, 160);
+            turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+            turubai_mviringo(sura_t, x + 20, yk, w - 40, 52, 8);
+            ht_dai_maandishi(g, di, mimi, s, 400);
             n64 rd = SURA_HASI;
             kama (dp_dai_mdai[di] == mimi) { rd = KIKASHA_KAHAWIA; }
-            sura_rangi(rd);
-            yy = skrini_mkutano_aya(m, x + 16, yy, w - 32, 11, y + h - 60) + 4;
+            baraza_aya(sura_kati, s, x + 34, yk + 8, w - 68, 13, rd, yk + 48);
+            madai = madai + 1;
         }
         di = di + 1;
     }
-    // makubaliano yaliyopo
-    yy = yy + 8;
-    kt_maandishi(ui("AGREEMENTS AND MEASURES IN FORCE"), x + 16, yy, 10, SURA_LAFUDHI);
-    yy = yy + 18;
-    n64 r = 0;
-    n64 i = uamuzi_idadi - 1;
-    wakati (i >= 0 && yy + 18 < y + h - 8) {
-        Uamuzi* ud = uamuzi_pata(i);
-        kama (ud->lengwa == t && (ud->wiki == 0 || uamuzi_uko_hai(ud, g->zamu_ya_sasa))) {
-            kt_maandishi(uamuzi_aina_jina(ud->aina), x + 16, yy, 11, SURA_MAANDISHI);
-            kama (ud->wiki > 0) { mfuatano_umbiza(m, 160, ui("%d weeks left"), ud->zamu + ud->wiki - g->zamu_ya_sasa, 0, 0, 0, 0, 0); } sivyo { nakili_mfuatano(m, ui("in force")); }
-            kt_maandishi_kulia(m, x + w - 16, yy, 11, SURA_HAFIFU);
-            yy = yy + 18;
-            r = r + 1;
-        }
-        i = i - 1;
-    }
-    kama (r == 0) { kt_maandishi(ui("None."), x + 16, yy, 11, SURA_HAFIFU); }
+    // historia kamili ya taifa hili
+    ht_jenga(g, t);
+    mfuatano_umbiza(s, 400, ui("Their chronicle, %d entries  >"), ht_idadi, 0, 0, 0, 0, 0);
+    np_kiungo(s, x + 24, y + h - 36, NP_HISTORIA, 1);
 }
 
-// Taifa lako: marafiki wakubwa na wapinzani (urafiki wako kwao).
-w0 np_marafiki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    sura_paneli(x, y, w, h, ui("YOUR FRIENDS AND RIVALS"));
-    n64* orodha = tenga(8 * tm->idadi + 8);
-    n64* funguo = tenga(8 * tm->idadi + 8);
-    n64 n = 0;
-    n64 b = 0;
-    wakati (b < tm->idadi) { kama (b != mimi) { orodha[n] = b; funguo[n] = diplomasia_urafiki(b); n = n + 1; } b = b + 1; }
-    kt_panga_kwa_funguo(orodha, funguo, n, 0);
-    n64 rh = 22;
-    n64 nusu = (h - 40 - 40) / (2 * rh);
-    n8 m[32];
-    n64 sehemu = 0;
-    wakati (sehemu < 2) {
-        n64 y0 = y + 36 + sehemu * (nusu * rh + 24);
-        kama (sehemu == 0) { kt_maandishi(ui("CLOSEST"), x + 16, y0, 10, SURA_CHANYA); } sivyo { kt_maandishi(ui("MOST DISTANT"), x + 16, y0, 10, SURA_HASI); }
-        n64 r = 0;
-        wakati (r < nusu && r < n) {
-            n64 j = orodha[r];
-            kama (sehemu == 1) { j = orodha[n - 1 - r]; }
-            n64 ry = y0 + 18 + r * rh;
-            kt_safu(x + 8, ry - 4, w - 16, rh - 1, r, 0);
-            turubai_brashi(sura_t, np_rangi(g, j), 255);
-            turubai_mviringo(sura_t, x + 16, ry + 1, 10, 10, 2);
-            kt_maandishi(dunia_taifa_mfumo_pata_kwa_faharisi(tm, j)->jina, x + 32, ry, 11, SURA_MAANDISHI);
-            n64 ur = diplomasia_urafiki(j);
-            kt_badiliko(m, ur);
-            kt_maandishi_kulia(m, x + w - 16, ry, 11, kt_rangi_ya_badiliko(ur));
-            bofya_ongeza(x + 8, ry - 4, w - 16, rh - 1, NP_TAIFA, j);
-            r = r + 1;
-        }
-        sehemu = sehemu + 1;
-    }
-    achilia orodha; achilia funguo;
-}
-
-// Taifa lako: makubaliano na hatua zote zilizopo, kwa taifa.
-w0 np_sera_ya_nje(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    sura_paneli(x, y, w, h, ui("YOUR FOREIGN POLICY"));
-    n64 yh = y + 36;
-    kt_kichwa(ui("MEASURE"), x + 16, yh);
-    kt_kichwa(ui("WITH"), x + (w * 48) / 100, yh);
-    kt_kichwa_kulia(ui("LEFT"), x + w - 16, yh);
-    n64 rh = 22;
-    n8 m[64];
-    n64 r = 0;
-    n64 i = uamuzi_idadi - 1;
-    wakati (i >= 0 && yh + 20 + (r + 1) * rh < y + h - 30) {
-        Uamuzi* ud = uamuzi_pata(i);
-        kama (ud->lengwa >= 0 && ud->lengwa < tm->idadi && (ud->wiki == 0 || uamuzi_uko_hai(ud, g->zamu_ya_sasa))) {
-            n64 ry = yh + 20 + r * rh;
-            kt_safu(x + 8, ry - 4, w - 16, rh - 1, r, 0);
-            kt_maandishi(uamuzi_aina_jina(ud->aina), x + 16, ry, 11, SURA_MAANDISHI);
-            kt_maandishi(dunia_taifa_mfumo_pata_kwa_faharisi(tm, ud->lengwa)->jina, x + (w * 48) / 100, ry, 11, SURA_HAFIFU);
-            kama (ud->wiki > 0) { mfuatano_umbiza(m, 64, ui("%dw"), ud->zamu + ud->wiki - g->zamu_ya_sasa, 0, 0, 0, 0, 0); } sivyo { nakili_mfuatano(m, ui("in force")); }
-            kt_maandishi_kulia(m, x + w - 16, ry, 11, SURA_HAFIFU);
-            bofya_ongeza(x + 8, ry - 4, w - 16, rh - 1, NP_TAIFA, ud->lengwa);
-            r = r + 1;
-        }
-        i = i - 1;
-    }
-    kama (r == 0) {
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(ui("No agreements yet. Open any nation (rankings, neighbours, the map) to deal with it."), x + 16, yh + 24, 11);
-    }
-}
-
-// Hatua za diplomasia na nafasi ya kukubaliwa.
-w0 np_diplomasia(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    kama (t == mimi) { np_sera_ya_nje(g, mimi, x, y, w, h); rudisha; }
-    sura_paneli(x, y, w, h, ui("DIPLOMACY"));
+// Unachoweza kufanya: kila hatua na nafasi ya kukubaliwa, safu nzima hubofyeka.
+w0 np_vitendo(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    sura_paneli(x, y, w, h, ui("WHAT YOU CAN DO"));
     n64 hatua[12];
     n64 n = np_hatua_zinazofaa(mimi, t, hatua);
     n64 yy = y + 40;
-    n64 rh = (h - 40 - 70) / 8;
-    kama (rh > 58) { rh = 58; }
+    n64 rh = 52;
     n8 m[160];
     n64 q = 0;
-    wakati (q < n) {
+    wakati (q < n && yy + rh < y + h - 64) {
         n64 aina = hatua[q];
-        kt_safu(x + 8, yy - 6, w - 16, rh - 4, q, 0);
-        sura_rangi(SURA_MAANDISHI);
-        sura_lebo_nene(np_jina_la_hatua(aina), x + 16, yy, 12);
-        sura_rangi(SURA_HAFIFU);
-        sura_lebo(np_maelezo_ya_hatua(aina), x + 16, yy + 18, 10);
-        // nafasi (mapendekezo) au "upande mmoja"
+        n8* jina = np_jina_la_hatua(aina);
+        n64 rangi_jina = SURA_MAANDISHI;
+        kama (aina == UAMUZI_VITA) { rangi_jina = SURA_HASI; }
+        kama (aina == UAMUZI_VITA && np_inasubiri_thibitisho == UAMUZI_VITA) { jina = ui("Confirm: declare war"); }
+        sura_rangi(rangi_jina);
+        sura_lebo(jina, x + 24, yy, 15);
+        n8* chini = np_maelezo_mafupi(aina);
+        n64 subiri = np_kusubiri_ya(t, aina) - g->zamu_ya_sasa;
         kama (np_ni_pendekezo(aina)) {
             n8* sababu = "";
             n64 nafasi = np_nafasi(g, mimi, t, aina, &sababu);
-            mfuatano_umbiza(m, 160, ui("%d%% likely"), nafasi, 0, 0, 0, 0, 0);
+            chini = sababu;
+            n64 bx = x + (w * 62) / 100;
+            n64 bw = w - (bx - x) - 96;
             n64 rangi = SURA_HASI;
             kama (nafasi >= 40) { rangi = 14329134; }
-            kama (nafasi >= 65) { rangi = SURA_CHANYA; }
-            kt_maandishi_kulia(m, x + w - 110, yy + 2, 11, rangi);
-            kt_maandishi_kulia(sababu, x + w - 110, yy + 20, 9, SURA_HAFIFU);
+            kama (nafasi >= 60) { rangi = SURA_CHANYA; }
+            turubai_brashi(sura_t, SURA_PANELI_JUU, 255);
+            turubai_mviringo(sura_t, bx, yy + 8, bw, 6, 3);
+            turubai_brashi(sura_t, rangi, 255);
+            turubai_mviringo(sura_t, bx, yy + 8, (bw * nafasi) / 100 + 1, 6, 3);
+            mfuatano_umbiza(m, 160, "%d%%", nafasi, 0, 0, 0, 0, 0);
+            sura_rangi(SURA_MAANDISHI);
+            sura_lebo_nene(m, bx + bw + 10, yy, 14);
         }
-        n8* lebo = ui("PROPOSE");
-        kama (np_ni_pendekezo(aina) == 0) { lebo = ui("ACT"); }
-        kama (aina == NP_MJUMBE) { lebo = ui("SEND"); }
-        n64 kitendo = NP_TENDO;
-        kama (aina == UAMUZI_VITA && np_inasubiri_thibitisho != UAMUZI_VITA) { kitendo = NP_THIBITISHA; }
-        kama (aina == UAMUZI_VITA && np_inasubiri_thibitisho == UAMUZI_VITA) { lebo = ui("CONFIRM WAR"); }
-        n64 subiri = np_kusubiri_ya(t, aina) - g->zamu_ya_sasa;
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(chini, x + 24, yy + 21, 11);
         kama (subiri > 0) {
-            mfuatano_umbiza(m, 160, ui("%dw"), subiri, 0, 0, 0, 0, 0);
-            kt_maandishi_kulia(m, x + w - 16, yy + 4, 11, SURA_HAFIFU);
+            mfuatano_umbiza(m, 160, ui("in %dw"), subiri, 0, 0, 0, 0, 0);
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo_kulia(m, x + w - 20, yy + 2, 12);
         } sivyo {
-            n64 bw = maandishi_upana(sura_mono_nene, lebo, 11) + 18;
-            kt_kitufe(lebo, x + w - 16 - bw, yy + 2, aina == UAMUZI_VITA && np_inasubiri_thibitisho == UAMUZI_VITA, kitendo, aina);
+            n64 kitendo = NP_TENDO;
+            kama (aina == UAMUZI_VITA && np_inasubiri_thibitisho != UAMUZI_VITA) { kitendo = NP_THIBITISHA; }
+            sura_rangi(SURA_LAFUDHI);
+            sura_lebo_nene(">", x + w - 30, yy, 16);
+            bofya_ongeza(x + 8, yy - 6, w - 16, rh - 4, kitendo, aina);
         }
         yy = yy + rh;
         q = q + 1;
     }
     kama (np_ujumbe != 0 && np_ujumbe_taifa == t && np_ujumbe[0] != 0) {
         turubai_brashi(sura_t, np_ujumbe_rangi, 40);
-        turubai_mviringo(sura_t, x + 8, y + h - 58, w - 16, 48, 6);
-        sura_rangi(np_ujumbe_rangi);
-        kp_maandishi_yanayokunjika(np_ujumbe, x + 18, y + h - 50, w - 36, 11, 15, 2);
-    }
-}
-
-// Majirani (karibu zaidi), makampuni makubwa na mwenendo wa pato.
-w0 np_majirani(Mchezo* g, n64 t, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    TaifaMfumo* tm = mchezo_pata_taifa(g);
-    sura_paneli(x, y, w, h, ui("NEIGHBOURS"));
-    n64* orodha = tenga(8 * tm->idadi + 8);
-    n64* umbali = tenga(8 * tm->idadi + 8);
-    n64* funguo = tenga(8 * tm->idadi + 8);
-    n64 n = 0;
-    n64 b = 0;
-    wakati (b < tm->idadi) {
-        kama (b != t) { orodha[n] = b; funguo[n] = jopo_umbali(t, b); n = n + 1; }
-        b = b + 1;
-    }
-    kt_panga_kwa_funguo(orodha, funguo, n, 1);
-    n64 yh = y + 36;
-    kt_kichwa(ui("NATION"), x + 16, yh);
-    kt_kichwa_kulia(ui("GDP"), x + (w * 62) / 100, yh);
-    kt_kichwa_kulia(ui("WITH YOU"), x + w - 16, yh);
-    n64 rh = 22;
-    n8 m[48];
-    n64 r = 0;
-    wakati (r < n && yh + 20 + (r + 1) * rh < y + h - 6) {
-        n64 j = orodha[r];
-        TaifaNchi* tj = dunia_taifa_mfumo_pata_kwa_faharisi(tm, j);
-        n64 ry = yh + 20 + r * rh;
-        kt_safu(x + 8, ry - 4, w - 16, rh - 1, r, 0);
-        turubai_brashi(sura_t, np_rangi(g, j), 255);
-        turubai_mviringo(sura_t, x + 16, ry + 1, 10, 10, 2);
-        turubai_kata(sura_t, x + 32, ry - 3, (w * 62) / 100 - 120, rh);
-        kt_maandishi(tj->jina, x + 32, ry, 11, SURA_MAANDISHI);
-        turubai_kata_yote(sura_t);
-        sura_namba_fupi(m, skrini_pato_la_taifa(tj));
-        kt_maandishi_kulia(m, x + (w * 62) / 100, ry, 11, SURA_HAFIFU);
-        n64 rangi = 0;
-        n8* uh = "-";
-        kama (j != mimi) { uh = dp_uhusiano(g, mimi, j, &rangi); } sivyo { uh = ui("you"); rangi = SURA_LAFUDHI; }
-        kt_maandishi_kulia(uh, x + w - 16, ry, 11, rangi);
-        bofya_ongeza(x + 8, ry - 4, w - 16, rh - 1, NP_TAIFA, j);
-        r = r + 1;
-    }
-    achilia orodha; achilia umbali; achilia funguo;
-}
-
-w0 np_makampuni(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("LARGEST COMPANIES"));
-    n64 n = soko_kampuni_hesabu[t];
-    n64* orodha = tenga(8 * n + 8);
-    n64* funguo = tenga(8 * n + 8);
-    n64 k = 0;
-    wakati (k < n) { orodha[k] = soko_kampuni_ya(t, k); funguo[k] = soko_mtaji_wa_kampuni(soko_kampuni_pata(orodha[k])); k = k + 1; }
-    kt_panga_kwa_funguo(orodha, funguo, n, 0);
-    n64 yh = y + 36;
-    n64 rh = 22;
-    n8 m[48];
-    n64 r = 0;
-    wakati (r < n && yh + (r + 1) * rh < y + h - 6) {
-        Kampuni* c = soko_kampuni_pata(orodha[r]);
-        n64 ry = yh + r * rh;
-        kt_safu(x + 8, ry - 4, w - 16, rh - 1, r, 0);
-        kt_maandishi(c->tika, x + 16, ry, 11, SURA_LAFUDHI);
-        turubai_kata(sura_t, x + 70, ry - 3, w - 200, rh);
-        kt_maandishi(c->jina, x + 70, ry, 11, SURA_MAANDISHI);
-        turubai_kata_yote(sura_t);
-        n64 b = soko_badiliko(c, 1);
-        kt_asilimia(m, b);
-        kt_maandishi_kulia(m, x + w - 90, ry, 11, kt_rangi_ya_badiliko(b));
-        sura_namba_fupi(m, soko_mtaji_wa_kampuni(c));
-        kt_maandishi_kulia(m, x + w - 16, ry, 11, SURA_HAFIFU);
-        bofya_ongeza(x + 8, ry - 4, w - 16, rh - 1, NP_KAMPUNI, orodha[r]);
-        r = r + 1;
-    }
-    kama (n == 0) { kt_maandishi(ui("No listed companies."), x + 16, yh, 11, SURA_HAFIFU); }
-    achilia orodha; achilia funguo;
-}
-
-w0 np_mwenendo(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("TWO YEARS: GDP, STABILITY, LEGITIMACY"));
-    n64 n = hs_zilizopo();
-    kama (n < 2) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("History builds week by week."), x + 16, y + 44, 11); rudisha; }
-    n64* v = tenga(8 * n);
-    n64 q = 0;
-    wakati (q < 3) {
-        n64 sk = HS_PATO;
-        n64 rangi = SURA_BAHARI;
-        kama (q == 1) { sk = HS_UTULIVU; rangi = SURA_CHANYA; }
-        kama (q == 2) { sk = HS_UHALALI; rangi = 14329134; }
-        n64 juu = 0;
-        n64 chini = 0;
-        n64 k = 0;
-        wakati (k < n) {
-            v[k] = hs_pata(t, sk, n - 1 - k);
-            kama (k == 0 || v[k] > juu) { juu = v[k]; }
-            kama (k == 0 || v[k] < chini) { chini = v[k]; }
-            k = k + 1;
-        }
-        kama (sk != HS_PATO) { juu = 100; chini = 0; }
-        kama (juu == chini) { juu = chini + 1; }
-        kt_mstari_wa_bei_safu(v, n, x + 16, y + 40, w - 32, h - 80, juu, chini, rangi);
-        q = q + 1;
-    }
-    kt_maandishi(ui("GDP"), x + 16, y + h - 26, 10, SURA_BAHARI);
-    kt_maandishi(ui("stability"), x + 60, y + h - 26, 10, SURA_CHANYA);
-    kt_maandishi(ui("legitimacy"), x + 140, y + h - 26, 10, 14329134);
-    achilia v;
-}
-
-// Mstari wa safu ya thamani ndani ya eneo.
-w0 kt_mstari_wa_bei_safu(n64* v, n64 n, n64 x, n64 y, n64 w, n64 h, n64 juu, n64 chini, n64 rangi) {
-    turubai_brashi(sura_t, rangi, 255);
-    n64 k = 1;
-    wakati (k < n) {
-        n64 ax = x + ((k - 1) * w) / (n - 1);
-        n64 bx = x + (k * w) / (n - 1);
-        n64 ay = y + h - ((v[k - 1] - chini) * h) / (juu - chini);
-        n64 by = y + h - ((v[k] - chini) * h) / (juu - chini);
-        turubai_mstari(sura_t, ax, ay, bx, by, 200);
-        k = k + 1;
+        turubai_mviringo(sura_t, x + 12, y + h - 60, w - 24, 50, 8);
+        baraza_aya(sura_kawaida, np_ujumbe, x + 24, y + h - 52, w - 48, 12, np_ujumbe_rangi, y + h - 12);
     }
 }
 
@@ -668,30 +916,123 @@ w0 np_chora(Mchezo* g, Turubai* t_, n64 t, n64 x, n64 y, n64 w, n64 h) {
     TaifaMfumo* tm = mchezo_pata_taifa(g);
     kama (t < 0 || t >= tm->idadi) { rudisha; }
     n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
-    n64 p = 10;
+    n64 p = 14;
     np_kichwa(g, t, mimi, x, y, w);
-    n64 y1 = y + 86 + p;
+    n64 y1 = y + 112 + p;
     kama (np_historia_kamili != t) { np_historia_kamili = 0 - 1; }
     kama (np_historia_kamili == t) { np_historia_kamili_chora(g, t, x, y1, w, h - (y1 - y)); rudisha; }
-    np_vigae(g, t, x, y1, w);
-    n64 y2 = y1 + 80 + p;
+    // safu ya kwanza: taifa kwa picha
+    n64 h1 = 300;
+    n64 cw = (w - 3 * p) / 4;
+    np_kadi_ya_nukta(g, t, mimi, 0, x, y1, cw, h1);
+    np_kadi_ya_nukta(g, t, mimi, 1, x + cw + p, y1, cw, h1);
+    np_kadi_uchumi(g, t, mimi, x + 2 * (cw + p), y1, cw, h1);
+    np_kadi_jeshi(g, t, mimi, x + 3 * (cw + p), y1, w - 3 * (cw + p), h1);
+    // safu ya pili
+    n64 y2 = y1 + h1 + p;
     n64 h2 = h - (y2 - y);
-    n64 w1 = (w * 30) / 100;
-    n64 w2 = (w * 36) / 100;
+    n64 w1 = (w * 38) / 100;
+    n64 w2 = (w * 34) / 100;
     n64 w3 = w - w1 - w2 - 2 * p;
-    np_uhusiano(g, t, mimi, x, y2, w1, (h2 * 58) / 100);
-    np_mwenendo(g, t, x, y2 + (h2 * 58) / 100 + p, w1, h2 - (h2 * 58) / 100 - p);
-    n64 maeneo[4];
-    kama (t == mimi && hr_maeneo_ya(mimi, maeneo, 4) > 0) {
-        n64 hd = (h2 * 42) / 100;
-        np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, hd);
-        np_milki(g, mimi, x + w1 + p, y2 + hd + p, w2, h2 - hd - p);
-    } sivyo { np_diplomasia(g, t, mimi, x + w1 + p, y2, w2, h2); }
-    n64 h_maj = (h2 * 36) / 100;
-    n64 h_his = (h2 * 38) / 100;
-    np_majirani(g, t, mimi, x + w1 + w2 + 2 * p, y2, w3, h_maj);
-    np_historia(g, t, x + w1 + w2 + 2 * p, y2 + h_maj + p, w3, h_his);
-    np_makampuni(g, t, x + w1 + w2 + 2 * p, y2 + h_maj + h_his + 2 * p, w3, h2 - h_maj - h_his - 2 * p);
+    np_bunge(g, t, mimi, x, y2, w1, h2);
+    kama (t != mimi) {
+        np_kati_yenu(g, t, mimi, x + w1 + p, y2, w2, h2);
+        np_vitendo(g, t, mimi, x + w1 + w2 + 2 * p, y2, w3, h2);
+    } sivyo {
+        n64 maeneo[4];
+        kama (hr_maeneo_ya(mimi, maeneo, 4) > 0) { np_milki(g, mimi, x + w1 + p, y2, w2, h2); }
+        sivyo { np_marafiki(g, mimi, x + w1 + p, y2, w2, h2); }
+        np_sera_ya_nje(g, mimi, x + w1 + w2 + 2 * p, y2, w3, h2);
+    }
+}
+
+n64 NP_GRIDI_MARAFIKI = 120;
+
+w0 np_marafiki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    sura_paneli(x, y, w, h, ui("YOUR FRIENDS AND RIVALS"));
+    Jedwali* j = jedwali_anza(NP_GRIDI_MARAFIKI, x + 4, y + 30, w - 8, h - 34, 3);
+    jedwali_mtindo(j, 26, 12);
+    jedwali_kitendo(j, NP_TAIFA);
+    jedwali_tabo(j, ui("All"), 0 - 1);
+    jedwali_tabo(j, ui("Friends"), 1);
+    jedwali_tabo(j, ui("Neutral"), 0);
+    jedwali_tabo(j, ui("Rivals"), 2);
+    jedwali_safuwima(j, 0, ui("NATION"), 150, JW_TAIFA, JW_JUMLA_HAKUNA, 0);
+    jedwali_safuwima(j, 1, ui("FRIENDSHIP"), 110, JW_PAU, JW_WASTANI, JW_UMBIZO_NAMBA);
+    jedwali_safuwima(j, 2, ui("STANCE"), 60, JW_ALAMA, JW_JUMLA_HAKUNA, 0);
+    kama (j->panga < 0) { j->panga = 1; j->panga_juu = 1; }
+    n8 m[32];
+    n64 b = 0;
+    wakati (b < tm->idadi) {
+        kama (b != mimi) {
+            TaifaNchi* tn = dunia_taifa_mfumo_pata_kwa_faharisi(tm, b);
+            n64 ur = diplomasia_urafiki(b);
+            n64 r = jedwali_safu(j, b, b, 0);
+            n64 kundi = 0;
+            kama (ur > 20) { kundi = 1; }
+            kama (ur < 0 - 20) { kundi = 2; }
+            jedwali_kundi(j, r, kundi);
+            jedwali_seli(j, r, 0, tn->jina, 0, tn->rangi, b);
+            kt_badiliko(m, ur);
+            jedwali_seli(j, r, 1, m, ur, kt_rangi_ya_badiliko(ur), (ur + 100) * 5);
+            n8* msimamo = ui("neutral");
+            kama (kundi == 1) { msimamo = ui("friend"); }
+            kama (kundi == 2) { msimamo = ui("rival"); }
+            jedwali_seli(j, r, 2, msimamo, ur, kt_rangi_ya_badiliko(ur), 0);
+        }
+        b = b + 1;
+    }
+    jedwali_maliza(j);
+}
+
+// Taifa lako: makubaliano yaliyo hai, taifa kwa taifa (moja kwa safu).
+w0 np_sera_ya_nje(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    sura_paneli(x, y, w, h, ui("YOUR AGREEMENTS"));
+    n64 yy = y + 42;
+    n64 r = 0;
+    n8 m[200];
+    n64 b = 0;
+    wakati (b < tm->idadi && yy + 44 < y + h - 8) {
+        // makubaliano yote hai na taifa b
+        n64 idadi = 0;
+        n64 mwisho = 0;
+        n32 kudumu = 0;
+        n64 aina_ya_kwanza = 0 - 1;
+        n64 aina_nyingine = 0;
+        n64 i = uamuzi_idadi - 1;
+        wakati (i >= 0) {
+            Uamuzi* ud = uamuzi_pata(i);
+            kama (ud->lengwa == b && (ud->wiki == 0 || uamuzi_uko_hai(ud, g->zamu_ya_sasa))) {
+                idadi = idadi + 1;
+                kama (aina_ya_kwanza < 0) { aina_ya_kwanza = ud->aina; } sivyo { kama (ud->aina != aina_ya_kwanza) { aina_nyingine = aina_nyingine + 1; } }
+                kama (ud->wiki == 0) { kudumu = 1; }
+                sivyo { n64 baki = ud->zamu + ud->wiki - g->zamu_ya_sasa; kama (baki > mwisho) { mwisho = baki; } }
+            }
+            i = i - 1;
+        }
+        kama (idadi > 0 && b != mimi) {
+            turubai_brashi(sura_t, np_rangi(g, b), 255);
+            turubai_duara(sura_t, x + 30, yy + 9, 6);
+            sura_rangi(SURA_MAANDISHI);
+            sura_lebo(dunia_taifa_mfumo_pata_kwa_faharisi(tm, b)->jina, x + 44, yy, 14);
+            kama (aina_nyingine > 0) { mfuatano_umbiza(m, 200, ui("%s and %d more"), uamuzi_aina_jina(aina_ya_kwanza), aina_nyingine, 0, 0, 0, 0); }
+            sivyo { nakili_mfuatano(m, uamuzi_aina_jina(aina_ya_kwanza)); }
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(m, x + 44, yy + 20, 12);
+            kama (kudumu) { nakili_mfuatano(m, ui("in force")); } sivyo { mfuatano_umbiza(m, 200, ui("%d weeks"), mwisho, 0, 0, 0, 0, 0); }
+            sura_lebo_kulia(m, x + w - 22, yy + 1, 12);
+            bofya_ongeza(x + 8, yy - 6, w - 16, 42, NP_TAIFA, b);
+            yy = yy + 46;
+            r = r + 1;
+        }
+        b = b + 1;
+    }
+    kama (r == 0) {
+        sura_rangi(SURA_HAFIFU);
+        skrini_mkutano_aya(ui("No agreements yet. Open any nation (rankings, neighbours, the map) to deal with it."), x + 22, yy, w - 44, 12, yy + 60);
+    }
 }
 
 // Mwaka kwa maandishi ("1612", "340 BC").
@@ -705,39 +1046,6 @@ n64 np_historia_rangi(n64 aina) {
     kama (ht_ni_la_katiba(aina)) { rudisha KIKASHA_KAHAWIA; }
     kama (ht_ni_vita(aina)) { rudisha SURA_HAFIFU; }
     rudisha SURA_MAANDISHI;
-}
-
-// Historia (paneli): matukio ya karibuni yanayotosha, na kitufe cha historia kamili.
-w0 np_historia(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("HISTORY"));
-    ht_jenga(g, t);
-    n8 kb[64];
-    mfuatano_umbiza(kb, 64, ui("FULL HISTORY (%d) >"), ht_idadi, 0, 0, 0, 0, 0);
-    n64 kw = maandishi_upana(sura_mono_nene, kb, 11) + 18;
-    kt_kitufe(kb, x + w - kw - 10, y + 6, 0, NP_HISTORIA, 1);
-    n8 s[400];
-    // kutoka mwisho kurudi nyuma: ni mangapi yanatosha
-    n64 nafasi = h - 44;
-    n64 kwanza = ht_idadi;
-    n64 jumla = 0;
-    wakati (kwanza > 0) {
-        ht_tukio_maandishi(g, t, kwanza - 1, s, 400);
-        n64 k = skrini_mkutano_aya_kimo(s, w - 88, 11) + 2;
-        kama (jumla + k > nafasi) { kwanza = 0 - kwanza; }
-        sivyo { jumla = jumla + k; kwanza = kwanza - 1; }
-    }
-    kama (kwanza < 0) { kwanza = 0 - kwanza; }
-    n64 yy = y + 34;
-    n8 mw[24];
-    n64 i = kwanza;
-    wakati (i < ht_idadi) {
-        np_mwaka(ht_mwaka[i], mw);
-        kt_maandishi(mw, x + 14, yy + 1, 10, SURA_HAFIFU);
-        ht_tukio_maandishi(g, t, i, s, 400);
-        sura_rangi(np_historia_rangi(ht_aina[i]));
-        yy = skrini_mkutano_aya(s, x + 74, yy, w - 88, 11, y + h - 4) + 2;
-        i = i + 1;
-    }
 }
 
 // Je, tukio linaanza enzi mpya (kichwa kinene)?
@@ -782,8 +1090,8 @@ w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
         n64 rangi = SURA_MAANDISHI;
         kama (e + 1 == ht_enzi_idadi) { rangi = KIKASHA_KAHAWIA; }
         baraza_maandishi(sura_serif_nene, jina, x + 16, yy, 13, rangi);
-        kt_maandishi(miaka, x + 16, yy + 19, 10, SURA_HAFIFU);
-        kt_maandishi(ui(dola_aina_jina(ht_enzi_aina[e])), x + 120, yy + 19, 10, SURA_HAFIFU);
+        sura_rangi(SURA_HAFIFU); sura_lebo(miaka, x + 16, yy + 19, 11);
+        sura_rangi(SURA_HAFIFU); sura_lebo(ui(dola_aina_jina(ht_enzi_aina[e])), x + 120, yy + 19, 11);
         bofya_ongeza(x + 8, yy - 4, wk - 16, 40, NP_HISTORIA_ENZI, e);
         yy = yy + 44;
         e = e + 1;
@@ -816,21 +1124,21 @@ w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
     n64 mwanzo = hati_historia_mwanzo[t];
     np_mwaka(mwanzo, mw);
     mfuatano_umbiza(s, 400, ui("Founded %s, %d years ago"), mw, ht_mwaka_wa_mwanzo() - mwanzo, 0, 0, 0, 0);
-    kt_maandishi(s, x + 16, ys, 11, SURA_MAANDISHI);
+    sura_rangi(SURA_MAANDISHI); sura_lebo(s, x + 16, ys, 12);
     mfuatano_umbiza(s, 400, ui("%d wars: %d won, %d lost, %d without a victor"), vita, ushindi, kushindwa, vita - ushindi - kushindwa, 0, 0);
-    kt_maandishi(s, x + 16, ys + 24, 11, SURA_MAANDISHI);
+    sura_rangi(SURA_MAANDISHI); sura_lebo(s, x + 16, ys + 24, 12);
     mfuatano_umbiza(s, 400, ui("%d rulers and leaders on record"), watawala, 0, 0, 0, 0, 0);
-    kt_maandishi(s, x + 16, ys + 48, 11, SURA_MAANDISHI);
+    sura_rangi(SURA_MAANDISHI); sura_lebo(s, x + 16, ys + 48, 12);
     mfuatano_umbiza(s, 400, ui("%d revolts, %d famines, plagues and disasters"), maasi, majanga, 0, 0, 0, 0);
-    kt_maandishi(s, x + 16, ys + 72, 11, SURA_MAANDISHI);
+    sura_rangi(SURA_MAANDISHI); sura_lebo(s, x + 16, ys + 72, 12);
     n64 kol = ht_idadi_ya_maeneo(t, 1);
     n64 maj = ht_idadi_ya_maeneo(t, 0);
     n64 pot = ht_idadi_ya_maeneo(t, 2);
     n64 mz = ht_mzazi_wa(t);
     kama (kol + maj + pot > 0) { mfuatano_umbiza(s, 400, ui("Empire: %d colonies and %d provinces held, %d lost"), kol, maj, pot, 0, 0, 0); }
     sivyo { kama (mz >= 0) { mfuatano_umbiza(s, 400, ui("Once ruled by %s"), ht_jina_la_taifa(g, mz), 0, 0, 0, 0, 0); } sivyo { mfuatano_umbiza(s, 400, ui("%d entries in all"), ht_idadi, 0, 0, 0, 0, 0); } }
-    kt_maandishi(s, x + 16, ys + 96, 11, SURA_HAFIFU);
-    kt_kitufe(ui("< BACK TO THE NATION"), x + 16, y + h - 40, 0, NP_HISTORIA, 0);
+    sura_rangi(SURA_HAFIFU); sura_lebo(s, x + 16, ys + 96, 12);
+    np_kiungo(ui("<  Back to the nation"), x + 18, y + h - 36, NP_HISTORIA, 0);
     // ---- kulia: kumbukumbu
     n64 xm = x + wk + p;
     n64 wm = w - wk - p;
@@ -871,7 +1179,7 @@ w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
                 karne = c;
             }
             np_mwaka(ht_mwaka[i], mw);
-            kt_maandishi(mw, cx, yy + 2, 11, SURA_HAFIFU);
+            sura_rangi(SURA_HAFIFU); sura_lebo(mw, cx, yy + 2, 12);
             Fonti* fo = sura_serif_kawaida;
             kama (np_ni_mwanzo_wa_enzi(ht_aina[i])) { fo = sura_serif_nene; }
             yy = baraza_aya(fo, s, cx + 70, yy, safu_w - 70, 13, np_historia_rangi(ht_aina[i]), chini) + 10;
@@ -882,16 +1190,16 @@ w0 np_historia_kamili_chora(Mchezo* g, n64 t, n64 x, n64 y, n64 w, n64 h) {
     // urambazaji
     n64 by = y + h - 40;
     n64 bx = xm + 20;
-    kama (np_historia_mwanzo > 0) { bx = bx + kt_kitufe(ui("< EARLIER"), bx, by, 0, NP_HISTORIA_UKURASA, 0 - 1) + 6; }
-    kama (np_historia_mwisho < ht_idadi) { kt_kitufe(ui("LATER >"), bx, by, 0, NP_HISTORIA_UKURASA, np_historia_mwisho); }
+    kama (np_historia_mwanzo > 0) { bx = bx + np_kiungo(ui("<  Earlier"), bx, by + 4, NP_HISTORIA_UKURASA, 0 - 1) + 24; }
+    kama (np_historia_mwisho < ht_idadi) { np_kiungo(ui("Later  >"), bx, by + 4, NP_HISTORIA_UKURASA, np_historia_mwisho); }
     n8 ms[96];
     mfuatano_umbiza(ms, 96, ui("entries %d to %d of %d"), np_historia_mwanzo + 1, np_historia_mwisho, ht_idadi, 0, 0, 0);
-    kt_maandishi_kulia(ms, xm + wm - 20, by + 4, 10, SURA_HAFIFU);
+    sura_rangi(SURA_HAFIFU); sura_lebo_kulia(ms, xm + wm - 20, by + 6, 12);
 }
 
 // Milki yako: kila koloni na jimbo lenye vuguvugu la uhuru, na hatua zako.
 w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
-    sura_paneli(x, y, w, h, ui("YOUR EMPIRE: INDEPENDENCE MOVEMENTS"));
+    sura_paneli(x, y, w, h, ui("YOUR EMPIRE"));
     n64 maeneo[64];
     n64 n = hr_maeneo_ya(mimi, maeneo, 64);
     // walio karibu zaidi na uasi kwanza
@@ -903,7 +1211,7 @@ w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
         maeneo[b + 1] = v;
         a = a + 1;
     }
-    n64 w_vitufe = maandishi_upana(sura_mono_nene, ui("CONCESSIONS"), 11) + maandishi_upana(sura_mono_nene, ui("REPRESS"), 11) + maandishi_upana(sura_mono_nene, ui("AUTONOMY"), 11) + 3 * 18 + 8;
+    n64 w_vitufe = maandishi_upana(sura_kati, ui("Concede"), 13) + maandishi_upana(sura_kati, ui("Repress"), 13) + maandishi_upana(sura_kati, ui("Autonomy"), 13) + 2 * 18 + 8;
     n64 yy = y + 38;
     n8 m[160];
     n64 i = 0;
@@ -913,12 +1221,14 @@ w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
         n8* aina = ui("province");
         kama (historia_ni_koloni[o]) { aina = ui("colony"); }
         kama (hr_kujitawala[o]) { aina = ui("autonomous"); }
-        kt_maandishi(ht_jina_la_eneo(o), x + 16, yy, 12, SURA_MAANDISHI);
+        sura_rangi(SURA_MAANDISHI);
+        sura_lebo(ht_jina_la_eneo(o), x + 22, yy, 14);
         mfuatano_umbiza(m, 160, "%s  ·  %s", aina, hr_hali_jina(s), 0, 0, 0, 0);
         n64 rangi = SURA_HAFIFU;
         kama (s >= 800) { rangi = SURA_HASI; }
         sivyo { kama (s >= 500) { rangi = KIKASHA_KAHAWIA; } }
-        kt_maandishi(m, x + 16, yy + 17, 10, rangi);
+        sura_rangi(rangi);
+        sura_lebo(m, x + 22, yy + 20, 12);
         // nguvu ya vuguvugu
         n64 kx0 = x + w - 16 - w_vitufe;
         n64 bx = x + (w * 34) / 100;
@@ -932,11 +1242,24 @@ w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
         n64 kx = kx0;
         kama (g->zamu_ya_sasa < hr_tayari[o]) {
             mfuatano_umbiza(m, 160, ui("next step in %d weeks"), hr_tayari[o] - g->zamu_ya_sasa, 0, 0, 0, 0, 0);
-            kt_maandishi(m, kx, yy + 4, 10, SURA_HAFIFU);
+            sura_rangi(SURA_HAFIFU);
+            sura_lebo(m, kx, yy + 2, 12);
         } sivyo {
-            kx = kx + kt_kitufe(ui("CONCESSIONS"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_MAKUBALIANO) + 4;
-            kx = kx + kt_kitufe(ui("REPRESS"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_KANDAMIZA) + 4;
-            kama (hr_kujitawala[o] == 0) { kt_kitufe(ui("AUTONOMY"), kx, yy, 0, NP_HARAKATI, o * 4 + HR_KUJITAWALA); }
+            n64 q = 0;
+            wakati (q < 3) {
+                n8* lebo = ui("Concede");
+                n64 hatua = HR_MAKUBALIANO;
+                kama (q == 1) { lebo = ui("Repress"); hatua = HR_KANDAMIZA; }
+                kama (q == 2) { lebo = ui("Autonomy"); hatua = HR_KUJITAWALA; }
+                kama (q < 2 || hr_kujitawala[o] == 0) {
+                    n64 lw = maandishi_upana(sura_kati, lebo, 13);
+                    sura_rangi(SURA_LAFUDHI);
+                    sura_lebo_kati(lebo, kx, yy + 1, 13);
+                    bofya_ongeza(kx - 4, yy - 4, lw + 8, 24, NP_HARAKATI, o * 4 + hatua);
+                    kx = kx + lw + 18;
+                }
+                q = q + 1;
+            }
         }
         yy = yy + 46;
         i = i + 1;
@@ -944,7 +1267,8 @@ w0 np_milki(Mchezo* g, n64 mimi, n64 x, n64 y, n64 w, n64 h) {
     kama (i < n) {
         n8 zaidi[96];
         mfuatano_umbiza(zaidi, 96, ui("%d more territories, all quieter than these"), n - i, 0, 0, 0, 0, 0);
-        kt_maandishi(zaidi, x + 16, y + h - 20, 10, SURA_HAFIFU);
+        sura_rangi(SURA_HAFIFU);
+        sura_lebo(zaidi, x + 22, y + h - 26, 12);
     }
     kama (n == 0) { sura_rangi(SURA_HAFIFU); sura_lebo(ui("You rule no colonies or conquered provinces."), x + 16, yy, 11); }
 }

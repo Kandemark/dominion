@@ -1,0 +1,554 @@
+husisha { moduli/uchumi/hazina_kuu.swa }
+
+// (skrini/wizara.swa hujumuishwa na dominion.swa: kuihusisha hapa kungeunda mzunguko
+// kituo -> bajeti_ubao -> zabuni -> kandarasi -> wizara -> ... -> kituo.)
+//
+// kandarasi.swa -- zabuni za kazi za umma na amri za kudumu za wizara.
+//
+// Zabuni
+//   Kazi ni programu ya ujenzi (UAMUZI_MRADI) ya wizara inayoendelea. Makadirio
+//   ya Hazina ni gharama ya programu. Makampuni yaliyoalikwa hutoa zabuni siku
+//   ya kufunga: bei hufuata ukingo wa faida wa kampuni (yenye faida kubwa huomba
+//   zaidi), dhiki (yenye shida huomba kidogo), kuwa ya nje au ya dola, na
+//   nasibu. Mshindi ni bei ya chini. Tofauti na makadirio hurudi (au hutoka)
+//   hazina mara moja; bei hulipwa kila wiki hadi kazi iishe, na kampuni hupokea
+//   pesa hizo. Kampuni yenye afya huongeza kasi ya programu. Kazi ikichukua
+//   wiki zaidi ya ahadi huhesabiwa imechelewa; kampuni ikifa kandarasi huvunjika.
+//
+// Amri za kudumu
+//   Kazi ambayo Hazina au wizara hurudia yenyewe kila wiki/mwezi/robo/mwaka:
+//     AKD_AKIBA     kuweka pesa kwenye mfuko wa akiba
+//     AKD_DENI      kulipa dhamana za zamani
+//     AKD_PROGRAMU  kugharimia programu za wizara katika mikoa iliyochaguliwa
+//                   (gharama kamili ya programu huongeza alama 100 za maendeleo)
+//   Kila mara hutoka hazina; isipotosha haifanyiki na Inbox huambiwa.
+
+n64 ZB_JUU = 32;
+n64 ZB_WATEULE = 6;
+n64 ZB_WAZI = 0;
+n64 ZB_IMETOLEWA = 1;
+n64 ZB_IMEKAMILIKA = 2;
+n64 ZB_IMEVUNJIKA = 3;
+
+n64 AKD_JUU = 16;
+n64 AKD_AKIBA = 0;
+n64 AKD_DENI = 1;
+n64 AKD_PROGRAMU = 2;
+
+n64* zb_kumb = 0;          // namba ya programu (Programu.kumb)
+n64* zb_makadirio = 0;     // elfu
+n64* zb_kufunga = 0;       // zamu
+n64* zb_wateule = 0;       // [ZB_JUU * ZB_WATEULE] makampuni
+n64* zb_bei = 0;           // [ZB_JUU * ZB_WATEULE] zabuni (elfu), 0 hakuna
+n64* zb_n_wateule = 0;
+n64* zb_hali = 0;
+n64* zb_mshindi = 0;       // kampuni
+n64* zb_bei_ya_mshindi = 0;
+n64* zb_wiki = 0;          // wiki zilizoahidiwa
+n64* zb_zamu_tuzo = 0;
+n64* zb_imelipwa = 0;
+n64* zb_kuchelewa = 0;     // wiki zaidi ya ahadi
+n64 zb_n = 0;
+n64 zb_wiki_hii = 0;       // kilicholipwa makandarasi wiki hii
+n64 zb_mwaka = 0;          // mwaka huu
+n64 zb_mwaka_wa_hesabu = -1;
+
+n64* akd_aina = 0;
+n64* akd_lengwa = 0;       // mfuko (AKD_AKIBA) au waziri (AKD_PROGRAMU)
+n64* akd_maeneo = 0;       // biti za mikoa 0..4
+n64* akd_kila = 0;         // wiki
+n64* akd_kiasi = 0;        // elfu kwa kila mara
+n64* akd_ijayo = 0;        // zamu ya mara ijayo
+n64* akd_jumla = 0;
+n64* akd_mara = 0;
+n64 akd_n = 0;
+n64 akd_wiki_hii = 0;
+n64 akd_mwaka = 0;
+
+w0 kd_andaa() {
+    kama (zb_kumb != 0) { rudisha; }
+    zb_kumb = tenga(8 * ZB_JUU);
+    zb_makadirio = tenga(8 * ZB_JUU);
+    zb_kufunga = tenga(8 * ZB_JUU);
+    zb_wateule = tenga(8 * ZB_JUU * ZB_WATEULE);
+    zb_bei = tenga(8 * ZB_JUU * ZB_WATEULE);
+    zb_n_wateule = tenga(8 * ZB_JUU);
+    zb_hali = tenga(8 * ZB_JUU);
+    zb_mshindi = tenga(8 * ZB_JUU);
+    zb_bei_ya_mshindi = tenga(8 * ZB_JUU);
+    zb_wiki = tenga(8 * ZB_JUU);
+    zb_zamu_tuzo = tenga(8 * ZB_JUU);
+    zb_imelipwa = tenga(8 * ZB_JUU);
+    zb_kuchelewa = tenga(8 * ZB_JUU);
+    akd_aina = tenga(8 * AKD_JUU);
+    akd_lengwa = tenga(8 * AKD_JUU);
+    akd_maeneo = tenga(8 * AKD_JUU);
+    akd_kila = tenga(8 * AKD_JUU);
+    akd_kiasi = tenga(8 * AKD_JUU);
+    akd_ijayo = tenga(8 * AKD_JUU);
+    akd_jumla = tenga(8 * AKD_JUU);
+    akd_mara = tenga(8 * AKD_JUU);
+}
+
+w0 kd_safisha() {
+    kd_andaa();
+    zb_n = 0;
+    akd_n = 0;
+    zb_wiki_hii = 0;
+    zb_mwaka = 0;
+    akd_wiki_hii = 0;
+    akd_mwaka = 0;
+    zb_mwaka_wa_hesabu = -1;
+}
+
+// ---------- programu ----------
+
+Programu* kd_programu(n64 kumb) {
+    n64 i = 0;
+    wakati (i < wz_idadi) {
+        Programu* p = wz[i];
+        kama (p->kumb == kumb) { rudisha p; }
+        i = i + 1;
+    }
+    rudisha 0;
+}
+
+n32 kd_programu_hai(Programu* p) {
+    rudisha p != 0 && (p->hali_y == WZ_INAENDELEA || p->hali_y == WZ_INASUBIRI || p->hali_y == WZ_IMEKUBALIWA);
+}
+
+// Zabuni (yoyote isiyovunjika) ya programu hii, au -1.
+n64 kd_zabuni_ya(n64 kumb) {
+    n64 i = 0;
+    wakati (i < zb_n) { kama (zb_kumb[i] == kumb && zb_hali[i] != ZB_IMEVUNJIKA) { rudisha i; } i = i + 1; }
+    rudisha -1;
+}
+
+// Kazi za umma zinazoweza kutolewa kwa zabuni. Hurudisha idadi (faharisi za wz).
+n64 kd_kazi_za_zabuni(n64* nje, n64 uwezo) {
+    n64 n = 0;
+    n64 i = 0;
+    wakati (i < wz_idadi && n < uwezo) {
+        Programu* p = wz[i];
+        kama (p->aina == UAMUZI_MRADI && p->lengwa < 0 && kd_programu_hai(p) && kd_zabuni_ya(p->kumb) < 0) { nje[n] = i; n = n + 1; }
+        i = i + 1;
+    }
+    rudisha n;
+}
+
+n64 kd_makadirio(Programu* p) {
+    n64 m = p->mfuko;
+    kama (m < 0) { m = 0 - m; }
+    kama (m < 1) { m = 1; }
+    rudisha m * 1000;
+}
+
+// ---------- makampuni ----------
+
+n32 kd_sekta_ya_ujenzi(n64 s) { rudisha s == 8 || s == 10 || s == 4 || s == 13 || s == 9 || s == 2; }
+
+// Kampuni kubwa zaidi (kwa mapato) ya taifa `t` ambayo haipo kwenye nje[0..n),
+// ya sekta ya ujenzi ikiwa ujenzi_tu. Hurudisha faharisi au -1.
+n64 kd_kubwa_zaidi(n64 t, n64* nje, n64 n, n32 ujenzi_tu) {
+    n64 bora = -1;
+    n64 bora_m = -1;
+    kama (soko_kampuni_hesabu == 0 || t < 0) { rudisha -1; }
+    n64 hesabu = soko_kampuni_hesabu[t];
+    n64 i = 0;
+    wakati (i < hesabu) {
+        n64 ci = soko_kampuni_ya(t, i);
+        Kampuni* c = soko_kampuni_pata(ci);
+        kama (c != 0 && c->hai && (ujenzi_tu == 0 || kd_sekta_ya_ujenzi(c->sekta)) && c->mapato > bora_m) {
+            n32 ipo = 0;
+            n64 k = 0;
+            wakati (k < n) { kama (nje[k] == ci) { ipo = 1; } k = k + 1; }
+            kama (ipo == 0) { bora = ci; bora_m = c->mapato; }
+        }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+// Makampuni yanayoweza kualikwa: ya ujenzi ya taifa (makubwa kwanza, angalau
+// matatu ya taifa), na mawili ya mshirika mkuu wa biashara. Hurudisha idadi.
+n64 kd_wagombea(n64 mimi, n64* nje, n64 uwezo) {
+    n64 n = 0;
+    wakati (n < uwezo - 2) {
+        n64 c = kd_kubwa_zaidi(mimi, nje, n, 1);
+        kama (c < 0) { kama (n < 3) { c = kd_kubwa_zaidi(mimi, nje, n, 0); } }
+        kama (c < 0) { rudisha kd_wageni(mimi, nje, n, uwezo); }
+        nje[n] = c;
+        n = n + 1;
+    }
+    rudisha kd_wageni(mimi, nje, n, uwezo);
+}
+
+n64 kd_wageni(n64 mimi, n64* nje, n64 n, n64 uwezo) {
+    n64 m = bd_mshirika_mkuu(mimi, 0);
+    kama (m < 0 || m == mimi) { rudisha n; }
+    n64 k = 0;
+    wakati (k < 2 && n < uwezo) {
+        n64 c = kd_kubwa_zaidi(m, nje, n, 1);
+        kama (c < 0) { c = kd_kubwa_zaidi(m, nje, n, 0); }
+        kama (c < 0) { rudisha n; }
+        nje[n] = c;
+        n = n + 1;
+        k = k + 1;
+    }
+    rudisha n;
+}
+
+// Tajiri anayedhibiti kampuni na chama anachokiunga ni cha waziri wa
+// baraza: kampuni "inafadhili" chama hicho. Hurudisha faharisi ya chama au -1.
+n64 kd_chama_kinachofadhiliwa(Kampuni* c, Wahusika* w) {
+    kama (c == 0 || c->mmiliki < 0 || w == 0) { rudisha -1; }
+    Tajiri* tj = soko_tajiri_pata(c->mmiliki);
+    kama (tj == 0 || tj->chama < 0 || tj->ushawishi < 6) { rudisha -1; }
+    n64 i = 0;
+    wakati (i < WAHUSIKA_JUU) {
+        MhusikaWaDola* m = wahusika_pata(w, i);
+        kama (m != 0 && m->tawi == TAWI_UTENDAJI && m->ngazi >= 6 && m->faharisi_ya_chama == tj->chama) { rudisha tj->chama; }
+        i = i + 1;
+    }
+    rudisha -1;
+}
+
+// Rekodi ya kampuni kwenye kandarasi zilizopita: zilizoshinda, zilizokamilika
+// kwa wakati, na tofauti ya wastani ya zabuni zake na makadirio (kwa elfu kumi).
+w0 kd_rekodi(n64 ci, n64* ushindi, n64* kwa_wakati, n64* tofauti, n64* zabuni) {
+    ushindi[0] = 0;
+    kwa_wakati[0] = 0;
+    tofauti[0] = 0;
+    zabuni[0] = 0;
+    n64 jumla = 0;
+    n64 i = 0;
+    wakati (i < zb_n) {
+        kama (zb_hali[i] != ZB_WAZI) {
+            kama (zb_mshindi[i] == ci) {
+                ushindi[0] = ushindi[0] + 1;
+                kama (zb_hali[i] == ZB_IMEKAMILIKA && zb_kuchelewa[i] == 0) { kwa_wakati[0] = kwa_wakati[0] + 1; }
+            }
+            n64 k = 0;
+            wakati (k < zb_n_wateule[i]) {
+                kama (zb_wateule[i * ZB_WATEULE + k] == ci && zb_bei[i * ZB_WATEULE + k] > 0 && zb_makadirio[i] > 0) {
+                    n64 d = ((zb_bei[i * ZB_WATEULE + k] - zb_makadirio[i]) * 10000) / zb_makadirio[i];
+                    kama (d < 0) { d = 0 - d; }
+                    jumla = jumla + d;
+                    zabuni[0] = zabuni[0] + 1;
+                }
+                k = k + 1;
+            }
+        }
+        i = i + 1;
+    }
+    kama (zabuni[0] > 0) { tofauti[0] = jumla / zabuni[0]; }
+}
+
+// Bei ambayo kampuni ingeomba kwa makadirio haya (elfu).
+n64 kd_bei_ya_kampuni(n64 ci, n64 makadirio, n64 mimi, n64 mbegu) {
+    Kampuni* c = soko_kampuni_pata(ci);
+    kama (c == 0) { rudisha makadirio; }
+    n64 kwa_elfu = 1000;
+    // ukingo wa faida: kila 10% ya ukingo huongeza 2%
+    n64 uk = c->ukingo;
+    kama (uk > 3000) { uk = 3000; }
+    kama (uk < -2000) { uk = -2000; }
+    kwa_elfu = kwa_elfu + uk / 50;
+    kama (c->dhiki > 0) { kwa_elfu = kwa_elfu - 60; }
+    kama (c->taifa != mimi) { kwa_elfu = kwa_elfu + 50; }
+    kama (c->mmiliki == -1) { kwa_elfu = kwa_elfu + 30; }
+    kwa_elfu = kwa_elfu + dola_nasibu(mbegu * 31 + ci, 9810) % 160 - 80;
+    kama (kwa_elfu < 700) { kwa_elfu = 700; }
+    rudisha (makadirio * kwa_elfu) / 1000;
+}
+
+// Kasi ya ziada ambayo kampuni huleta kwa programu (alama kwa wiki).
+n64 kd_kasi_ya_kampuni(n64 ci) {
+    Kampuni* c = soko_kampuni_pata(ci);
+    kama (c == 0) { rudisha 0; }
+    n64 k = 1;
+    kama (c->ukingo > 500) { k = k + 1; }
+    kama (c->fedha > c->deni) { k = k + 1; }
+    kama (c->dhiki > 0) { k = k - 1; }
+    rudisha k;
+}
+
+// Chaguo la Mshauri kati ya wagombea: kampuni yenye kasi kubwa, kisha rekodi bora.
+n64 kd_chaguo_la_mshauri(n64* c, n64 n) {
+    n64 bora = -1;
+    n64 alama_bora = -1000;
+    n64 i = 0;
+    wakati (i < n) {
+        n64 u = 0;
+        n64 kw = 0;
+        n64 tf = 0;
+        n64 zz = 0;
+        kd_rekodi(c[i], &u, &kw, &tf, &zz);
+        n64 al = kd_kasi_ya_kampuni(c[i]) * 10 + kw * 5 - (u - kw) * 8;
+        kama (al > alama_bora) { alama_bora = al; bora = i; }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+// ---------- kutoa ----------
+
+// Toa kazi kwa zabuni. Hurudisha faharisi au -1.
+n64 kd_tangaza(n64 wz_i, n64* wateule, n64 n, n64 wiki_za_kufunga, n64 zamu) {
+    kd_andaa();
+    kama (zb_n >= ZB_JUU || wz_i < 0 || wz_i >= wz_idadi || n <= 0) { rudisha -1; }
+    Programu* p = wz[wz_i];
+    kama (kd_zabuni_ya(p->kumb) >= 0) { rudisha -1; }
+    n64 i = zb_n;
+    zb_kumb[i] = p->kumb;
+    zb_makadirio[i] = kd_makadirio(p);
+    zb_kufunga[i] = zamu + wiki_za_kufunga;
+    kama (n > ZB_WATEULE) { n = ZB_WATEULE; }
+    n64 k = 0;
+    wakati (k < n) { zb_wateule[i * ZB_WATEULE + k] = wateule[k]; zb_bei[i * ZB_WATEULE + k] = 0; k = k + 1; }
+    zb_n_wateule[i] = n;
+    zb_hali[i] = ZB_WAZI;
+    zb_mshindi[i] = -1;
+    zb_bei_ya_mshindi[i] = 0;
+    zb_wiki[i] = 0;
+    zb_zamu_tuzo[i] = -1;
+    zb_imelipwa[i] = 0;
+    zb_kuchelewa[i] = 0;
+    zb_n = zb_n + 1;
+    rudisha i;
+}
+
+// ---------- amri za kudumu ----------
+
+n64 kd_amri_mpya(n64 aina, n64 lengwa, n64 maeneo, n64 kila, n64 kiasi, n64 zamu) {
+    kd_andaa();
+    kama (akd_n >= AKD_JUU || kiasi <= 0 || kila <= 0) { rudisha -1; }
+    akd_aina[akd_n] = aina;
+    akd_lengwa[akd_n] = lengwa;
+    akd_maeneo[akd_n] = maeneo;
+    akd_kila[akd_n] = kila;
+    akd_kiasi[akd_n] = kiasi;
+    akd_ijayo[akd_n] = zamu + 1;
+    akd_jumla[akd_n] = 0;
+    akd_mara[akd_n] = 0;
+    akd_n = akd_n + 1;
+    rudisha akd_n - 1;
+}
+
+w0 kd_amri_futa(n64 i) {
+    kama (i < 0 || i >= akd_n) { rudisha; }
+    akd_n = akd_n - 1;
+    akd_aina[i] = akd_aina[akd_n];
+    akd_lengwa[i] = akd_lengwa[akd_n];
+    akd_maeneo[i] = akd_maeneo[akd_n];
+    akd_kila[i] = akd_kila[akd_n];
+    akd_kiasi[i] = akd_kiasi[akd_n];
+    akd_ijayo[i] = akd_ijayo[akd_n];
+    akd_jumla[i] = akd_jumla[akd_n];
+    akd_mara[i] = akd_mara[akd_n];
+}
+
+// Mfuko `ondolewa` umefungwa na mfuko wa mwisho `wa_mwisho` umehamia nafasi yake:
+// amri za mfuko uliofungwa hufutwa, za uliohamia hufuata.
+w0 kd_mfuko_umefungwa(n64 ondolewa, n64 wa_mwisho) {
+    kd_andaa();
+    n64 i = 0;
+    wakati (i < akd_n) {
+        kama (akd_aina[i] == AKD_AKIBA && akd_lengwa[i] == ondolewa) { kd_amri_futa(i); }
+        sivyo {
+            kama (akd_aina[i] == AKD_AKIBA && akd_lengwa[i] == wa_mwisho) { akd_lengwa[i] = ondolewa; }
+            i = i + 1;
+        }
+    }
+}
+
+n8* kd_jina_la_amri(n64 aina) {
+    kama (aina == AKD_AKIBA) { rudisha ui("Top up a reserve"); }
+    kama (aina == AKD_DENI) { rudisha ui("Repay bonds"); }
+    rudisha ui("Fund ministry programmes");
+}
+
+n8* kd_jina_la_kipindi(n64 kila) {
+    kama (kila == 1) { rudisha ui("weekly"); }
+    kama (kila == 4) { rudisha ui("monthly"); }
+    kama (kila == 13) { rudisha ui("every quarter"); }
+    rudisha ui("yearly");
+}
+
+// Programu ya wizara `waziri` katika maeneo, iliyo karibu zaidi na kizingiti chake, au -1.
+n64 kd_programu_ya_kugharimia(n64 waziri, n64 maeneo) {
+    n64 bora = -1;
+    n64 baki_bora = 1000;
+    n64 i = 0;
+    wakati (i < wz_idadi) {
+        Programu* p = wz[i];
+        kama (p->wizara == waziri && p->lengwa < 0 && (p->hali_y == WZ_INAENDELEA || p->hali_y == WZ_IMEKUBALIWA)) {
+            n64 e = p->eneo;
+            kama (e < 0 || e > 4) { e = 4; }
+            kama ((maeneo >> e) & 1) {
+                n64 lengo = p->kizingiti;
+                kama (p->hali_y == WZ_IMEKUBALIWA) { lengo = 100; }
+                n64 baki = lengo - p->maendeleo;
+                kama (baki > 0 && baki < baki_bora) { baki_bora = baki; bora = i; }
+            }
+        }
+        i = i + 1;
+    }
+    rudisha bora;
+}
+
+// ---------- wiki ----------
+
+n64 kd_mtumaji(Wahusika* w, n8* cheo) {
+    n64 m = wahusika_tafuta(w, ui(cheo));
+    kama (m < 0) { m = w->msaidizi; }
+    rudisha m;
+}
+
+w0 kandarasi_wiki(Mchezo* g, Wahusika* w) {
+    kd_andaa();
+    hz_andaa();
+    n64 zamu = g->zamu_ya_sasa;
+    TaifaMfumo* tm = mchezo_pata_taifa(g);
+    n64 mimi = tm->faharisi_ya_taifa_la_mchezaji;
+    n64 mwaka = vk_mwaka(zamu);
+    kama (mwaka != zb_mwaka_wa_hesabu) { zb_mwaka = 0; akd_mwaka = 0; zb_mwaka_wa_hesabu = mwaka; }
+    n64 leo = tarehe_siku_ya_zamu(zamu);
+    n64 hazina_waziri = -1;
+    kama (w != 0) { hazina_waziri = kd_mtumaji(w, "Minister of Finance"); }
+    zb_wiki_hii = 0;
+    n64 i = 0;
+    wakati (i < zb_n) {
+        Programu* p = kd_programu(zb_kumb[i]);
+        n8 kichwa[200];
+        kichwa[0] = 0;
+        kama (p != 0) { wizara_kichwa(g, p, kichwa, 200); }
+        kama (zb_hali[i] == ZB_WAZI && zamu >= zb_kufunga[i]) {
+            // zabuni hufunguliwa
+            n64 bora = -1;
+            n64 k = 0;
+            wakati (k < zb_n_wateule[i]) {
+                n64 ci = zb_wateule[i * ZB_WATEULE + k];
+                Kampuni* c = soko_kampuni_pata(ci);
+                n64 b = 0;
+                kama (c != 0 && c->hai) { b = kd_bei_ya_kampuni(ci, zb_makadirio[i], mimi, zb_kumb[i]); }
+                zb_bei[i * ZB_WATEULE + k] = b;
+                kama (b > 0 && (bora < 0 || b < zb_bei[i * ZB_WATEULE + bora])) { bora = k; }
+                k = k + 1;
+            }
+            kama (bora < 0 || kd_programu_hai(p) == 0) {
+                zb_hali[i] = ZB_IMEVUNJIKA;
+                kama (w != 0) {
+                    n8* m2 = tenga(300);
+                    mfuatano_umbiza(m2, 300, ui("No valid bid arrived for %s. The ministry carries on with its own crews."), kichwa, 0, 0, 0, 0, 0);
+                    kikasha_ongeza(hazina_waziri, UJUMBE_TAARIFA, zamu, leo, ui("Tender closed without a contract"), m2);
+                }
+            } sivyo {
+                n64 ci = zb_wateule[i * ZB_WATEULE + bora];
+                zb_mshindi[i] = ci;
+                zb_bei_ya_mshindi[i] = zb_bei[i * ZB_WATEULE + bora];
+                zb_hali[i] = ZB_IMETOLEWA;
+                zb_zamu_tuzo[i] = zamu;
+                n64 ongeza = kd_kasi_ya_kampuni(ci);
+                p->kasi = p->kasi + ongeza;
+                n64 baki = 100 - p->maendeleo;
+                kama (p->hali_y != WZ_IMEKUBALIWA) { baki = p->kizingiti - p->maendeleo + 100; }
+                zb_wiki[i] = (baki + p->kasi - 1) / p->kasi;
+                kama (zb_wiki[i] < 4) { zb_wiki[i] = 4; }
+                // tofauti na makadirio hurudi au hutoka hazina sasa
+                hz_akiba = hz_akiba + zb_makadirio[i] - zb_bei_ya_mshindi[i];
+                kama (w != 0) {
+                    Kampuni* c = soko_kampuni_pata(ci);
+                    n8 a[32];
+                    n8 b2[32];
+                    hz_pesa(zb_bei_ya_mshindi[i], a, 32, 0);
+                    hz_pesa(zb_makadirio[i], b2, 32, 0);
+                    n8* k2 = tenga(240);
+                    mfuatano_umbiza(k2, 240, ui("Contract awarded: %s"), kichwa, 0, 0, 0, 0, 0);
+                    n8* m2 = tenga(400);
+                    mfuatano_umbiza(m2, 400, ui("%d bids opened. %s won at %s against an estimate of %s, and promises the work in %d weeks."), zb_n_wateule[i], c->jina, a, b2, zb_wiki[i], 0);
+                    kikasha_ongeza(hazina_waziri, UJUMBE_TAARIFA, zamu, leo, k2, m2);
+                }
+            }
+        } sivyo kama (zb_hali[i] == ZB_IMETOLEWA) {
+            Kampuni* c = soko_kampuni_pata(zb_mshindi[i]);
+            kama (c == 0 || c->hai == 0) {
+                zb_hali[i] = ZB_IMEVUNJIKA;
+                kama (p != 0) { p->kasi = p->kasi - kd_kasi_ya_kampuni(zb_mshindi[i]); kama (p->kasi < 1) { p->kasi = 1; } }
+                kama (w != 0) {
+                    n8* m2 = tenga(300);
+                    mfuatano_umbiza(m2, 300, ui("The contractor for %s has gone under. What was not paid stays in the treasury; the ministry finishes the work itself."), kichwa, 0, 0, 0, 0, 0);
+                    kikasha_ongeza(hazina_waziri, UJUMBE_TAHADHARI, zamu, leo, ui("Contractor failed"), m2);
+                }
+            } sivyo {
+                n64 baki = zb_bei_ya_mshindi[i] - zb_imelipwa[i];
+                n64 wiki_zilizobaki = zb_wiki[i] - (zamu - zb_zamu_tuzo[i]);
+                kama (wiki_zilizobaki < 1) { wiki_zilizobaki = 1; zb_kuchelewa[i] = zb_kuchelewa[i] + 1; }
+                n64 lipa = baki / wiki_zilizobaki;
+                kama (kd_programu_hai(p) == 0) { lipa = baki; }
+                kama (lipa > baki) { lipa = baki; }
+                hz_akiba = hz_akiba - lipa;
+                c->fedha = c->fedha + lipa * 1000;
+                c->mapato = c->mapato + lipa * 1000;
+                zb_imelipwa[i] = zb_imelipwa[i] + lipa;
+                zb_wiki_hii = zb_wiki_hii + lipa;
+                zb_mwaka = zb_mwaka + lipa;
+                kama (kd_programu_hai(p) == 0 || zb_imelipwa[i] >= zb_bei_ya_mshindi[i]) {
+                    zb_hali[i] = ZB_IMEKAMILIKA;
+                    kama (p != 0 && kd_programu_hai(p)) { p->kasi = p->kasi - kd_kasi_ya_kampuni(zb_mshindi[i]); kama (p->kasi < 1) { p->kasi = 1; } }
+                }
+            }
+        }
+        i = i + 1;
+    }
+    // amri za kudumu
+    akd_wiki_hii = 0;
+    i = 0;
+    wakati (i < akd_n) {
+        kama (zamu >= akd_ijayo[i]) {
+            akd_ijayo[i] = zamu + akd_kila[i];
+            n64 kiasi = akd_kiasi[i];
+            n8* tatizo = 0;
+            kama (hz_akiba < kiasi) { tatizo = ui("there was not enough in the treasury"); }
+            sivyo kama (akd_aina[i] == AKD_AKIBA) {
+                kama (akd_lengwa[i] < 0 || akd_lengwa[i] >= hzb_n) { tatizo = ui("the reserve no longer exists"); }
+                sivyo { hz_akiba = hz_akiba - kiasi; hzb_kiasi[akd_lengwa[i]] = hzb_kiasi[akd_lengwa[i]] + kiasi; }
+            } sivyo kama (akd_aina[i] == AKD_DENI) {
+                kiasi = hz_lipa_dhamana(kiasi);
+                kama (kiasi == 0) { tatizo = ui("there are no bonds left to repay"); }
+                hz_akiba = hz_akiba - kiasi;
+            } sivyo {
+                n64 pi = kd_programu_ya_kugharimia(akd_lengwa[i], akd_maeneo[i]);
+                kama (pi < 0) { tatizo = ui("the ministry has no programme under way in those regions"); }
+                sivyo {
+                    Programu* p = wz[pi];
+                    n64 alama = (kiasi * 100) / kd_makadirio(p);
+                    kama (alama < 1) { alama = 1; }
+                    p->maendeleo = p->maendeleo + alama;
+                    kama (p->hali_y == WZ_INAENDELEA && p->maendeleo > p->kizingiti) { p->maendeleo = p->kizingiti; }
+                    kama (p->maendeleo > 100) { p->maendeleo = 100; }
+                    hz_akiba = hz_akiba - kiasi;
+                }
+            }
+            kama (tatizo == 0) {
+                akd_jumla[i] = akd_jumla[i] + kiasi;
+                akd_mara[i] = akd_mara[i] + 1;
+                akd_wiki_hii = akd_wiki_hii + kiasi;
+                akd_mwaka = akd_mwaka + kiasi;
+            }
+            kama (w != 0 && (tatizo != 0 || akd_mara[i] == 1 || akd_mara[i] % 13 == 0)) {
+                n8* m2 = tenga(400);
+                n8 a[32];
+                hz_pesa(akd_jumla[i], a, 32, 0);
+                kama (tatizo != 0) { mfuatano_umbiza(m2, 400, ui("Standing order \"%s\" did not run: %s."), kd_jina_la_amri(akd_aina[i]), tatizo, 0, 0, 0, 0); }
+                sivyo { mfuatano_umbiza(m2, 400, ui("Standing order \"%s\" has run %d times, %s in all."), kd_jina_la_amri(akd_aina[i]), akd_mara[i], a, 0, 0, 0); }
+                n64 mtumaji = hazina_waziri;
+                kama (akd_aina[i] == AKD_PROGRAMU) { mtumaji = akd_lengwa[i]; }
+                n8* k2 = ui("Standing order report");
+                kama (tatizo != 0) { k2 = ui("Standing order missed"); }
+                kikasha_ongeza(mtumaji, UJUMBE_TAARIFA, zamu, leo, k2, m2);
+            }
+        }
+        i = i + 1;
+    }
+}

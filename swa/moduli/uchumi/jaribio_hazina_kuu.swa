@@ -1,0 +1,96 @@
+husisha { moduli/skrini/baraza.swa }
+husisha { moduli/uchumi/hazina_kuu.swa }
+
+// jaribio_hazina_kuu.swa -- daftari la hazina:
+//   1 wiki ya kwanza: mapato ya kodi yamegawanywa kwa aina, matumizi = mapato + nakisi - ziada
+//   2 wizara saba na riba hugawana matumizi yote
+//   3 nakisi huuza dhamana za mwaka huu; mfuko wa dharura hulipa nakisi kwanza
+//   4 ziada hulipa dhamana za zamani kwanza
+//   5 mfuko huchukua kiasi chake cha wiki kutoka hazina; kuufunga hurudisha pesa
+//   6 dhamana zilizokomaa huzungushwa mwaka mpya
+//   7 wiki moja haihesabiwi mara mbili
+
+n64 makosa = 0;
+
+w0 thibitisha(n8* jina, n32 sawa) {
+    kama (sawa == 0) { andika("SHINDWA: %s\n", jina, 0, 0, 0, 0, 0); makosa = makosa + 1; }
+}
+
+n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
+    Mchezo* g = mchezo_unda();
+    MchezoUsanidi usanidi;
+    mchezo_usanidi_chaguomsingi(&usanidi);
+    CivMatokeo r = mchezo_anzisha(g, &usanidi);
+    kama (r.hitilafu != CIV_SAWA) { andika("SHINDWA: mchezo_anzisha\n", 0, 0, 0, 0, 0, 0); rudisha 1; }
+    uamuzi_anzisha();
+    vk_anzisha(g);
+    BajetiMfumo* bj = mchezo_pata_bajeti(g);
+    // 1
+    hazina_wiki(g);
+    thibitisha("mapato yapo", hz_mapato > 0);
+    n64 jk = 0;
+    n64 a = 0;
+    wakati (a < 7) { jk = jk + hz_kodi[a]; a = a + 1; }
+    thibitisha("kodi = mapato", jk >= hz_mapato - 7 && jk <= hz_mapato);
+    thibitisha("hazina ina pesa", hz_akiba > 0);
+    // 2
+    n64 jw = 0;
+    a = 0;
+    wakati (a < 8) { jw = jw + hz_kat[a]; a = a + 1; }
+    thibitisha("matumizi yote yamegawanywa", jw >= hz_matumizi - 8 && jw <= hz_matumizi);
+    thibitisha("matumizi = mapato + nakisi - ziada", hz_matumizi == hz_mapato + hz_mkopo + hz_tolewa - hz_ziada);
+    // 3 nakisi
+    bj->mapato_jumla = 1000.0;
+    bj->nakisi = -200.0;
+    g->zamu_ya_sasa = g->zamu_ya_sasa + 1;
+    n64 deni = hz_deni();
+    hazina_wiki(g);
+    thibitisha("nakisi huuza dhamana", hz_mkopo > 0 && hz_deni() == deni + hz_mkopo);
+    n64 mkopo_bila = hz_mkopo;
+    n64 f = hz_unda_akiba(HZB_DHARURA, hz_mapato * 4, vk_mwaka(g->zamu_ya_sasa) + 1, g->zamu_ya_sasa);
+    hzb_kiasi[f] = hz_mapato;
+    g->zamu_ya_sasa = g->zamu_ya_sasa + 1;
+    hazina_wiki(g);
+    thibitisha("mfuko wa dharura hulipa nakisi kwanza", hz_tolewa > 0 && hz_mkopo < mkopo_bila && hz_mkopo + hz_tolewa == mkopo_bila);
+    // 4 ziada
+    bj->nakisi = 300.0;
+    g->zamu_ya_sasa = g->zamu_ya_sasa + 1;
+    deni = hz_deni();
+    n64 mzee = 0;
+    a = 0;
+    wakati (a < hzd_n) { kama (hzd_kukomaa[a] < hzd_kukomaa[mzee]) { mzee = a; } a = a + 1; }
+    n64 mzee_kiasi = hzd_kiasi[mzee];
+    n64 mzee_mwaka = hzd_kukomaa[mzee];
+    hazina_wiki(g);
+    thibitisha("ziada hulipa dhamana", hz_lipwa > 0 && hz_deni() == deni - hz_lipwa);
+    n64 bado = 0;
+    a = 0;
+    wakati (a < hzd_n) { kama (hzd_kukomaa[a] == mzee_mwaka) { bado = hzd_kiasi[a]; } a = a + 1; }
+    thibitisha("za zamani kwanza", bado < mzee_kiasi);
+    // 5 akiba
+    n64 kabla = hzb_kiasi[f];
+    n64 hazina = hz_akiba;
+    bj->nakisi = 0.0;
+    g->zamu_ya_sasa = g->zamu_ya_sasa + 1;
+    hazina_wiki(g);
+    thibitisha("mfuko huchukua kiasi cha wiki", hzb_kiasi[f] == kabla + hzb_kwa_wiki[f] && hz_akiba == hazina - hzb_kwa_wiki[f]);
+    n64 ndani = hzb_kiasi[f];
+    hazina = hz_akiba;
+    hz_funga_akiba(f);
+    thibitisha("kufunga hurudisha pesa", hzb_n == 0 && hz_akiba == hazina + ndani);
+    // 6 mwaka mpya
+    hz_uza_dhamana(hz_mwaka - 10, 1000, 300, hz_mwaka + 1);
+    g->zamu_ya_sasa = g->zamu_ya_sasa + 52;
+    hazina_wiki(g);
+    n32 imezungushwa = 0;
+    a = 0;
+    wakati (a < hzd_n) { kama (hzd_imezungushwa[a] && hzd_kukomaa[a] == hz_mwaka + 10) { imezungushwa = 1; } a = a + 1; }
+    thibitisha("dhamana zilizokomaa huzungushwa", imezungushwa);
+    // 7
+    hazina = hz_akiba;
+    n64 hn = hz_h_n;
+    hazina_wiki(g);
+    thibitisha("wiki moja mara moja", hz_akiba == hazina && hz_h_n == hn);
+    kama (makosa == 0) { andika("hazina: sawa, mapato %d, deni %d, dhamana %d\n", hz_mapato, hz_deni(), hzd_n, 0, 0, 0); }
+    rudisha makosa;
+}
