@@ -57,8 +57,8 @@ w0 mpito_safu(n32* nje, n32* mpya, n32* zamani, n64 n, n64 e) {
 
 w0 mpito_nakili(Turubai* nje, Turubai* t) {
     n64 j = 0;
-    wakati (j < t->kimo) {
-        nakili(&nje->pikseli[j * nje->hatua], &t->pikseli[j * t->hatua], t->upana * 4);
+    wakati (j < t->pkimo) {
+        nakili(&nje->pikseli[j * nje->hatua], &t->pikseli[j * t->hatua], t->pupana * 4);
         j = j + 1;
     }
 }
@@ -67,14 +67,19 @@ w0 mpito_nakili(Turubai* nje, Turubai* t) {
 // saini_ukurasa: ukurasa na kichupo (likibadilika maudhui hupanda);
 // saini_juu: madirisha yanayoelea (yakibadilika fremu hufifia tu).
 // (x0, y0): kona ya eneo la maudhui. Hurudisha 1 mpito ukiendelea.
-n32 mpito_fremu(Turubai* t, n64 saini_ukurasa, n64 saini_juu, n64 x0, n64 y0) {
-    kama (mpito_zamani != 0 && (mpito_zamani->upana != t->upana || mpito_zamani->kimo != t->kimo)) {
+n32 mpito_fremu(Turubai* t, n64 saini_ukurasa, n64 saini_juu, n64 x0_, n64 y0_) {
+    // pikseli halisi: nakala nzima ya fremu
+    n64 x0 = tb_p(t, x0_);
+    n64 y0 = tb_p(t, y0_);
+    kama (mpito_zamani != 0 && (mpito_zamani->pupana != t->pupana || mpito_zamani->pkimo != t->pkimo)) {
         achilia mpito_zamani->pikseli;
         achilia mpito_zamani;
         mpito_zamani = 0;
     }
     kama (mpito_zamani == 0) {
-        mpito_zamani = turubai_unda(t->upana, t->kimo);
+        turubai_halisi_anza();
+        mpito_zamani = turubai_unda(t->pupana, t->pkimo);
+        turubai_halisi_maliza();
         mpito_nakili(mpito_zamani, t);
         mpito_saini_ukurasa = saini_ukurasa;
         mpito_saini_juu = saini_juu;
@@ -93,19 +98,19 @@ n32 mpito_fremu(Turubai* t, n64 saini_ukurasa, n64 saini_juu, n64 x0, n64 y0) {
     kama (e >= 256) { mpito_hai = 0; mpito_imeisha = 1; mpito_nakili(mpito_zamani, t); rudisha 0; }
     kama (mpito_changanya == 0) { mpito_nakili(mpito_zamani, t); rudisha 1; }
     n64 dy = 0;
-    kama (mpito_panda) { dy = (MPITO_PANDA * (256 - e)) / 256; }
+    kama (mpito_panda) { dy = tb_p(t, (MPITO_PANDA * (256 - e)) / 256); }
     // kutoka chini kwenda juu: mstari wa juu (chanzo cha kupanda) bado haujaguswa
-    n64 y = t->kimo - 1;
+    n64 y = t->pkimo - 1;
     wakati (y >= 0) {
         n8* nje = t->pikseli + y * t->hatua;
         n8* zamani = mpito_zamani->pikseli + y * mpito_zamani->hatua;
         kama (y < y0 || dy == 0) {
-            mpito_safu(nje, nje, zamani, t->upana, e);
+            mpito_safu(nje, nje, zamani, t->pupana, e);
         } sivyo {
             mpito_safu(nje, nje, zamani, x0, e);
             n64 ys = y - dy;
             kama (ys < y0) { ys = y0; }
-            mpito_safu(nje + x0 * 4, t->pikseli + ys * t->hatua + x0 * 4, zamani + x0 * 4, t->upana - x0, e);
+            mpito_safu(nje + x0 * 4, t->pikseli + ys * t->hatua + x0 * 4, zamani + x0 * 4, t->pupana - x0, e);
         }
         y = y - 1;
     }

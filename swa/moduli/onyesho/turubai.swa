@@ -26,14 +26,73 @@ muundo Turubai {
     n64 ky1;
     n64 rangi;      // brashi: 0xRRGGBB
     n64 uwazi;      // brashi: 0 (haionekani) .. 255 (kamili)
+    n64 k;          // kipimo cha UI: 256 = 1:1; 341 = mara 1.33 (vipimo vya mantiki -> pikseli)
+    n64 pupana;     // upana halisi wa bafa kwa pikseli
+    n64 pkimo;      // kimo halisi wa bafa kwa pikseli
 }
 
+// ---------- kipimo cha UI ----------
+//
+// Skrini zote hupanga kwa vipimo vya MANTIKI (t->upana x t->kimo); bafa ni
+// ya pikseli HALISI (t->pupana x t->pkimo). Kila kitendo cha umma hapa
+// hubadilisha mantiki -> halisi (x * k / 256) kisha huchora kwa pikseli
+// halisi, hivyo maandishi na kingo hubaki makali kwa kipimo chochote.
+// Eneo la kukata (kx0..ky1) huhifadhiwa kwa pikseli halisi.
+//
+// turubai_k ni kipimo cha turubai zinazofungwa/kuundwa sasa na cha kupima
+// maandishi (maandishi_upana). Ramani, utangulizi na picha za nyuso huchora
+// kwa pikseli halisi: zinazunguka kazi yao kwa turubai_halisi_anza/maliza.
+n64 turubai_k = 256;
+n64 turubai_k_hifadhi[8];
+n64 turubai_k_kina = 0;
+
+w0 turubai_halisi_anza() {
+    kama (turubai_k_kina < 8) { turubai_k_hifadhi[turubai_k_kina] = turubai_k; }
+    turubai_k_kina = turubai_k_kina + 1;
+    turubai_k = 256;
+}
+
+w0 turubai_halisi_maliza() {
+    kama (turubai_k_kina > 0) { turubai_k_kina = turubai_k_kina - 1; }
+    kama (turubai_k_kina < 8) { turubai_k = turubai_k_hifadhi[turubai_k_kina]; }
+}
+
+// Mantiki -> halisi kwa kipimo k (sakafu, pia kwa namba hasi).
+n64 tb_kp(n64 v, n64 k) {
+    kama (k == 256) { rudisha v; }
+    kama (v >= 0) { rudisha (v * k) / 256; }
+    rudisha 0 - (((0 - v) * k + 255) / 256);
+}
+
+// Halisi -> mantiki (kwa kipanya na vipimo vya maandishi).
+n64 tb_km(n64 v, n64 k) {
+    kama (k == 256) { rudisha v; }
+    kama (v >= 0) { rudisha (v * 256) / k; }
+    rudisha 0 - (((0 - v) * 256 + k - 1) / k);
+}
+
+// Ukubwa halisi -> mantiki, juu (ili mantiki ifunike kila pikseli halisi).
+n64 tb_km_juu(n64 v, n64 k) {
+    kama (k == 256) { rudisha v; }
+    rudisha (v * 256 + k - 1) / k;
+}
+
+n64 tb_p(Turubai* t, n64 v) { rudisha tb_kp(v, t->k); }
+
+// Mantiki -> halisi kwa kipimo cha sasa (turubai_k).
+n64 kipimo_p(n64 v) { rudisha tb_kp(v, turubai_k); }
+n64 kipimo_m(n64 v) { rudisha tb_km(v, turubai_k); }
+
 // Funga turubai juu ya bafa iliyopo (shm ya Wayland, DRM, au tenga()).
+// upana na kimo ni pikseli HALISI; vipimo vya mantiki hutokana na turubai_k.
 w0 turubai_funga(Turubai* t, n8* pikseli, n64 hatua, n64 upana, n64 kimo) {
     t->pikseli = pikseli;
     t->hatua = hatua;
-    t->upana = upana;
-    t->kimo = kimo;
+    t->k = turubai_k;
+    t->pupana = upana;
+    t->pkimo = kimo;
+    t->upana = tb_km_juu(upana, t->k);
+    t->kimo = tb_km_juu(kimo, t->k);
     t->kx0 = 0;
     t->ky0 = 0;
     t->kx1 = upana;
@@ -42,13 +101,42 @@ w0 turubai_funga(Turubai* t, n8* pikseli, n64 hatua, n64 upana, n64 kimo) {
     t->uwazi = 255;
 }
 
-// Turubai mpya yenye bafa yake (nje ya skrini).
+// Turubai mpya yenye bafa yake (nje ya skrini), kwa vipimo vya MANTIKI:
+// bafa ni ya pikseli halisi kwa kipimo cha sasa.
 Turubai* turubai_unda(n64 upana, n64 kimo) {
+    n64 pw = kipimo_p(upana);
+    n64 ph = kipimo_p(kimo);
+    kama (pw < 1) { pw = 1; }
+    kama (ph < 1) { ph = 1; }
     Turubai* t = tenga(ukubwa(Turubai));
-    n8* p = tenga(upana * kimo * 4);
-    weka_sifuri(p, upana * kimo * 4);
-    turubai_funga(t, p, upana * 4, upana, kimo);
+    n8* p = tenga(pw * ph * 4);
+    weka_sifuri(p, pw * ph * 4);
+    turubai_funga(t, p, pw * 4, pw, ph);
+    t->upana = upana;
+    t->kimo = kimo;
     rudisha t;
+}
+
+// Turubai mpya ya pikseli halisi (k = 256), kwa kazi zinazoandika pikseli moja kwa moja.
+Turubai* turubai_unda_halisi(n64 upana, n64 kimo) {
+    turubai_halisi_anza();
+    Turubai* t = turubai_unda(upana, kimo);
+    turubai_halisi_maliza();
+    rudisha t;
+}
+
+// Eneo (x, y, w, h) la mantiki la t kama turubai ya pikseli HALISI (k = 256)
+// inayoshiriki bafa ile ile; e->upana/e->kimo ni pikseli halisi.
+w0 turubai_eneo_halisi(Turubai* e, Turubai* t, n64 x, n64 y, n64 w, n64 h) {
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    n64 x1 = tb_p(t, x + w);
+    n64 y1 = tb_p(t, y + h);
+    kama (x1 > t->pupana) { x1 = t->pupana; }
+    kama (y1 > t->pkimo) { y1 = t->pkimo; }
+    turubai_halisi_anza();
+    turubai_funga(e, t->pikseli + y0 * t->hatua + x0 * 4, t->hatua, x1 - x0, y1 - y0);
+    turubai_halisi_maliza();
 }
 
 w0 turubai_brashi(Turubai* t, n64 rangi, n64 uwazi) {
@@ -58,14 +146,14 @@ w0 turubai_brashi(Turubai* t, n64 rangi, n64 uwazi) {
 
 // Punguza eneo la kukata hadi (x,y,w,h), likibanwa ndani ya turubai.
 w0 turubai_kata(Turubai* t, n64 x, n64 y, n64 w, n64 h) {
-    n64 x0 = x;
-    n64 y0 = y;
-    n64 x1 = x + w;
-    n64 y1 = y + h;
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    n64 x1 = tb_p(t, x + w);
+    n64 y1 = tb_p(t, y + h);
     kama (x0 < 0) { x0 = 0; }
     kama (y0 < 0) { y0 = 0; }
-    kama (x1 > t->upana) { x1 = t->upana; }
-    kama (y1 > t->kimo) { y1 = t->kimo; }
+    kama (x1 > t->pupana) { x1 = t->pupana; }
+    kama (y1 > t->pkimo) { y1 = t->pkimo; }
     kama (x1 < x0) { x1 = x0; }
     kama (y1 < y0) { y1 = y0; }
     t->kx0 = x0;
@@ -77,8 +165,8 @@ w0 turubai_kata(Turubai* t, n64 x, n64 y, n64 w, n64 h) {
 w0 turubai_kata_yote(Turubai* t) {
     t->kx0 = 0;
     t->ky0 = 0;
-    t->kx1 = t->upana;
-    t->ky1 = t->kimo;
+    t->kx1 = t->pupana;
+    t->ky1 = t->pkimo;
 }
 
 // Kukua kwa chati (mwendo wa X): 0..256, huwekwa na programu kila fremu
@@ -96,7 +184,7 @@ n64 tk_kx1 = 0;
 w0 turubai_kuza_anza(Turubai* t, n64 x, n64 w) {
     tk_kx0 = t->kx0;
     tk_kx1 = t->kx1;
-    n64 mwisho = x + (w * turubai_kuza) / 256 + 2;
+    n64 mwisho = tb_p(t, x + (w * turubai_kuza) / 256) + 2;
     kama (mwisho < t->kx1) { t->kx1 = mwisho; }
     kama (t->kx1 < t->kx0) { t->kx1 = t->kx0; }
 }
@@ -108,7 +196,7 @@ w0 turubai_kuza_maliza(Turubai* t) {
 
 // Changanya rangi ya brashi kwenye pikseli moja kwa funiko 0..256.
 // Uwazi halisi = funiko * uwazi wa brashi. Nje ya eneo la kukata: hakuna.
-w0 turubai_changanya(Turubai* t, n64 x, n64 y, n64 funiko) {
+w0 tb_changanya(Turubai* t, n64 x, n64 y, n64 funiko) {
     kama (x < t->kx0 || x >= t->kx1 || y < t->ky0 || y >= t->ky1) { rudisha; }
     n64 a = (funiko * t->uwazi) >> 8;
     kama (a <= 0) { rudisha; }
@@ -129,7 +217,7 @@ w0 turubai_changanya(Turubai* t, n64 x, n64 y, n64 funiko) {
 
 // Mstari mlalo [x0,x1) kwenye safu y, funiko kamili. Njia ya haraka ya
 // ndani ya maumbo: hukata mara moja, kisha huandika au huchanganya.
-w0 turubai_safu(Turubai* t, n64 x0, n64 x1, n64 y) {
+w0 tb_safu(Turubai* t, n64 x0, n64 x1, n64 y) {
     kama (y < t->ky0 || y >= t->ky1) { rudisha; }
     n64 a0 = x0;
     n64 a1 = x1;
@@ -159,13 +247,52 @@ w0 turubai_safu(Turubai* t, n64 x0, n64 x1, n64 y) {
     }
 }
 
-// Jaza mstatili (pembe kali).
-w0 turubai_jaza(Turubai* t, n64 x, n64 y, n64 w, n64 h) {
+// Jaza mstatili wa pikseli halisi (pembe kali).
+w0 tb_jaza(Turubai* t, n64 x, n64 y, n64 w, n64 h) {
     n64 j = y;
-    wakati (j < y + h) {
-        turubai_safu(t, x, x + w, j);
+    n64 mwisho = y + h;
+    kama (j < t->ky0) { j = t->ky0; }
+    kama (mwisho > t->ky1) { mwisho = t->ky1; }
+    wakati (j < mwisho) {
+        tb_safu(t, x, x + w, j);
         j = j + 1;
     }
+}
+
+// ---------- vitendo vya umma (vipimo vya mantiki) ----------
+
+// Pikseli moja ya mantiki kwa funiko 0..256 (hujaza kipande chake halisi).
+w0 turubai_changanya(Turubai* t, n64 x, n64 y, n64 funiko) {
+    kama (t->k == 256) { tb_changanya(t, x, y, funiko); rudisha; }
+    n64 x0 = tb_p(t, x);
+    n64 x1 = tb_p(t, x + 1);
+    n64 y0 = tb_p(t, y);
+    n64 y1 = tb_p(t, y + 1);
+    n64 j = y0;
+    wakati (j < y1) {
+        n64 i = x0;
+        wakati (i < x1) { tb_changanya(t, i, j, funiko); i = i + 1; }
+        j = j + 1;
+    }
+}
+
+// Mstari mlalo [x0,x1) kwenye safu y ya mantiki.
+w0 turubai_safu(Turubai* t, n64 x0, n64 x1, n64 y) {
+    kama (t->k == 256) { tb_safu(t, x0, x1, y); rudisha; }
+    n64 a = tb_p(t, x0);
+    n64 b = tb_p(t, x1);
+    n64 j = tb_p(t, y);
+    n64 j1 = tb_p(t, y + 1);
+    wakati (j < j1) { tb_safu(t, a, b, j); j = j + 1; }
+}
+
+// Jaza mstatili (pembe kali). Kingo hufuata sakafu ya x*k ili mistatili
+// inayogusana isiache mwanya.
+w0 turubai_jaza(Turubai* t, n64 x, n64 y, n64 w, n64 h) {
+    kama (w <= 0 || h <= 0) { rudisha; }
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    tb_jaza(t, x0, y0, tb_p(t, x + w) - x0, tb_p(t, y + h) - y0);
 }
 
 // Kipeuo cha pili cha namba kamili (sakafu), kwa njia ya Newton. Kisio
@@ -209,10 +336,17 @@ n64 turubai_funiko_duara(n64 px, n64 py, n64 cx256, n64 cy256, n64 r256) {
 // (hubanwa hadi nusu ya upande mfupi). r = 0 ni mstatili wa kawaida.
 w0 turubai_mviringo(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
     kama (w <= 0 || h <= 0) { rudisha; }
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    tb_mviringo(t, x0, y0, tb_p(t, x + w) - x0, tb_p(t, y + h) - y0, tb_p(t, r));
+}
+
+w0 tb_mviringo(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
+    kama (w <= 0 || h <= 0) { rudisha; }
     n64 rr = r;
     kama (rr * 2 > w) { rr = w / 2; }
     kama (rr * 2 > h) { rr = h / 2; }
-    kama (rr <= 0) { turubai_jaza(t, x, y, w, h); rudisha; }
+    kama (rr <= 0) { tb_jaza(t, x, y, w, h); rudisha; }
     n64 r256 = rr * 256;
     n64 j = 0;
     wakati (j < h) {
@@ -222,16 +356,16 @@ w0 turubai_mviringo(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
         kama (j < rr) { cy256 = (y + rr) * 256; }
         kama (j >= h - rr) { cy256 = (y + h - rr) * 256; }
         kama (cy256 < 0) {
-            turubai_safu(t, x, x + w, py);
+            tb_safu(t, x, x + w, py);
         } sivyo {
             n64 i = 0;
             wakati (i < rr) {
                 n64 f = turubai_funiko_duara(x + i, py, (x + rr) * 256, cy256, r256);
-                turubai_changanya(t, x + i, py, f);
-                turubai_changanya(t, x + w - 1 - i, py, f);
+                tb_changanya(t, x + i, py, f);
+                tb_changanya(t, x + w - 1 - i, py, f);
                 i = i + 1;
             }
-            turubai_safu(t, x + rr, x + w - rr, py);
+            tb_safu(t, x + rr, x + w - rr, py);
         }
         j = j + 1;
     }
@@ -239,13 +373,21 @@ w0 turubai_mviringo(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
 
 // Duara lenye kitovu na nusu-kipenyo kwa 1/256 ya pikseli.
 w0 turubai_duara256(Turubai* t, n64 cx256, n64 cy256, n64 r256) {
+    kama (t->k != 256) {
+        tb_duara256(t, (cx256 * t->k) / 256, (cy256 * t->k) / 256, (r256 * t->k) / 256);
+        rudisha;
+    }
+    tb_duara256(t, cx256, cy256, r256);
+}
+
+w0 tb_duara256(Turubai* t, n64 cx256, n64 cy256, n64 r256) {
     n64 r = r256 / 256 + 2;
     n64 y = (cy256 >> 8) - r;
     wakati (y <= (cy256 >> 8) + r) {
         n64 x = (cx256 >> 8) - r;
         wakati (x <= (cx256 >> 8) + r) {
             n64 f = turubai_funiko_duara(x, y, cx256, cy256, r256);
-            kama (f > 0) { turubai_changanya(t, x, y, f); }
+            kama (f > 0) { tb_changanya(t, x, y, f); }
             x = x + 1;
         }
         y = y + 1;
@@ -260,17 +402,25 @@ w0 turubai_duara(Turubai* t, n64 cx, n64 cy, n64 r) {
 // Mpaka wa mstatili wa mviringo, unene u, kingo laini: funiko la umbo la
 // nje likitolewa la ndani. Pande nyoofu ni mistatili; pembe ni tao.
 w0 turubai_mpaka(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    tb_mpaka(t, x0, y0, tb_p(t, x + w) - x0, tb_p(t, y + h) - y0, tb_p(t, r));
+}
+
+// Mpaka wa pikseli halisi; unene ni pikseli 1 halisi kwa kipimo chochote
+// (mstari mwembamba mkali, si ukungu wa pikseli 1.33).
+w0 tb_mpaka(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
     n64 u = 1;
-    kama (w <= 2 * u || h <= 2 * u) { turubai_mviringo(t, x, y, w, h, r); rudisha; }
+    kama (w <= 2 * u || h <= 2 * u) { tb_mviringo(t, x, y, w, h, r); rudisha; }
     n64 rr = r;
     kama (rr * 2 > w) { rr = w / 2; }
     kama (rr * 2 > h) { rr = h / 2; }
     kama (rr < u) { rr = u; }
     // pande nyoofu
-    turubai_jaza(t, x + rr, y, w - 2 * rr, u);
-    turubai_jaza(t, x + rr, y + h - u, w - 2 * rr, u);
-    turubai_jaza(t, x, y + rr, u, h - 2 * rr);
-    turubai_jaza(t, x + w - u, y + rr, u, h - 2 * rr);
+    tb_jaza(t, x + rr, y, w - 2 * rr, u);
+    tb_jaza(t, x + rr, y + h - u, w - 2 * rr, u);
+    tb_jaza(t, x, y + rr, u, h - 2 * rr);
+    tb_jaza(t, x + w - u, y + rr, u, h - 2 * rr);
     // pembe nne: funiko la nje - la ndani
     n64 nje = rr * 256;
     n64 ndani = (rr - u) * 256;
@@ -281,10 +431,10 @@ w0 turubai_mpaka(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 r) {
             n64 f = turubai_funiko_duara(x + i, y + j, (x + rr) * 256, (y + rr) * 256, nje)
                   - turubai_funiko_duara(x + i, y + j, (x + rr) * 256, (y + rr) * 256, ndani);
             kama (f > 0) {
-                turubai_changanya(t, x + i, y + j, f);
-                turubai_changanya(t, x + w - 1 - i, y + j, f);
-                turubai_changanya(t, x + i, y + h - 1 - j, f);
-                turubai_changanya(t, x + w - 1 - i, y + h - 1 - j, f);
+                tb_changanya(t, x + i, y + j, f);
+                tb_changanya(t, x + w - 1 - i, y + j, f);
+                tb_changanya(t, x + i, y + h - 1 - j, f);
+                tb_changanya(t, x + w - 1 - i, y + h - 1 - j, f);
             }
             i = i + 1;
         }
@@ -302,6 +452,15 @@ w0 turubai_mstari(Turubai* t, n64 x0, n64 y0, n64 x1, n64 y1, n64 unene256) {
 // Kama turubai_mstari, lakini ncha ziko kwa 1/256 ya pikseli -- kwa
 // mistari ya ramani ambayo ncha zake hazilingani na pikseli nzima.
 w0 turubai_mstari256(Turubai* t, n64 ax, n64 ay, n64 bx, n64 by, n64 unene256) {
+    kama (t->k != 256) {
+        n64 k = t->k;
+        tb_mstari256(t, (ax * k) / 256, (ay * k) / 256, (bx * k) / 256, (by * k) / 256, (unene256 * k) / 256);
+        rudisha;
+    }
+    tb_mstari256(t, ax, ay, bx, by, unene256);
+}
+
+w0 tb_mstari256(Turubai* t, n64 ax, n64 ay, n64 bx, n64 by, n64 unene256) {
     n64 nusu = unene256 / 2;
     n64 pembeni = nusu / 256 + 2;
     n64 vx = bx - ax;
@@ -340,7 +499,7 @@ w0 turubai_mstari256(Turubai* t, n64 ax, n64 ay, n64 bx, n64 by, n64 unene256) {
             }
             n64 f = nusu - turubai_kipeuo(dx * dx + dy * dy) + 128;
             kama (f > 256) { f = 256; }
-            kama (f > 0) { turubai_changanya(t, px, py, f); }
+            kama (f > 0) { tb_changanya(t, px, py, f); }
             px = px + 1;
         }
         py = py + 1;
@@ -349,6 +508,12 @@ w0 turubai_mstari256(Turubai* t, n64 ax, n64 ay, n64 bx, n64 by, n64 unene256) {
 
 // Mstatili wenye mteremko wa rangi wima (juu -> chini), uwazi wa brashi.
 w0 turubai_mteremko(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 rangi_chini) {
+    n64 x0 = tb_p(t, x);
+    n64 y0 = tb_p(t, y);
+    tb_mteremko(t, x0, y0, tb_p(t, x + w) - x0, tb_p(t, y + h) - y0, rangi_chini);
+}
+
+w0 tb_mteremko(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 rangi_chini) {
     n64 juu = t->rangi;
     n64 j = 0;
     wakati (j < h) {
@@ -359,7 +524,7 @@ w0 turubai_mteremko(Turubai* t, n64 x, n64 y, n64 w, n64 h, n64 rangi_chini) {
         n64 g = (((juu >> 8) & 255) * b + ((rangi_chini >> 8) & 255) * k) / 255;
         n64 bl = ((juu & 255) * b + (rangi_chini & 255) * k) / 255;
         t->rangi = (r << 16) | (g << 8) | bl;
-        turubai_safu(t, x, x + w, y + j);
+        tb_safu(t, x, x + w, y + j);
         j = j + 1;
     }
     t->rangi = juu;

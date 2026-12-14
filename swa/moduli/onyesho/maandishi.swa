@@ -617,8 +617,14 @@ n64 maandishi_mpando(Fonti* f, n64 ukubwa_px) {
     rudisha (f->mpando * ukubwa_px + f->vizio / 2) / f->vizio;
 }
 
-// Upana wa maandishi kwa pikseli (bila kuchora).
+// Upana wa maandishi kwa vipimo vya mantiki vya kipimo cha sasa (bila kuchora):
+// hupimwa kwa ukubwa halisi kisha hugawanywa, ili ulingane na kinachochorwa.
 n64 maandishi_upana(Fonti* f, n8* s, n64 ukubwa_px) {
+    kama (turubai_k != 256) { rudisha kipimo_m(mk_upana_halisi(f, s, kipimo_p(ukubwa_px)) + 1); }
+    rudisha mk_upana_halisi(f, s, ukubwa_px);
+}
+
+n64 mk_upana_halisi(Fonti* f, n8* s, n64 ukubwa_px) {
     n64 kalamu = 0;
     n64 i = 0;
     wakati (s[i] != 0) {
@@ -632,7 +638,17 @@ n64 maandishi_upana(Fonti* f, n8* s, n64 ukubwa_px) {
 
 // Chora maandishi kwa rangi ya brashi ya turubai. (x,y) ni kona ya
 // juu-kushoto ya mstari. Hurudisha x baada ya herufi ya mwisho.
+// (x, y) na ukubwa ni vya mantiki; herufi huchorwa kwa ukubwa halisi
+// (ukubwa * k) kwenye pikseli halisi, hivyo hubaki kali kwa kipimo chochote.
 n64 maandishi_chora(Turubai* t, Fonti* f, n8* s, n64 x, n64 y, n64 ukubwa_px) {
+    kama (t->k != 256) {
+        n64 mwisho = mk_chora_halisi(t, f, s, tb_p(t, x), tb_p(t, y), tb_p(t, ukubwa_px));
+        rudisha tb_km(mwisho, t->k);
+    }
+    rudisha mk_chora_halisi(t, f, s, x, y, ukubwa_px);
+}
+
+n64 mk_chora_halisi(Turubai* t, Fonti* f, n8* s, n64 x, n64 y, n64 ukubwa_px) {
     n64 msingi = y + maandishi_mpando(f, ukubwa_px);
     n64 kalamu = x * 64;
     n64 i = 0;
@@ -652,7 +668,7 @@ n64 maandishi_chora(Turubai* t, Fonti* f, n8* s, n64 x, n64 y, n64 ukubwa_px) {
                 wakati (k < upana) {
                     n64 a = ramani[j * upana + k];
                     a = a & 255;
-                    kama (a > 0) { turubai_changanya(t, gx + k, gy + j, a + (a >> 7)); }
+                    kama (a > 0) { tb_changanya(t, gx + k, gy + j, a + (a >> 7)); }
                     k = k + 1;
                 }
                 j = j + 1;

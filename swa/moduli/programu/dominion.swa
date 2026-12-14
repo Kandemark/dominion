@@ -201,6 +201,27 @@ w0 fungua_ukurasa(Hali* h, n64 skrini) {
 n64 ramani_x() { rudisha SKRINI_UPANA_WA_PEMBENI + 1; }
 n64 ramani_y() { rudisha SKRINI_UPAU_WA_JUU + 1; }
 
+// Dirisha kwa vipimo vya mantiki (kipimo cha UI): skrini zote hupanga hivi.
+n64 dl_upana(Dirisha* d) { rudisha tb_km_juu(d->upana, turubai_k); }
+n64 dl_kimo(Dirisha* d) { rudisha tb_km_juu(d->kimo, turubai_k); }
+n64 dl_x(Dirisha* d) { rudisha tb_km(d->kielekezi_x, turubai_k); }
+n64 dl_y(Dirisha* d) { rudisha tb_km(d->kielekezi_y, turubai_k); }
+
+// Eneo la ramani kwa pikseli HALISI (ramani huchorwa kwa pikseli halisi;
+// lazima lilingane na turubai_eneo_halisi kwenye skrini/ramani.swa).
+n64 ramani_w_p(Dirisha* d) {
+    n64 x1 = kipimo_p(dl_upana(d) - SKRINI_RAMANI_PANELI);
+    kama (x1 > d->upana) { x1 = d->upana; }
+    rudisha x1 - kipimo_p(ramani_x());
+}
+n64 ramani_h_p(Dirisha* d) {
+    n64 y1 = kipimo_p(dl_kimo(d));
+    kama (y1 > d->kimo) { y1 = d->kimo; }
+    rudisha y1 - kipimo_p(ramani_y());
+}
+n64 ramani_i(n64 px) { rudisha kipimo_p(px) - kipimo_p(ramani_x()); }
+n64 ramani_j(n64 py) { rudisha kipimo_p(py) - kipimo_p(ramani_y()); }
+
 // Mipaka ya ukuzaji: atlasi ya zamani (vizio 1/1024 kwa pikseli) au dunia
 // iliyokubaliwa (pikseli za dunia * 256 kwa pikseli: 24 = mara ~10, 1100 = dunia nzima).
 n64 KIPIMO_CHINI = 3;
@@ -212,7 +233,7 @@ n64 KIPIMO_JUU = 60;
 n64 kipimo_cha_juu(Dirisha* d) {
     n64 juu = KIPIMO_JUU;
     kama (skrini_dunia != 0) {
-        n64 w = d->upana - ramani_x() - SKRINI_RAMANI_PANELI;
+        n64 w = ramani_w_p(d);
         kama (w > 0) { n64 kx = (skrini_dunia->upana * 256) / w; kama (kx < juu) { juu = kx; } }
         kama (juu < KIPIMO_CHINI) { juu = KIPIMO_CHINI; }
     }
@@ -225,7 +246,7 @@ w0 bana_mtazamo(Hali* h, Dirisha* d) {
     n64 juu = kipimo_cha_juu(d);
     kama (h->kipimo > juu) { h->kipimo = juu; }
     kama (skrini_dunia != 0) {
-        n64 nusu = ((d->kimo - ramani_y()) / 2) * h->kipimo;
+        n64 nusu = (ramani_h_p(d) / 2) * h->kipimo;
         n64 chini = nusu;
         n64 mwisho = skrini_dunia->kimo * 256 - nusu;
         kama (mwisho < chini) { chini = (skrini_dunia->kimo * 256) / 2; mwisho = chini; }
@@ -236,8 +257,8 @@ w0 bana_mtazamo(Hali* h, Dirisha* d) {
 
 // Kuza kuelekea katikati ya ramani (vitufe): hatua > 0 hukuza, < 0 hupunguza.
 w0 kuza_kati(Hali* h, Dirisha* d, n64 hatua) {
-    n64 cx = ramani_x() + (d->upana - ramani_x() - SKRINI_RAMANI_PANELI) / 2;
-    n64 cy = ramani_y() + (d->kimo - ramani_y()) / 2;
+    n64 cx = ramani_x() + (dl_upana(d) - ramani_x() - SKRINI_RAMANI_PANELI) / 2;
+    n64 cy = ramani_y() + (dl_kimo(d) - ramani_y()) / 2;
     kama (hatua > 0) { badili_kipimo(h, d, (h->kipimo * 4) / 5, cx, cy); }
     sivyo { badili_kipimo(h, d, (h->kipimo * 5) / 4 + 1, cx, cy); }
 }
@@ -248,10 +269,10 @@ w0 badili_kipimo(Hali* h, Dirisha* d, n64 kipimo_kipya, n64 px, n64 py) {
     kama (k > kipimo_cha_juu(d)) { k = kipimo_cha_juu(d); }
     kama (k == h->kipimo) { rudisha; }
     // nukta ya dunia chini ya kielekezi ibaki pale pale
-    n64 w = d->upana - ramani_x() - SKRINI_RAMANI_PANELI;
-    n64 hh = d->kimo - ramani_y();
-    n64 dx = px - ramani_x() - w / 2;
-    n64 dy = py - ramani_y() - hh / 2;
+    n64 w = ramani_w_p(d);
+    n64 hh = ramani_h_p(d);
+    n64 dx = ramani_i(px) - w / 2;
+    n64 dy = ramani_j(py) - hh / 2;
     n64 wx = h->kitovu_x + dx * h->kipimo;
     n64 wy = h->kitovu_y + dy * h->kipimo;
     h->kitovu_x = wx - dx * k;
@@ -265,10 +286,10 @@ w0 badili_kipimo(Hali* h, Dirisha* d, n64 kipimo_kipya, n64 px, n64 py) {
 
 // Taifa lililo chini ya (px, py) kwenye ramani, au -1.
 n64 taifa_chini_ya(Dirisha* d, n64 px, n64 py) {
-    n64 w = d->upana - ramani_x() - SKRINI_RAMANI_PANELI;
-    n64 hh = d->kimo - ramani_y();
-    n64 i = px - ramani_x();
-    n64 j = py - ramani_y();
+    n64 w = ramani_w_p(d);
+    n64 hh = ramani_h_p(d);
+    n64 i = ramani_i(px);
+    n64 j = ramani_j(py);
     kama (i < 0 || j < 0 || i >= w || j >= hh) { rudisha 0 - 1; }
     kama (skrini_dunia != 0) {
         kama (dh_wamiliki_skrini == 0) { rudisha 0 - 1; }
@@ -281,10 +302,10 @@ n64 taifa_chini_ya(Dirisha* d, n64 px, n64 py) {
 // Kata chini ya kielekezi (ramani ikiwa imekuzwa vya kutosha), au -1.
 n64 kata_chini_ya(Dirisha* d, n64 px, n64 py) {
     kama (skrini_dunia == 0 || dh_kata_skrini == 0 || dh_kata_skrini_ipo == 0) { rudisha 0 - 1; }
-    n64 w = d->upana - ramani_x() - SKRINI_RAMANI_PANELI;
-    n64 hh = d->kimo - ramani_y();
-    n64 i = px - ramani_x();
-    n64 j = py - ramani_y();
+    n64 w = ramani_w_p(d);
+    n64 hh = ramani_h_p(d);
+    n64 i = ramani_i(px);
+    n64 j = ramani_j(py);
     kama (i < 0 || j < 0 || i >= w || j >= hh) { rudisha 0 - 1; }
     rudisha dh_kata_skrini[j * w + i];
 }
@@ -316,7 +337,7 @@ w0 chagua_taifa(Hali* h, Dirisha* d, n64 px, n64 py) {
 }
 
 n32 ndani_ya_ramani(Dirisha* d, n64 px, n64 py) {
-    rudisha px >= ramani_x() && py >= ramani_y() && px < d->upana - SKRINI_RAMANI_PANELI;
+    rudisha px >= ramani_x() && py >= ramani_y() && px < dl_upana(d) - SKRINI_RAMANI_PANELI;
 }
 
 // Kadi ya taifa (dirisha dogo linaloelea) kwenye (px, py):
@@ -767,7 +788,7 @@ n64 kadi_lengwa(n64 k) {
 
 // Kadi zinazotosha upana wa ramani (kila moja angalau px 200), hadi nne.
 n64 kadi_zinazoonekana(Dirisha* d) {
-    n64 eneo = d->upana - ramani_x() - SKRINI_RAMANI_PANELI - 24;
+    n64 eneo = dl_upana(d) - ramani_x() - SKRINI_RAMANI_PANELI - 24;
     n64 n = (eneo + KADI_PENGO) / (200 + KADI_PENGO);
     kama (n > KADI_IDADI) { n = KADI_IDADI; }
     kama (n < 1) { n = 1; }
@@ -776,7 +797,7 @@ n64 kadi_zinazoonekana(Dirisha* d) {
 
 // Upana wa kadi moja na x ya kadi k ndani ya eneo la ramani.
 n64 kadi_upana(Dirisha* d) {
-    n64 eneo = d->upana - ramani_x() - SKRINI_RAMANI_PANELI - 24;
+    n64 eneo = dl_upana(d) - ramani_x() - SKRINI_RAMANI_PANELI - 24;
     n64 n = kadi_zinazoonekana(d);
     n64 w = (eneo - (n - 1) * KADI_PENGO) / n;
     kama (w > 300) { w = 300; }
@@ -784,7 +805,7 @@ n64 kadi_upana(Dirisha* d) {
 }
 
 n64 kadi_x(Dirisha* d, n64 k) { rudisha ramani_x() + 12 + k * (kadi_upana(d) + KADI_PENGO); }
-n64 kadi_y(Dirisha* d) { rudisha d->kimo - KADI_KIMO - 16; }
+n64 kadi_y(Dirisha* d) { rudisha dl_kimo(d) - KADI_KIMO - 16; }
 
 // Kadi iliyo chini ya (px, py), au -1.
 n64 kadi_chini_ya(Dirisha* d, n64 px, n64 py) {
@@ -1331,14 +1352,14 @@ w0 bonyeza_ndani(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
     }
     // orodha ya vipindi ikiwa wazi, bofya lolote hulifunga (na huchagua kipindi)
     kama (skrini_kipindi_wazi) {
-        n64 k = skrini_kipindi_chini_ya(d->upana, px, py);
+        n64 k = skrini_kipindi_chini_ya(dl_upana(d), px, py);
         kama (k >= 0) { skrini_kipindi = k; }
         skrini_kipindi_wazi = 0;
         chafua_msingi(h);
         kama (k >= 0) { rudisha; }
     }
     kama (py < SKRINI_UPAU_WA_JUU) {
-        n64 W = d->upana;
+        n64 W = dl_upana(d);
         n32 safu_ya_vitufe = py >= 12 && py < 56;
         // mishale ya nyuma na mbele (historia ya kurasa), baada ya jina la taifa
         kama (py >= 20 && py < 48 && px >= skrini_mishale_x && px < skrini_mishale_x + 28) { nav_nyuma(h); rudisha; }
@@ -1377,8 +1398,8 @@ w0 bonyeza_ndani(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
     }
     kama (px < SKRINI_UPANA_WA_PEMBENI) {
         // kadi ya mchezaji: gia -> mipangilio, kwingine -> wasifu
-        n64 my = skrini_mchezaji_y(d->kimo);
-        n64 gy = reli_gia_y(d->kimo);
+        n64 my = skrini_mchezaji_y(dl_kimo(d));
+        n64 gy = reli_gia_y(dl_kimo(d));
         kama (gy >= 0 && py >= gy && py < gy + 38) { fungua_ukurasa(h, SKRINI_MIPANGILIO); rudisha; }
         kama (py >= my) {
             kama (skrini_pembeni_ni_mwembamba() == 0 && px >= SKRINI_UPANA_WA_PEMBENI - 48) { fungua_ukurasa(h, SKRINI_MIPANGILIO); }
@@ -1386,9 +1407,9 @@ w0 bonyeza_ndani(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
             rudisha;
         }
         // kadi ya "Up next": kalenda
-        n64 uy = skrini_ujao_y(d->kimo);
-        kama (skrini_ujao_inaonekana(d->kimo) && py >= uy && py < uy + SKRINI_UJAO_KIMO) { fungua_ukurasa(h, SKRINI_KALENDA); rudisha; }
-        n64 i = skrini_nav_chini_ya(px, py, d->kimo);
+        n64 uy = skrini_ujao_y(dl_kimo(d));
+        kama (skrini_ujao_inaonekana(dl_kimo(d)) && py >= uy && py < uy + SKRINI_UJAO_KIMO) { fungua_ukurasa(h, SKRINI_KALENDA); rudisha; }
+        n64 i = skrini_nav_chini_ya(px, py, dl_kimo(d));
         kama (i >= 0) { fungua_ukurasa(h, skrini_nav_skrini(i)); }
         rudisha;
     }
@@ -1396,18 +1417,18 @@ w0 bonyeza_ndani(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
         // jina la taifa popote (jedwali, orodha): kiungo cha ukurasa wake
         n64 hj_t = 0;
         kama (amri_wazi == 0 && bofya_tafuta(px, py, &hj_t) == JOPO_FUNGUA) { np_fungua_taifa = hj_t; h->haja = 1; rudisha; }
-        bofya_skrini(g, h, h->skrini, d->upana, d->kimo, px, py);
+        bofya_skrini(g, h, h->skrini, dl_upana(d), dl_kimo(d), px, py);
         nav_beji_sasisha(g);
         h->haja = 1;
         rudisha;
     }
     // droo ya taifa: kitufe cha ukurasa wa taifa
-    kama (skrini_droo_kitufe_chini_ya(d->upana, d->kimo, px, py) && h->taifa >= 0) { np_fungua_taifa = h->taifa; rudisha; }
+    kama (skrini_droo_kitufe_chini_ya(dl_upana(d), dl_kimo(d), px, py) && h->taifa >= 0) { np_fungua_taifa = h->taifa; rudisha; }
     // kadi ya muhtasari: hufungua ukurasa kamili wa eneo lake
     n64 kadi = kadi_chini_ya(d, px, py);
     kama (kadi >= 0) { fungua_ukurasa(h, kadi_lengwa(kadi)); rudisha; }
     kama (ndani_ya_ramani(d, px, py)) {
-        n64 zc_x = d->upana - SKRINI_RAMANI_PANELI - 98;
+        n64 zc_x = dl_upana(d) - SKRINI_RAMANI_PANELI - 98;
         n64 zc_y = skrini_ramani_vidhibiti_y();
         n32 kwenye_vidhibiti = py >= zc_y + 6 && py < zc_y + 36;
         kama (kwenye_vidhibiti && px >= zc_x + 10 && px < zc_x + 42) { badili_kipimo(h, d, (h->kipimo * 5) / 4 + 1, px, py); rudisha; }
@@ -1434,7 +1455,7 @@ w0 sogeza(Hali* h, Dirisha* d, n64 px, n64 py) {
         h->elea_y = py;
         kama (jedwali_sogeza(px, py)) { h->haja_elea = 1; }
         // kitu kinachobofyeka chini ya kielekezi kikibadilika, mwangaza husogea
-        n64 kb = elea_kitufe_chini_ya(px, py, d->kimo);
+        n64 kb = elea_kitufe_chini_ya(px, py, dl_kimo(d));
         kama (kb != elea_kitufe_mwisho) { elea_kitufe_mwisho = kb; h->haja_elea = 1; }
         rudisha;
     }
@@ -1443,8 +1464,8 @@ w0 sogeza(Hali* h, Dirisha* d, n64 px, n64 py) {
         n64 dy = py - h->vuta_y;
         kama (dx * dx + dy * dy > 9) { h->imesogea = 1; }
         kama (h->imesogea) {
-            h->kitovu_x = h->kitovu_x - dx * h->kipimo;
-            h->kitovu_y = h->kitovu_y - dy * h->kipimo;
+            h->kitovu_x = h->kitovu_x - ((dx * turubai_k) / 256) * h->kipimo;
+            h->kitovu_y = h->kitovu_y - ((dy * turubai_k) / 256) * h->kipimo;
             h->vuta_x = px;
             h->vuta_y = py;
             h->elea_taifa = 0 - 1;
@@ -1996,18 +2017,18 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         n64 aina = d->t_aina;
         n64 a = d->t_a;
         n64 b = d->t_b;
-        kama (aina == DIRISHA_MWENDO) { sogeza(h, d, a, b); }
+        kama (aina == DIRISHA_MWENDO) { sogeza(h, d, kipimo_m(a), kipimo_m(b)); }
         kama (aina == DIRISHA_KITUFE && a == KITUFE_KUSHOTO) {
-            kama (b == 1) { bonyeza(g, h, d, d->kielekezi_x, d->kielekezi_y); }
-            sivyo { achia(h, d, d->kielekezi_x, d->kielekezi_y); }
+            kama (b == 1) { bonyeza(g, h, d, dl_x(d), dl_y(d)); }
+            sivyo { achia(h, d, dl_x(d), dl_y(d)); }
         }
         // gurudumu juu ya jedwali hai hulitembeza kwa ulaini
         kama (aina == DIRISHA_GURUDUMU && (amri_wazi || pkk_wazi)) { endelea; }
-        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jukwaa_gurudumu(d->kielekezi_x, d->kielekezi_y, a)) {
+        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jukwaa_gurudumu(dl_x(d), dl_y(d), a)) {
             h->haja_elea = 1;
             endelea;
         }
-        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jedwali_gurudumu(d->kielekezi_x, d->kielekezi_y, a)) {
+        kama (aina == DIRISHA_GURUDUMU && h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && jedwali_gurudumu(dl_x(d), dl_y(d), a)) {
             h->haja_elea = 1;
             endelea;
         }
@@ -2018,8 +2039,8 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
             h->haja = 1;
         }
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_KIKASHA && kikasha_tabo == 0) {
-            kama (a > 0) { kikasha_tembeza_kwa(2, d->kimo); }
-            kama (a < 0) { kikasha_tembeza_kwa(0 - 2, d->kimo); }
+            kama (a > 0) { kikasha_tembeza_kwa(2, dl_kimo(d)); }
+            kama (a < 0) { kikasha_tembeza_kwa(0 - 2, dl_kimo(d)); }
             chafua_ukurasa(h);
             h->haja = 1;
         }
@@ -2038,7 +2059,7 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_MKUTANO) {
             // gurudumu juu ya mazungumzo huyatembeza; vinginevyo husogeza mti wa dola
             n64 hj = 0;
-            kama (bofya_tafuta(d->kielekezi_x, d->kielekezi_y, &hj) == MK_MAZUNGUMZO) {
+            kama (bofya_tafuta(dl_x(d), dl_y(d), &hj) == MK_MAZUNGUMZO) {
                 kama (a > 0) { skrini_mkutano_mazungumzo_tembeza(0 - 60); }
                 kama (a < 0) { skrini_mkutano_mazungumzo_tembeza(60); }
             } sivyo {
@@ -2049,9 +2070,9 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         }
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_RAMANI) {
             // gurudumu hukuza ramani tu kielekezi kikiwa juu yake
-            kama (ndani_ya_ramani(d, d->kielekezi_x, d->kielekezi_y)) {
-                kama (a > 0) { badili_kipimo(h, d, (h->kipimo * 5) / 4 + 1, d->kielekezi_x, d->kielekezi_y); }
-                kama (a < 0) { badili_kipimo(h, d, (h->kipimo * 4) / 5, d->kielekezi_x, d->kielekezi_y); }
+            kama (ndani_ya_ramani(d, dl_x(d), dl_y(d))) {
+                kama (a > 0) { badili_kipimo(h, d, (h->kipimo * 5) / 4 + 1, dl_x(d), dl_y(d)); }
+                kama (a < 0) { badili_kipimo(h, d, (h->kipimo * 4) / 5, dl_x(d), dl_y(d)); }
             }
         }
         kama (aina == DIRISHA_KIBODI && (a == 42 || a == 54)) { h->shift = b; }
@@ -2071,13 +2092,13 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
 // Msingi: ramani pamoja na fremu ya mchezo, kwenye turubai yake.
 w0 chora_msingi(Mchezo* g, Hali* h, Dirisha* d) {
     kama (h->msingi != 0) {
-        kama (h->msingi->upana != d->upana || h->msingi->kimo != d->kimo) {
+        kama (h->msingi->pupana != d->upana || h->msingi->pkimo != d->kimo || h->msingi->k != turubai_k) {
             achilia h->msingi->pikseli;
             achilia h->msingi;
             h->msingi = 0;
         }
     }
-    kama (h->msingi == 0) { h->msingi = turubai_unda(d->upana, d->kimo); }
+    kama (h->msingi == 0) { h->msingi = turubai_unda(dl_upana(d), dl_kimo(d)); }
     Turubai* t = h->msingi;
     n64 taifa = h->taifa;
     kama (skrini_dunia != 0) { taifa = h->taifa_dunia; }
@@ -2099,8 +2120,8 @@ w0 chora_msingi(Mchezo* g, Hali* h, Dirisha* d) {
 // Nakili turubai s kwenye t (ukubwa sawa).
 w0 nakili_turubai(Turubai* t, Turubai* s_) {
     n64 j = 0;
-    wakati (j < t->kimo && j < s_->kimo) {
-        nakili(&t->pikseli[j * t->hatua], &s_->pikseli[j * s_->hatua], t->upana * 4);
+    wakati (j < t->pkimo && j < s_->pkimo) {
+        nakili(&t->pikseli[j * t->hatua], &s_->pikseli[j * s_->hatua], t->pupana * 4);
         j = j + 1;
     }
 }
@@ -2291,7 +2312,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         turubai_kuza = 256;
         kama (mpito_hai && mpito_panda && mw_kuza) { turubai_kuza = mpito_e(); h->haja = 1; }
         kama (mpito_imeisha) { mpito_imeisha = 0; h->haja = 1; }
-        kama (ak != 0 && (ak->upana != t->upana || ak->kimo != t->kimo)) { achilia ak->pikseli; achilia ak; ak = 0; h->ukurasa_akiba = 0; }
+        kama (ak != 0 && (ak->pupana != t->pupana || ak->pkimo != t->pkimo || ak->k != t->k)) { achilia ak->pikseli; achilia ak; ak = 0; h->ukurasa_akiba = 0; }
         kama (ak == 0 || h->haja != 0) {
             kama (ak == 0) { ak = turubai_unda(t->upana, t->kimo); h->ukurasa_akiba = ak; }
             elea_anza();
@@ -2320,7 +2341,7 @@ w0 chora_fremu(Mchezo* g, Hali* h, Dirisha* d, Turubai* t) {
         kama (maamuzi_wazi) { maamuzi_chora(g, t); }
         kama (pkk_wazi) { pkk_chora(g, t); }
         kama (amri_wazi) { amri_chora(g, t); }
-        elea_kitufe_chora(t, h, d->kimo);
+        elea_kitufe_chora(t, h, dl_kimo(d));
         // mpito: ukurasa/kichupo kipya hupanda na kufifia; madirisha hufifia
         n64 su = h->skrini * 1000003 + mpito_saini_ya(kt_k_jina) + dawati_tabo * 7919 + hzu_tazama * 104729;
         n64 sj = maamuzi_wazi * 3 + pkk_wazi * 17 + amri_wazi * 5 + bajeti_ubao_juu_wazi() * 7 + (mf_droo + 1) * 11 + (mf_fukuza + 1) * 13;
@@ -2363,6 +2384,13 @@ n32 kuwasha_subiri_fremu(Dirisha* d) {
 // onyesho la sasa (baada ya 0.4 s ndani yake); kwenye jina, kitufe huingia kwenye mchezo.
 // Esc huruka moja kwa moja hadi jina. Sanaa ikikosekana, utangulizi hurukwa kimya.
 w0 kuwasha_utangulizi(Dirisha* d, Turubai* t) {
+    // utangulizi una vipimo vyake (utang_px) kwa pikseli halisi
+    turubai_halisi_anza();
+    kuwasha_utangulizi_halisi(d, t);
+    turubai_halisi_maliza();
+}
+
+w0 kuwasha_utangulizi_halisi(Dirisha* d, Turubai* t) {
     kama (utangulizi_anza(d->upana, d->kimo) == 0) { utangulizi_maliza(); rudisha; }
     n64 mwanzo = utangulizi_saa();
     n64 ruka = 0;
@@ -2427,6 +2455,7 @@ w0 kuwasha_kupakia(Dirisha* d, Turubai* t, n64 maendeleo, n8* hatua, n64 tayari,
             wakati (dirisha_tukio(d)) { }
         }
         kama (kuwasha_subiri_fremu(d)) {
+            ui_kipimo_weka(d->kimo);
             turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
             skrini_kuwasha_kupakia(t, sasa, hatua, tayari, mpigo);
             kuwasha_mpito(t, 30);
@@ -2461,6 +2490,7 @@ n64 uanz_kitanzi(Dirisha* d, Turubai* t, Mchezo* g, n64 skrini) {
     n32 haja = 1;
     wakati (d->imefungwa == 0) {
         kama (haja && kuwasha_subiri_fremu(d)) {
+            ui_kipimo_weka(d->kimo);
             turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
             kama (skrini == 3) { uanz_kwanza_chora(t); }
             kama (skrini == 0) { uanz_mwaka_chora(t, dunia_halisi_ya_mchezo); }
@@ -2472,7 +2502,7 @@ n64 uanz_kitanzi(Dirisha* d, Turubai* t, Mchezo* g, n64 skrini) {
         }
         dirisha_soma(d, 16);
         wakati (dirisha_tukio(d)) {
-            kama (d->t_aina == DIRISHA_MWENDO) { mx = d->t_a; my = d->t_b; }
+            kama (d->t_aina == DIRISHA_MWENDO) { mx = kipimo_m(d->t_a); my = kipimo_m(d->t_b); }
             kama (d->t_aina == DIRISHA_KITUFE && d->t_a == KITUFE_KUSHOTO && d->t_b == 1) {
                 n64 r = 0;
                 kama (skrini == 3) { r = uanz_kwanza_bofya(mx, my); }
@@ -2627,6 +2657,10 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             kampuni_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
             k = k + 1;
         }
+        // --kipimo-ui P: kipimo cha UI kwa asilimia (100, 125, 150...); 0 = kiotomatiki
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--kipimo-ui") == 0 && k + 1 < idadi_ya_hoja) {
+            ui_kipimo_chaguo = (mfuatano_hadi_n64(hoja_za_mstari[k + 1]) * 256) / 100;
+        }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--kichupo") == 0 && k + 1 < idadi_ya_hoja) {
             ws_tabo = mfuatano_hadi_n64(hoja_za_mstari[k + 1]) % 4;
             kb_tabo = ws_tabo;
@@ -2653,6 +2687,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         kama (dirishani == 0 && fremu_upeo == 0) { dirisha_skrini_nzima(d, 1); }
     }
     dirisha_hai = d;
+    ui_kipimo_weka(d->kimo);
     jedwali_kitendo_taifa = JOPO_FUNGUA;
     Turubai* t = tenga(ukubwa(Turubai));
 
@@ -2771,7 +2806,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         kama (kipimo_mwanzoni > 0) { h->kipimo = kipimo_mwanzoni; }
     }
     h->skrini = SKRINI_RAMANI;
-    kama (kielekezi_x >= 0) { h->elea_x = kielekezi_x; h->elea_y = kielekezi_y; }
+    kama (kielekezi_x >= 0) { h->elea_x = kipimo_m(kielekezi_x); h->elea_y = kipimo_m(kielekezi_y); }
     // mchezo uliohifadhiwa: pakia sasa, kisha elekeza ramani kwenye taifa lake
     kama (pakia_mwanzoni >= 0) {
         pakia_nafasi(g, h, pakia_mwanzoni);
@@ -2801,8 +2836,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         // majaribio: bandika taifa la mchezaji katikati na ufungue droo yake
         h->bandika_taifa = h->taifa;
         kama (dh != 0 && h->kipimo <= DH_KIPIMO_CHA_KATA) { h->bandika_kata = kata_ya(dh, dh->mji_x[h->taifa], dh->mji_y[h->taifa]); }
-        h->bandika_x = d->upana / 3;
-        h->bandika_y = d->kimo / 2;
+        h->bandika_x = dl_upana(d) / 3;
+        h->bandika_y = dl_kimo(d) / 2;
         SKRINI_RAMANI_PANELI = DROO_UPANA;
         chafua_msingi(h);
     }
@@ -2876,6 +2911,8 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         n32 inahitajika = h->haja != 0 || h->haja_msingi != 0 || h->haja_elea != 0 || jedwali_inasonga != 0 || jukwaa_inasonga != 0 || elea_kitufe_inasonga != 0 || mpito_hai != 0 || mpito_imeisha != 0;
         kama (fremu_upeo > 0) { inahitajika = 1; }      // majaribio huchora kila fremu hadi N
         kama (inahitajika && d->fremu_tayari && d->imefungwa == 0) {
+            // kipimo cha UI hufuata kimo cha dirisha (au chaguo la Settings)
+            kama (ui_kipimo_weka(d->kimo)) { chafua_msingi(h); chafua_ukurasa(h); }
             turubai_funga(t, dirisha_bafa(d), d->hatua, d->upana, d->kimo);
             kama (pima == 2) { chafua_msingi(h); }
             n64 t0 = saa_us();
@@ -2883,7 +2920,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             kama (pima > 0) { andika("PIMA fremu %d skrini %d ms %d\n", fremu, h->skrini, (saa_us() - t0) / 1000, 0, 0, 0); }
             kama (dampo != 0) {
                 n64 fd = mfumo_fungua(dampo, 577, 420);
-                mfumo_andika(fd, t->pikseli, t->hatua * t->kimo);
+                mfumo_andika(fd, t->pikseli, t->hatua * t->pkimo);
                 mfumo_funga(fd);
             }
             dirisha_onyesha(d);
@@ -2897,18 +2934,25 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             }
             // --bofya / --kitufe / --ctrl: tukio la (fremu - 1) baada ya fremu hiyo kuchorwa
             kama (fremu_upeo > 0 && fremu - 1 < bofya_majaribio_idadi) {
+                // --bofya hupewa pikseli za picha (halisi); mchezo hupokea vipimo vya mantiki
                 n64 bx = bofya_majaribio[(fremu - 1) * 2];
                 n64 by = bofya_majaribio[(fremu - 1) * 2 + 1];
+                n64 lx = kipimo_m(bx);
+                n64 ly = kipimo_m(by);
                 kama (bx == 0 - 1) { kibodi(g, h, d, by); }
                 sivyo kama (bx == 0 - 2) { h->ctrl = 1 - h->ctrl; }
                 sivyo kama (bx == 0 - 3) {
                     n64* bm = buruta_majaribio + by * 4;
-                    bonyeza(g, h, d, bm[0], bm[1]);
-                    sogeza(h, d, (bm[0] + bm[2]) / 2, (bm[1] + bm[3]) / 2);
-                    sogeza(h, d, bm[2], bm[3]);
-                    achia(h, d, bm[2], bm[3]);
+                    n64 b0 = kipimo_m(bm[0]);
+                    n64 b1 = kipimo_m(bm[1]);
+                    n64 b2 = kipimo_m(bm[2]);
+                    n64 b3 = kipimo_m(bm[3]);
+                    bonyeza(g, h, d, b0, b1);
+                    sogeza(h, d, (b0 + b2) / 2, (b1 + b3) / 2);
+                    sogeza(h, d, b2, b3);
+                    achia(h, d, b2, b3);
                 }
-                sivyo { bonyeza(g, h, d, bx, by); achia(h, d, bx, by); }
+                sivyo { bonyeza(g, h, d, lx, ly); achia(h, d, lx, ly); }
                 kitu_maombi(g, h);
                 nav_rekodi(h);
                 chafua_ukurasa(h);

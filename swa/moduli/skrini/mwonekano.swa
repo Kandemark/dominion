@@ -20,6 +20,7 @@ n64 MW_TAKWIMU = 574;
 n64 MW_CHECHE = 575;
 n64 MW_MPITO = 576;
 n64 MW_KUZA = 577;
+n64 MW_KIPIMO = 578;
 
 n64 mw_lafudhi = 0;
 n64 mw_pembeni = 0;
@@ -27,6 +28,17 @@ n64 mw_ujao = 1;
 n64 mw_cheche = 1;
 n64 mw_mpito = 1;
 n64 mw_kuza = 1;
+n64 mw_kipimo = 0;      // ukubwa wa UI: 0 kiotomatiki, 1..5 = 100%..200%
+
+// Kipimo (kwa 1/256) cha chaguo la ukubwa wa UI; 0 = kiotomatiki.
+n64 mw_kipimo_cha(n64 i) {
+    kama (i == 1) { rudisha 256; }
+    kama (i == 2) { rudisha 320; }
+    kama (i == 3) { rudisha 384; }
+    kama (i == 4) { rudisha 448; }
+    kama (i == 5) { rudisha 512; }
+    rudisha 0;
+}
 
 n64 mw_rangi_ya_lafudhi(n64 i) {
     kama (i == 1) { rudisha 7252223; }             // 6EA8FF
@@ -44,6 +56,7 @@ w0 mw_tumia() {
     skrini_pembeni_weka(mw_pembeni == 1);
     skrini_ujao_onyesha = mw_ujao;
     skrini_tk_cheche = mw_cheche;
+    ui_kipimo_chaguo = mw_kipimo_cha(mw_kipimo);
 }
 
 w0 mw_hifadhi() {
@@ -61,7 +74,8 @@ w0 mw_hifadhi() {
     n64 i = 0;
     wakati (i < 4) { b[6 + i] = 48 + skrini_tk_teule[i]; i = i + 1; }
     b[10] = 48 + skrini_tk_idadi_teule;
-    mfumo_andika(fd, b, 11);
+    b[11] = 48 + mw_kipimo;
+    mfumo_andika(fd, b, 12);
     mfumo_funga(fd);
 }
 
@@ -76,7 +90,7 @@ w0 mw_soma() {
     n64 fd = mfumo_fungua("saves/mwonekano", 0, 0);
     kama (fd >= 0) {
         n8 b[16];
-        n64 n = mfumo_soma(fd, b, 11);
+        n64 n = mfumo_soma(fd, b, 12);
         mfumo_funga(fd);
         kama (n >= 11) {
             mw_lafudhi = mw_tarakimu(b, 0, 7, 0);
@@ -89,6 +103,7 @@ w0 mw_soma() {
             wakati (i < 4) { skrini_tk_teule[i] = mw_tarakimu(b, 6 + i, SKRINI_TK_IDADI - 1, i); i = i + 1; }
             skrini_tk_idadi_teule = mw_tarakimu(b, 10, 4, 4);
             kama (skrini_tk_idadi_teule < 1) { skrini_tk_idadi_teule = 1; }
+            kama (n >= 12) { mw_kipimo = mw_tarakimu(b, 11, 5, 0); }
         }
     }
     mw_tumia();
@@ -123,6 +138,7 @@ n32 mw_bofya(n64 k, n64 hoja) {
     sivyo kama (k == MW_CHECHE) { mw_cheche = 1 - mw_cheche; }
     sivyo kama (k == MW_MPITO) { mw_mpito = 1 - mw_mpito; }
     sivyo kama (k == MW_KUZA) { mw_kuza = 1 - mw_kuza; }
+    sivyo kama (k == MW_KIPIMO) { mw_kipimo = hoja; }
     sivyo { rudisha 0; }
     mw_tumia();
     mw_hifadhi();
@@ -252,8 +268,26 @@ w0 mwonekano_chora(Turubai* t, n64 x, n64 y, n64 w) {
         i = i + 1;
     }
     mw_mstari_wa_swichi(ui("Trend under each figure"), tx + 22, ky + 286, kw - 44, mw_cheche == 1, MW_CHECHE);
+    // Interface size
+    n64 iy = ky + kh + pengo;
+    kadi_paneli(x, iy, w, 120);
+    mw_kadi_kichwa(ui("Interface size"), ui("Text, buttons and spacing on every screen. Automatic fits the layout to your screen's height."), x + 22, iy + 22);
+    n8* lebo[6];
+    lebo[0] = ui("Automatic");
+    lebo[1] = "100%";
+    lebo[2] = "125%";
+    lebo[3] = "150%";
+    lebo[4] = "175%";
+    lebo[5] = "200%";
+    kadi_vipande(lebo, 6, mw_kipimo, x + w - 22, iy + 66, MW_KIPIMO);
+    kama (mw_kipimo == 0) {
+        n8 sk[64];
+        mfuatano_umbiza(sk, 64, ui("Now %d%%"), (turubai_k * 100 + 128) / 256, 0, 0, 0, 0, 0);
+        turubai_brashi(t, SURA_HAFIFU, 255);
+        maandishi_chora(t, sura_kawaida, sk, x + 22, iy + 78, 12);
+    }
     // Motion
-    n64 my = ky + kh + pengo;
+    n64 my = iy + 120 + pengo;
     kadi_paneli(x, my, w, 150);
     mw_kadi_kichwa(ui("Motion"), ui("Movement when pages and charts change"), x + 22, my + 22);
     mw_mstari_wa_swichi(ui("Pages fade and rise into place"), x + 22, my + 76, w - 44, mw_mpito == 1, MW_MPITO);
