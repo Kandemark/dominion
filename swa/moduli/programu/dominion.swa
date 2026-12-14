@@ -76,6 +76,8 @@ n32 bila_dirisha_hali = 0;
 n32 jaribio_hakikisho = 0;       // --hakikisho: picha za majaribio huonyesha hakikisho la haraka
 n64* bofya_majaribio = 0;        // --bofya X Y, --kitufe N, --ctrl (hurudiwa): tukio moja baada ya kila fremu
 n64 bofya_majaribio_idadi = 0;
+n64* buruta_majaribio = 0;         // --buruta X0 Y0 X1 Y1: bonyeza, sogeza, achia (tukio moja)
+n64 buruta_majaribio_idadi = 0;
 n64 pima = 0;                   // --pima: 1 ukurasa, 2 ramani yote kila fremu (vipimo vya muda)
 
 
@@ -1270,6 +1272,12 @@ w0 bonyeza(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
         h->haja = 1;
         rudisha;
     }
+    // ramani ya katiba (CHARTER): nukta, nodi, slaidi na usuli huburutwa
+    kama (h->skrini == SKRINI_KATIBA && kb_tabo == 0 && maamuzi_wazi == 0 && pkk_wazi == 0 && skrini_kipindi_wazi == 0 && kg_bonyeza(px, py)) {
+        chafua_ukurasa(h);
+        h->haja = 1;
+        rudisha;
+    }
     // kichwa cha jedwali hai: kupanga au kuburuta, bila kuchora ukurasa upya
     // mishale na nukta za jukwaa: huteleza kwenye kifuniko, bila kuchora ukurasa upya
     kama (h->skrini != SKRINI_RAMANI && maamuzi_wazi == 0 && pkk_wazi == 0 && skrini_kipindi_wazi == 0 && maafisa_juu_wazi() == 0 && bajeti_ubao_juu_wazi() == 0 && jukwaa_bonyeza(px, py)) {
@@ -1389,6 +1397,7 @@ w0 bonyeza_ndani(Mchezo* g, Hali* h, Dirisha* d, n64 px, n64 py) {
 
 // Mwendo wa kielekezi: buruta ramani, au kadi ya taifa chini ya kielekezi.
 w0 sogeza(Hali* h, Dirisha* d, n64 px, n64 py) {
+    kama (kg_inaburuta() && kg_sogeza(px, py)) { chafua_ukurasa(h); h->haja = 1; rudisha; }
     kama (h->skrini != SKRINI_RAMANI) {
         // kurasa: chora upya tu kitu cha chati chini ya kielekezi kikibadilika
         n64 kitu = elea_tafuta(px, py);
@@ -1434,6 +1443,7 @@ w0 sogeza(Hali* h, Dirisha* d, n64 px, n64 py) {
 }
 
 w0 achia(Hali* h, Dirisha* d, n64 px, n64 py) {
+    kama (kg_inaburuta()) { kg_achia(px, py); chafua_ukurasa(h); h->haja = 1; rudisha; }
     kama (jedwali_achia(px, py)) { h->haja_elea = 1; rudisha; }
     kama (h->inavutwa && h->imesogea == 0) { chagua_taifa(h, d, px, py); }
     kama (h->inavutwa && h->imesogea) { chafua_msingi(h); }
@@ -1986,6 +1996,7 @@ w0 shughulikia(Mchezo* g, Hali* h, Dirisha* d) {
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_KATIBA) {
             kama (a > 0) { skrini_katiba_tembeza(80); }
             kama (a < 0) { skrini_katiba_tembeza(0 - 80); }
+            kama (kb_tabo == 0) { chafua_ukurasa(h); }
             h->haja = 1;
         }
         kama (aina == DIRISHA_GURUDUMU && h->skrini == SKRINI_MKUTANO) {
@@ -2499,6 +2510,19 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
             }
             k = k + 2;
         }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--buruta") == 0 && k + 4 < idadi_ya_hoja) {
+            kama (bofya_majaribio == 0) { bofya_majaribio = tenga(8 * 2 * 256); }
+            kama (buruta_majaribio == 0) { buruta_majaribio = tenga(8 * 4 * 64); }
+            kama (bofya_majaribio_idadi < 256 && buruta_majaribio_idadi < 64) {
+                n64 q = 0;
+                wakati (q < 4) { buruta_majaribio[buruta_majaribio_idadi * 4 + q] = mfuatano_hadi_n64(hoja_za_mstari[k + 1 + q]); q = q + 1; }
+                bofya_majaribio[bofya_majaribio_idadi * 2] = 0 - 3;
+                bofya_majaribio[bofya_majaribio_idadi * 2 + 1] = buruta_majaribio_idadi;
+                bofya_majaribio_idadi = bofya_majaribio_idadi + 1;
+                buruta_majaribio_idadi = buruta_majaribio_idadi + 1;
+            }
+            k = k + 4;
+        }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--hakikisho") == 0) { jaribio_hakikisho = 1; }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--dampo") == 0 && k + 1 < idadi_ya_hoja) {
             dampo = hoja_za_mstari[k + 1];
@@ -2817,6 +2841,13 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
                 n64 by = bofya_majaribio[(fremu - 1) * 2 + 1];
                 kama (bx == 0 - 1) { kibodi(g, h, d, by); }
                 sivyo kama (bx == 0 - 2) { h->ctrl = 1 - h->ctrl; }
+                sivyo kama (bx == 0 - 3) {
+                    n64* bm = buruta_majaribio + by * 4;
+                    bonyeza(g, h, d, bm[0], bm[1]);
+                    sogeza(h, d, (bm[0] + bm[2]) / 2, (bm[1] + bm[3]) / 2);
+                    sogeza(h, d, bm[2], bm[3]);
+                    achia(h, d, bm[2], bm[3]);
+                }
                 sivyo { bonyeza(g, h, d, bx, by); achia(h, d, bx, by); }
                 kitu_maombi(g, h);
                 nav_rekodi(h);
