@@ -285,6 +285,7 @@ n8* hati_jina_la_kigezo(n64 k, n64 i) {
         kama (k == K_MKUU_TURUFU) { rudisha ui("Days to assent"); }
         kama (k == K_DHARURA) { rudisha ui("Emergency declared (1 yes)"); }
         kama (k == K_MAREKEBISHO) { rudisha ui("Days of waiting"); }
+        kama (k == K_UTEUZI) { rudisha ui("Majority to confirm (%, 0 simple)"); }
         rudisha 0;
     }
     kama (i == 3 && k == K_MKUU_UTEUZI) { rudisha ui("Minimum age"); }
@@ -335,6 +336,7 @@ n64 hati_kigezo_juu(n64 k, n64 i) {
     kama ((k == K_MKUU_UTEUZI || k == K_KURA) && i == 0) { rudisha 3; }
     kama (k == K_BAJETI) { rudisha 12; }
     kama (k == K_UTEUZI && i == 0) { rudisha 4; }
+    kama (k == K_UTEUZI && i == 2) { rudisha 100; }
     kama (k == K_BARAZA && i == 1) { rudisha 5; }
     kama (k == K_BARAZA) { rudisha 2000; }
     kama (k == K_VYAMA && i == 1) { rudisha 500; }
@@ -1376,6 +1378,7 @@ w0 hati_rudia_historia() {
         sivyo { k = hati_pata(hati_historia[b]); }
         kama (k != 0) {
             kama (kigezo < 0) { k->hai = 0; }
+            kama (kigezo >= 0) { k->hai = 1; }          // kama hati_tumia: kurekebisha hurejesha
             kama (kigezo == 0) { k->p0 = thamani; }
             kama (kigezo == 1) { k->p1 = thamani; }
             kama (kigezo == 2) { k->p2 = thamani; }
@@ -1736,6 +1739,34 @@ n64 hati_historia_idadi = 0;
 // ofisi yake iundwe kwenye mti (skrini/wizara.swa, wahusika_fuata_katiba).
 n64 HATI_UNDA = -2;
 n64 HATI_ONGEZA = -3;           // ongeza kifungu: kifungu = aina * 1000 + (mada + 1), thamani = p0
+
+// Kifurushi: mabadiliko mengi yanayopitishwa kama marekebisho moja (ramani ya
+// katiba hukusanya kila badiliko). kifungu = mwanzo wa kifurushi kwenye
+// jedwali, thamani = idadi ya mabadiliko; kila badiliko ni [kifungu, kigezo,
+// thamani] kama marekebisho ya kawaida (HATI_ONGEZA na kufuta vimo).
+n64 HATI_KIFURUSHI = -4;
+n64 HATI_KIFURUSHI_JUU = 4096;          // mabadiliko yote ya vifurushi vyote
+n64 HATI_KIFURUSHI_UPEO = 24;           // mabadiliko kwa kifurushi kimoja
+n64* hati_kf = 0;
+n64 hati_kf_idadi = 0;
+
+// Hifadhi mabadiliko `idadi` (safu ya [kifungu, kigezo, thamani]); hurudisha
+// mwanzo wa kifurushi au -1 jedwali likijaa.
+n64 hati_kifurushi_unda(n64* mabadiliko, n64 idadi) {
+    kama (hati_kf == 0) { hati_kf = tenga(8 * 3 * HATI_KIFURUSHI_JUU); }
+    kama (idadi <= 0 || idadi > HATI_KIFURUSHI_UPEO || hati_kf_idadi + idadi > HATI_KIFURUSHI_JUU) { rudisha 0 - 1; }
+    n64 mwanzo = hati_kf_idadi;
+    n64 i = 0;
+    wakati (i < idadi * 3) { hati_kf[mwanzo * 3 + i] = mabadiliko[i]; i = i + 1; }
+    hati_kf_idadi = hati_kf_idadi + idadi;
+    rudisha mwanzo;
+}
+
+// Sehemu s (0 kifungu, 1 kigezo, 2 thamani) ya badiliko j la kifurushi.
+n64 hati_kifurushi_pata(n64 mwanzo, n64 j, n64 s) {
+    kama (hati_kf == 0 || mwanzo < 0 || mwanzo + j >= hati_kf_idadi) { rudisha 0; }
+    rudisha hati_kf[(mwanzo + j) * 3 + s];
+}
 n64 HATI_VYEO_JUU = 32;
 n8** hati_vyeo_vipya = 0;
 n64 hati_vyeo_vipya_idadi = 0;
@@ -1781,6 +1812,10 @@ w0 hati_ongeza_kifungu_kipya(n64 msimbo, n64 thamani) {
     n64 a = hati_ongeza(aina, mada, thamani, 0, 0, 0);
     Kifungu* ka = hati_pata(a);
     kama (ka != 0) { ka->ibara = juu + 1; ka->namba = 1; ka->marekebisho = 1; }
+    // vigezo vingine vya kifungu kipya: thamani za kawaida za katiba
+    kama (ka != 0 && aina == K_IMANI) { ka->p1 = 30; }
+    kama (ka != 0 && aina == K_MKUU_TURUFU) { ka->p1 = 67; ka->p2 = 14; }
+    kama (ka != 0 && aina == K_UTEUZI) { ka->p1 = 30; }
 }
 
 w0 hati_historia_ongeza(n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
@@ -1800,6 +1835,15 @@ w0 hati_historia_ongeza(n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
 n64 hati_utawala_umebadilika = 0;
 
 w0 hati_tumia(Dola* d, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
+    kama (kigezo == HATI_KIFURUSHI) {
+        // kila badiliko hujiandikisha lenyewe kwenye daftari
+        n64 j = 0;
+        wakati (j < thamani && hati_utawala_umebadilika == 0) {
+            hati_tumia(d, hati_kifurushi_pata(kifungu, j, 0), hati_kifurushi_pata(kifungu, j, 1), hati_kifurushi_pata(kifungu, j, 2), zamu);
+            j = j + 1;
+        }
+        rudisha;
+    }
     kama (kigezo == HATI_UNDA) {
         hati_unda_wizara_vifungu(kifungu, thamani);
         d->umri_wa_katiba = 0;
@@ -1836,6 +1880,8 @@ w0 hati_tumia(Dola* d, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     kama (kigezo == 2) { kabla = k->p2; }
     kama (kigezo == 3) { kabla = k->p3; }
     kama (kigezo < 0) { k->hai = 0; }
+    // kurekebisha kifungu kilichofutwa hukirejesha kwenye katiba
+    kama (kigezo >= 0) { k->hai = 1; }
     kama (kigezo == 0) { k->p0 = thamani; }
     kama (kigezo == 1) { k->p1 = thamani; }
     kama (kigezo == 2) { k->p2 = thamani; }
@@ -1901,10 +1947,22 @@ n64 GHARAMA_MAREKEBISHO = 20;
 n64 hati_pendekeza(Dola* d, Wahusika* w, n64 ofisi, n64 kifungu, n64 kigezo, n64 thamani, n64 zamu) {
     MhusikaWaDola* mimi = wahusika_pata(w, ofisi);
     Kifungu* k = hati_pata(kifungu);
-    kama (kigezo == HATI_UNDA || kigezo == HATI_ONGEZA) { k = 0; }
-    kama (mimi == 0 || (k == 0 && kigezo != HATI_UNDA && kigezo != HATI_ONGEZA)) { rudisha HATI_HAKUNA_MAMLAKA; }
+    n32 maalum = kigezo == HATI_UNDA || kigezo == HATI_ONGEZA || kigezo == HATI_KIFURUSHI;
+    kama (maalum) { k = 0; }
+    kama (mimi == 0 || (k == 0 && maalum == 0)) { rudisha HATI_HAKUNA_MAMLAKA; }
     Kifungu* linda = hati_tafuta(K_ZISIZOGUSWA, 0 - 1);
     kama (linda != 0 && linda->p0 && k != 0 && k->aina == K_HAKI && (kigezo < 0 || (kigezo == 0 && thamani > k->p0))) { rudisha HATI_IMELINDWA; }
+    // kifurushi kinalindwa kama badiliko lake lolote lingelindwa
+    kama (linda != 0 && linda->p0 && kigezo == HATI_KIFURUSHI) {
+        n64 j = 0;
+        wakati (j < thamani) {
+            Kifungu* kj = hati_pata(hati_kifurushi_pata(kifungu, j, 0));
+            n64 gj = hati_kifurushi_pata(kifungu, j, 1);
+            n64 tj = hati_kifurushi_pata(kifungu, j, 2);
+            kama (gj >= 0 - 1 && kj != 0 && kj->aina == K_HAKI && (gj < 0 || (gj == 0 && tj > kj->p0))) { rudisha HATI_IMELINDWA; }
+            j = j + 1;
+        }
+    }
     kama (nguvu_mtaji < GHARAMA_MAREKEBISHO) { rudisha HATI_HAKUNA_MTAJI; }
     n64 u = hati_utaratibu(d);
     kama (u == UTARATIBU_AMRI) {
@@ -1944,6 +2002,39 @@ n64 hati_pendekeza(Dola* d, Wahusika* w, n64 ofisi, n64 kifungu, n64 kigezo, n64
     rudisha HATI_IMEKATALIWA;
 }
 
+// Pendekeza mabadiliko mengi kama marekebisho moja (gharama moja ya mtaji).
+n64 hati_pendekeza_kifurushi(Dola* d, Wahusika* w, n64 ofisi, n64* mabadiliko, n64 idadi, n64 zamu) {
+    kama (idadi == 1) { rudisha hati_pendekeza(d, w, ofisi, mabadiliko[0], mabadiliko[1], mabadiliko[2], zamu); }
+    kama (nguvu_mtaji < GHARAMA_MAREKEBISHO) { rudisha HATI_HAKUNA_MTAJI; }
+    n64 mwanzo = hati_kifurushi_unda(mabadiliko, idadi);
+    kama (mwanzo < 0) { rudisha HATI_HAKUNA_MAMLAKA; }
+    n64 r = hati_pendekeza(d, w, ofisi, mwanzo, HATI_KIFURUSHI, idadi, zamu);
+    // kifurushi kisichotumika hakihitaji nafasi
+    kama ((r == HATI_HAKUNA_MAMLAKA || r == HATI_IMELINDWA || r == HATI_HAKUNA_MTAJI) && mwanzo + idadi == hati_kf_idadi) { hati_kf_idadi = mwanzo; }
+    rudisha r;
+}
+
+// Uhakiki wa uteuzi hufuata katiba ya mchezaji: K_UTEUZI p0 (baraza + 1,
+// 0 hakuna) na p2 (asilimia ya kura). Maafisa huzalishwa upya wakipakiwa,
+// kwa hiyo huitwa baada ya kupakia, baada ya marekebisho, na kila wiki.
+w0 hati_fuata_uteuzi(Dola* d, Wahusika* w) {
+    kama (w == 0 || hati_taifa != hati_taifa_la_mchezaji) { rudisha; }
+    n64 i = 0;
+    wakati (i < hati_idadi) {
+        Kifungu* ku = hati_pata(i);
+        kama (ku != 0 && ku->aina == K_UTEUZI && ku->mada >= 0) {
+            MhusikaWaDola* mu = wahusika_pata(w, ku->mada);
+            kama (mu != 0) {
+                n64 b = ku->p0 - 1;
+                kama (ku->hai == 0 || b >= d->mabaraza) { b = 0 - 1; }
+                mu->uhakiki = b;
+                mu->uhakiki_kiwango = ku->p2;
+            }
+        }
+        i = i + 1;
+    }
+}
+
 // "Article 87(3)".
 w0 hati_kichwa_cha_kifungu(n64 i, n8* nje, n64 uwezo) {
     Kifungu* k = hati_pata(i);
@@ -1968,9 +2059,11 @@ w0 hati_zamu(Dola* d, Wahusika* w, n64 zamu) {
             n8 jina[160];
             kama (h->kigezo == HATI_UNDA) { mfuatano_umbiza(jina, 160, ui("the establishment of the office of %s"), hati_cheo_kipya_jina(h->kifungu), 0, 0, 0, 0, 0); }
             sivyo kama (h->kigezo == HATI_ONGEZA) { nakili_mfuatano(jina, ui("a new provision")); }
+            sivyo kama (h->kigezo == HATI_KIFURUSHI) { mfuatano_umbiza(jina, 160, ui("the charter (%d clauses)"), h->thamani, 0, 0, 0, 0, 0); }
             sivyo { hati_kichwa_cha_kifungu(h->kifungu, jina, 160); }
             kama (kubali) {
                 hati_tumia(d, h->kifungu, h->kigezo, h->thamani, zamu);
+                hati_fuata_uteuzi(d, w);
                 mfuatano_umbiza(mwili, 320, ui("The amendment to %s is ratified and enters the constitution."), jina, 0, 0, 0, 0, 0);
                 kikasha_ongeza(w->msaidizi, UJUMBE_SHAJARA, zamu, tarehe_siku_ya_zamu(zamu), ui("Constitution amended"), mwili);
             } sivyo {
@@ -2112,6 +2205,10 @@ w0 hati_andika_utendaji(Kifungu* k, n64 i, Dola* d, Wahusika* w, n8* nje, n64 uw
             mfuatano_umbiza(nje, uwezo, ui("%sthe %s is appointed by the %s with the consent of the %s, which %s decide %s the nomination. "), hati_kwa_mujibu(i), m->cheo, nani, hati_baraza(d, k->p0 - 1), hati_lazima(i), a);
             n64 l = urefu_wa_mfuatano(nje);
             mfuatano_umbiza(&nje[l], uwezo - l, ui("The %s may dismiss the holder."), nani, 0, 0, 0, 0, 0);
+            kama (k->p2 > 50) {
+                l = urefu_wa_mfuatano(nje);
+                mfuatano_umbiza(&nje[l], uwezo - l, ui(" Consent requires %d per cent of the members."), k->p2, 0, 0, 0, 0, 0);
+            }
         } sivyo { mfuatano_umbiza(nje, uwezo, ui("%sthe %s is appointed by the %s and holds office at the pleasure of the %s."), hati_kwa_mujibu(i), m->cheo, nani, nani, 0, 0); }
         hati_herufi_kubwa_ya_kwanza(nje);
     }
