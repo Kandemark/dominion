@@ -953,6 +953,7 @@ w0 bofya_skrini(Mchezo* g, Hali* h, n64 skrini, n64 upana, n64 kimo, n64 px, n64
         kama (kd == DW_MSHAURI) { kikasha_tabo = 1; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
         kama (kd == DW_BARUA) { kikasha_tabo = 2; barua_teule = lengo; barua_chaguo = 0 - 1; h->taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
         kama (kd == DW_UJUMBE) { kikasha_tabo = 0; kikasha_teule = lengo; fungua_ukurasa(h, SKRINI_KIKASHA); rudisha; }
+        kama (kd == DW_KESI) { ks_fungua = lengo; kitu_maombi(g, h); rudisha; }
         kama (kd == DB_FUNGUA) {
             kama (lengo >= 1000) { np_fungua_taifa = lengo - 1000; rudisha; }
             kama (lengo >= 100) { kt_tabo = lengo - 100; skrini_wigo = WIGO_TAIFA; fungua_ukurasa(h, SKRINI_UCHUMI); rudisha; }
@@ -1112,8 +1113,13 @@ w0 bofya_kikasha(Mchezo* g, Hali* h, n64 upana, n64 kimo, n64 px, n64 py) {
         chafua_ukurasa(h);
     }
     kama (kitendo == KIKASHA_KITENDO_KALENDA) { fungua_ukurasa(h, SKRINI_KALENDA); }
-    kama (kitendo == KIKASHA_KITENDO_BARAZA) {
-        // karatasi ya wizara: fungua Baraza kwenye karatasi hiyo
+    kama (kitendo == KIKASHA_KITENDO_BARAZA && ks_ya_ujumbe(u) != 0) {
+        // karatasi ya wizara: fungua shauri lake
+        Programu* pu = ks_ya_ujumbe(u);
+        ks_fungua = pu->kumb;
+        kitu_maombi(g, h);
+    } sivyo kama (kitendo == KIKASHA_KITENDO_BARAZA) {
+        // karatasi ya zamani bila shauri: fungua Baraza kwenye karatasi hiyo
         n64 k = wz_idadi - 1;
         wakati (k >= 0) {
             n8 kichwa[200];
@@ -1236,6 +1242,24 @@ w0 kitu_maombi(Mchezo* g, Hali* h) {
         kp_rudi = 0;
         kitu_aina = KITU_HAKUNA;
         fungua_ukurasa(h, SKRINI_UCHUMI);
+    }
+    // shauri la karatasi ya wizara (skrini/kesi_ukurasa.swa)
+    kama (ks_fungua >= 0) {
+        kama (ks_kwa_kumb(ks_fungua) != 0) {
+            kitu_aina = KITU_KESI;
+            kitu_id = ks_fungua;
+            h->taifa = mchezo_pata_taifa(g)->faharisi_ya_taifa_la_mchezaji;
+            fungua_ukurasa(h, SKRINI_KITU);
+        }
+        ks_fungua = 0 - 1;
+    }
+    kama (ksu_fungua_skrini >= 0) {
+        n64 ks_s = ksu_fungua_skrini;
+        ksu_fungua_skrini = 0 - 1;
+        kitu_aina = KITU_HAKUNA;
+        kama (ks_s == 0) { fungua_ukurasa(h, SKRINI_MUHTASARI); }
+        sivyo kama (ks_s == 1) { baraza_tabo = 1; fungua_ukurasa(h, SKRINI_BARAZA); }
+        sivyo kama (ks_s >= 100) { fungua_ukurasa(h, ks_s - 100); }
     }
     kama (kp_tajiri_omba >= 0) {
         Tajiri* tj = soko_tajiri_pata(kp_tajiri_omba);
@@ -1885,6 +1909,18 @@ w0 kibodi(Mchezo* g, Hali* h, Dirisha* d, n64 a) {
         kama (a == KEY_EQUAL || a == KEY_KP_ONGEZA) { kuza_kati(h, d, 1); } sivyo { kuza_kati(h, d, 0 - 1); }
         rudisha;
     }
+    // sehemu ya kuandika rasimu kwenye shauri la karatasi
+    kama (h->skrini == SKRINI_KITU && kitu_aina == KITU_KESI && a != KEY_ESC && ksu_kibodi(g, kitu_id, a, h->shift)) {
+        chafua_ukurasa(h);
+        h->haja = 1;
+        rudisha;
+    }
+    kama (h->skrini == SKRINI_KITU && kitu_aina == KITU_KESI && a == KEY_ESC && ksu_ingizo_hai) {
+        ksu_ingizo_hai = 0;
+        chafua_ukurasa(h);
+        h->haja = 1;
+        rudisha;
+    }
     // fomu ya wizara mpya kwenye Baraza hupokea maandishi
     kama (h->skrini == SKRINI_BARAZA && baraza_fomu && a != KEY_ESC) {
         baraza_kibodi(a, h->shift);
@@ -2469,6 +2505,7 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
     n64 hifadhi_mwishoni = 0 - 1;
     n64 taifa_ukurasa_mwanzoni = 0 - 1;
     n64 panga_mwanzoni = 0 - 2;            // --panga M: dirisha la kupanga kwa mhusika M (-1: ombi la kwanza)
+    n64 kesi_mwanzoni = 0 - 2;             // --kesi K: shauri la karatasi K (-1: karatasi ya kwanza inayokusubiri)
     n64 kipimo_mwanzoni = 0;
     n64 wiki_mwanzoni = 0;
     n32 bandika_mwanzoni = 0;
@@ -2564,6 +2601,10 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--skrini") == 0 && k + 1 < idadi_ya_hoja) {
             ukurasa_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
             k = k + 1;
+        }
+        kama (linganisha_mfuatano(hoja_za_mstari[k], "--kesi") == 0 && k + 1 < idadi_ya_hoja) {
+            kesi_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
+            kama (hoja_za_mstari[k + 1][0] == 45) { kesi_mwanzoni = 0 - 1; }
         }
         kama (linganisha_mfuatano(hoja_za_mstari[k], "--panga") == 0 && k + 1 < idadi_ya_hoja) {
             panga_mwanzoni = mfuatano_hadi_n64(hoja_za_mstari[k + 1]);
@@ -2775,6 +2816,25 @@ n32 anza(n32 idadi_ya_hoja, n8** hoja_za_mstari) {
         kp_tabo = kp_kumbuka;
     }
     kama (taifa_ukurasa_mwanzoni >= 0) { np_fungua_taifa = taifa_ukurasa_mwanzoni; kitu_maombi(g, h); }
+    kama (kesi_mwanzoni != 0 - 2) {
+        ks_fungua = kesi_mwanzoni;
+        kama (kesi_mwanzoni == 0 - 1) {
+            // karatasi ya kwanza inayokusubiri; bila hiyo, ya mwisho yenye rasimu
+            n64 qk = 0;
+            wakati (qk < wz_idadi) {
+                Programu* pq = wz[qk];
+                kama (pq->lengwa < 0 && pq->zamu_rasimu > 0) { ks_fungua = pq->kumb; }
+                qk = qk + 1;
+            }
+            qk = 0;
+            wakati (qk < wz_idadi) {
+                Programu* pw = wz[qk];
+                kama (pw->hali_y == WZ_INASUBIRI) { ks_fungua = pw->kumb; qk = wz_idadi; }
+                qk = qk + 1;
+            }
+        }
+        kitu_maombi(g, h);
+    }
     kama (panga_mwanzoni >= 0) { pkk_fungua(g, panga_mwanzoni, 0 - 1); }
     kama (panga_mwanzoni == 0 - 1) {
         n64 q = kikasha_idadi - 1;

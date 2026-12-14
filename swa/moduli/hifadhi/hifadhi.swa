@@ -33,7 +33,7 @@ husisha { moduli/uchumi/kandarasi.swa }
 // ni thabiti kwa mbegu) kisha hali hubandikwa juu yake.
 
 n64 HIFADHI_ALAMA = 1229803332;     // "DOMI"
-n64 HIFADHI_TOLEO = 26;              // 26: vifurushi vya marekebisho (ramani ya katiba); 25: shajara huhifadhi urefu, mahali, wageni na ombi la mkutano; 24: zabuni, kandarasi na amri za kudumu; 23: daftari la hazina (hazina, dhamana, akiba, mpango wa mwaka); 22: kumbukumbu za maafisa (wiki zao); 21: picha ya biashara ya dunia ya kulinganisha; 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
+n64 HIFADHI_TOLEO = 27;              // 27: shauri la kila karatasi ya wizara (hatua, rasimu, matukio); 26: vifurushi vya marekebisho (ramani ya katiba); 25: shajara huhifadhi urefu, mahali, wageni na ombi la mkutano; 24: zabuni, kandarasi na amri za kudumu; 23: daftari la hazina (hazina, dhamana, akiba, mpango wa mwaka); 22: kumbukumbu za maafisa (wiki zao); 21: picha ya biashara ya dunia ya kulinganisha; 20: barua na misimamo ya serikali; 19: washauri wengi kwa pamoja (biti kwa fani); 4: kumbukumbu za kila wiki (siasa, mtu wa mchezaji); 5: utafiti; 6: utamaduni; 7: soko kwa kina; 8: maisha ya makampuni; 9: makampuni yasiyoorodheshwa; 10: historia ya miaka mitatu; 11: mabaraza, vyama na viti vya kila dola; 12: programu za wizara; 13: vyeo vilivyoundwa kwa marekebisho ya katiba; 14: imani 10 (safu 11); 15: msingi wa historia ya mataifa; 16: vuguvugu za uhuru; 17: misimamo ya maandiko; 18: vuguvugu za mawazo
 n64 hifadhi_toleo_linalosomwa = 0;
 Mchezo* hifadhi_mchezo = 0;        // mchezo unaopakiwa (kwa kujenga upya makampuni mapya)
 n64 HIFADHI_TOLEO_LA_ZAMANI = 3;     // bado husomeka, bila kumbukumbu hizo
@@ -1291,8 +1291,68 @@ w0 hifadhi_andika_wizara() {
         mk_n64(p->eneo);
         mk_n64(p->zamu_matokeo);
         kama (p->matokeo != 0) { mk_mfuatano(p->matokeo); } sivyo { mk_mfuatano(""); }
+        hifadhi_andika_kesi(p);
         k = k + 1;
     }
+}
+
+// 27: shauri la karatasi (skrini/kesi.swa)
+w0 hifadhi_andika_kesi(Programu* p) {
+    mk_n64(p->zamu_chunguzwa); mk_n64(p->zamu_rasimu); mk_n64(p->zamu_saini); mk_n64(p->zamu_sheria); mk_n64(p->zamu_kaguliwa);
+    mk_n64(p->hoja); mk_n64(p->baraza_k); mk_n64(p->mapitio); mk_n64(p->eneo_huru); mk_n64(p->awamu);
+    mk_n64(p->mtaji); mk_n64(p->sababu); mk_n64(p->sababu_thamani); mk_n64(p->kabla); mk_n64(p->mpinzani);
+    mk_n64(p->rasimu_sasa);
+    mk_n64(p->rasimu_idadi);
+    n64 r = 0;
+    wakati (r < p->rasimu_idadi) {
+        n64* x = &p->rasimu[r * KS_R];
+        n64 f = 0;
+        wakati (f < KR_MANENO) { mk_n64(x[f]); f = f + 1; }
+        n8* maneno = x[KR_MANENO];
+        kama (maneno != 0) { mk_mfuatano(maneno); } sivyo { mk_mfuatano(""); }
+        r = r + 1;
+    }
+    mk_n64(p->matukio_idadi);
+    n64 t = 0;
+    wakati (t < p->matukio_idadi * KS_T) { mk_n64(p->matukio[t]); t = t + 1; }
+}
+
+w0 hifadhi_soma_kesi(Programu* p) {
+    p->zamu_chunguzwa = mk_soma(); p->zamu_rasimu = mk_soma(); p->zamu_saini = mk_soma(); p->zamu_sheria = mk_soma(); p->zamu_kaguliwa = mk_soma();
+    p->hoja = mk_soma(); p->baraza_k = mk_soma(); p->mapitio = mk_soma(); p->eneo_huru = mk_soma(); p->awamu = mk_soma();
+    p->mtaji = mk_soma(); p->sababu = mk_soma(); p->sababu_thamani = mk_soma(); p->kabla = mk_soma(); p->mpinzani = mk_soma();
+    p->rasimu_sasa = mk_soma();
+    n64 nr = mk_soma();
+    p->rasimu = tenga(8 * KS_R * KS_RASIMU_JUU);
+    p->rasimu_idadi = 0;
+    n64 r = 0;
+    wakati (r < nr) {
+        n64 v[16];
+        n64 f = 0;
+        wakati (f < KR_MANENO) { v[f] = mk_soma(); f = f + 1; }
+        n8* maneno = mk_soma_mfuatano();
+        kama (r < KS_RASIMU_JUU) {
+            n64* x = &p->rasimu[r * KS_R];
+            f = 0;
+            wakati (f < KR_MANENO) { x[f] = v[f]; f = f + 1; }
+            x[KR_MANENO] = 0;
+            kama (maneno != 0 && maneno[0] != 0) { x[KR_MANENO] = maneno; }
+            p->rasimu_idadi = r + 1;
+        }
+        r = r + 1;
+    }
+    kama (p->rasimu_sasa >= p->rasimu_idadi) { p->rasimu_sasa = 0; }
+    n64 nt = mk_soma();
+    p->matukio = tenga(8 * KS_T * KS_MATUKIO_JUU);
+    p->matukio_idadi = 0;
+    n64 t = 0;
+    wakati (t < nt * KS_T) {
+        n64 a = mk_soma();
+        kama (t < KS_T * KS_MATUKIO_JUU) { p->matukio[t] = a; }
+        t = t + 1;
+    }
+    p->matukio_idadi = nt;
+    kama (p->matukio_idadi > KS_MATUKIO_JUU) { p->matukio_idadi = KS_MATUKIO_JUU; }
 }
 
 w0 hifadhi_soma_wizara() {
@@ -1303,6 +1363,7 @@ w0 hifadhi_soma_wizara() {
     n64 k = 0;
     wakati (k < n) {
         Programu* p = tenga(ukubwa(Programu));
+        weka_sifuri(p, ukubwa(Programu));
         p->wizara = mk_soma();
         p->aina = mk_soma();
         p->lengwa = mk_soma();
@@ -1321,6 +1382,7 @@ w0 hifadhi_soma_wizara() {
         p->zamu_matokeo = mk_soma();
         p->matokeo = mk_soma_mfuatano();
         kama (p->matokeo != 0 && p->matokeo[0] == 0) { p->matokeo = 0; }
+        kama (hifadhi_toleo_linalosomwa >= 27) { hifadhi_soma_kesi(p); }
         kama (wz_idadi < WZ_JUU) { wz[wz_idadi] = p; wz_idadi = wz_idadi + 1; }
         k = k + 1;
     }
